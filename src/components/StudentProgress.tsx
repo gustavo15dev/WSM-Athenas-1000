@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Dna,
   BarChart3,
+  ChevronDown,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -30,15 +31,6 @@ interface StudentProgressProps {
   openTimeSeconds?: number;
   activeTimeSeconds?: number;
 }
-
-const BAR_COLORS = [
-  '#55e6b5',
-  '#7af0c8',
-  '#3ec99c',
-  '#2eb086',
-  '#83c5d5',
-  '#64d8b5',
-];
 
 const parseTelemetry = (raw: any): Record<string, any> | null => {
   if (!raw) return null;
@@ -109,12 +101,19 @@ const CustomChartTooltip = ({ active, payload, label, unit = '' }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="p-3 bg-[#1d2723] border border-[#27322d] rounded-xl shadow-2xl text-xs font-sans space-y-1 z-50">
-        <p className="font-semibold text-neutral-100">{data.fullTitle || label}</p>
-        <p className="text-[11px] text-[#55e6b5] font-mono">Biologia</p>
-        {data.date && <p className="text-[10px] text-neutral-400 font-mono">{data.date}</p>}
-        <p className="text-[#55e6b5] font-bold font-mono pt-1 border-t border-[#27322d]">
-          {payload[0].name || 'Nota'}: {Number(payload[0].value).toFixed(1).replace('.', ',')}{unit}
+      <div className="px-3.5 py-2.5 bg-[#121214]/95 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-[12px] font-sans space-y-1 z-50">
+        <p className="font-semibold text-[#f5f5f7] leading-snug">{data.fullTitle || label}</p>
+        <div className="flex items-center gap-2 text-[11px] text-[#98989f]">
+          <span className="text-[#3ee6a8] font-medium">Biologia</span>
+          {data.date && (
+            <>
+              <span className="text-white/20">·</span>
+              <span className="tabular-nums">{data.date}</span>
+            </>
+          )}
+        </div>
+        <p className="text-[#30d158] font-bold text-[13px] pt-1 border-t border-white/[0.08] tabular-nums">
+          {Number(payload[0].value).toFixed(1).replace('.', ',')}{unit}
         </p>
       </div>
     );
@@ -755,23 +754,23 @@ export default function StudentProgress({
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-5 animate-fadeIn pb-16 font-sans text-[#f1f5f3] select-text">
+    <div className="w-full max-w-[1080px] mx-auto space-y-[18px] animate-fadeIn pb-16 font-sans text-[#f5f5f7] select-text">
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 bg-[#171e1b] border border-[#27322d] text-[#f1f5f3] px-4 py-3 rounded-xl text-xs shadow-2xl z-50 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#55e6b5]" />
+        <div className="fixed bottom-6 right-6 bg-[#161618]/95 backdrop-blur-xl border border-white/[0.12] text-[#f5f5f7] px-4 py-3 rounded-2xl text-[13px] shadow-[0_14px_38px_rgba(0,0,0,0.6)] z-50 flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-[#30d158] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top Bar Breadcrumb & Period Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#27322d]">
-        <div className="flex items-center gap-2 text-xs text-[#77827c]">
+      {/* Top Crumb & Period Pill Selector */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-[13px] text-[#6e6e73]">
           <span>Área do aluno</span>
-          <span>/</span>
-          <span className="text-[#a5b0aa] font-medium">Meu desempenho</span>
+          <span className="text-white/25">/</span>
+          <span className="text-[#f5f5f7] font-medium">Meu desempenho</span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="relative inline-flex items-center self-start sm:self-auto">
           <select
             value={period}
             onChange={(e) => {
@@ -780,168 +779,167 @@ export default function StudentProgress({
                 `Período alterado para ${e.target.options[e.target.selectedIndex].text.toLowerCase()}`
               );
             }}
-            className="h-9 bg-[#111715] border border-[#27322d] rounded-lg px-3 text-xs text-[#a5b0aa] outline-none focus:border-[#55e6b5] transition-colors cursor-pointer"
+            className="appearance-none h-[36px] bg-white/[0.045] hover:bg-white/[0.07] border border-white/[0.08] rounded-full pl-4 pr-9 text-[13px] font-medium text-[#f5f5f7] outline-none focus:border-[#30d158]/50 transition-colors cursor-pointer"
             aria-label="Selecionar período"
           >
-            <option value="all">Todo o período</option>
-            <option value="90">Últimos 3 meses</option>
-            <option value="30">Últimos 30 dias</option>
+            <option value="all" className="bg-[#121214] text-[#f5f5f7]">Todo o período</option>
+            <option value="90" className="bg-[#121214] text-[#f5f5f7]">Últimos 3 meses</option>
+            <option value="30" className="bg-[#121214] text-[#f5f5f7]">Últimos 30 dias</option>
           </select>
+          <ChevronDown className="w-3.5 h-3.5 text-[#98989f] pointer-events-none absolute right-3" />
         </div>
       </div>
 
-      {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Title Row */}
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1 pb-1">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[#55e6b5] uppercase">
-            <Dna className="w-3.5 h-3.5" />
-            <span>Biologia · Seu progresso, em foco</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3] mt-1">
+          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] leading-[1.12] text-[#f5f5f7]">
             Meu desempenho
           </h1>
-          <p className="text-xs text-[#77827c] mt-1">
-            Acompanhe sua evolução real em Biologia e identifique onde concentrar seus estudos.
+          <p className="text-[14px] text-[#98989f] mt-1.5 leading-relaxed">
+            Acompanhe sua evolução em Biologia e descubra onde concentrar seus estudos
           </p>
         </div>
 
         <button
           onClick={handleExportSummary}
-          className="px-3.5 py-2 bg-transparent border border-[#27322d] hover:bg-[#171e1b] rounded-lg text-xs font-medium text-[#a5b0aa] hover:text-[#f1f5f3] transition-all flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
+          className="h-[40px] px-[18px] bg-[rgba(48,209,88,0.14)] hover:bg-[rgba(48,209,88,0.22)] rounded-full text-[13.5px] font-semibold text-[#3ee6a8] transition-all flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer active:scale-[0.98]"
         >
-          <Download className="w-3.5 h-3.5 stroke-[1.8]" />
+          <Download className="w-4 h-4 stroke-[2]" />
           <span>Exportar resumo</span>
         </button>
       </header>
 
       {/* 4 TOP STAT CARDS */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-[14px]">
         {/* Card 1: Média dos simulados */}
-        <article className="p-4 bg-[#111715] border border-[#27322d] rounded-xl flex flex-col justify-between min-h-[124px]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#a5b0aa]">Média em Biologia</span>
-            <div className="w-7 h-7 rounded-lg bg-[#171e1b] flex items-center justify-center text-[#9eada5]">
-              <TrendingUp className="w-3.5 h-3.5 stroke-[1.8]" />
+        <article className="p-[18px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] rounded-[20px] flex flex-col justify-between min-h-[128px] transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#98989f]">Média em Biologia</span>
+            <div className="w-[26px] h-[26px] rounded-[8px] bg-[rgba(48,209,88,0.14)] flex items-center justify-center text-[#3ee6a8] shrink-0">
+              <TrendingUp className="w-[15px] h-[15px] stroke-[2]" />
             </div>
           </div>
           <div>
-            <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3] leading-none mt-2">
+            <div className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#f5f5f7] leading-[1.1] mt-3 tabular-nums">
               {hasSubmissions ? averageScore.toFixed(1).replace('.', ',') : '—'}
               {hasSubmissions && (
-                <small className="text-sm font-normal text-[#a5b0aa]"> / 10</small>
+                <small className="text-[15px] font-medium text-[#6e6e73] ml-0.5">/10</small>
               )}
             </div>
-            <div className="text-[10px] text-[#77827c] mt-2">
+            <div className="text-[12px] text-[#6e6e73] mt-2 leading-snug">
               {!hasSubmissions ? (
-                <span>Sem simulados concluídos neste período</span>
+                <span>Sem simulados no período</span>
               ) : previousAverageDelta !== null ? (
                 <>
                   <span
                     className={
                       previousAverageDelta >= 0
-                        ? 'text-[#55e6b5] font-medium'
-                        : 'text-rose-400 font-medium'
+                        ? 'text-[#30d158] font-semibold'
+                        : 'text-rose-400 font-semibold'
                     }
                   >
                     {previousAverageDelta >= 0 ? '↑' : '↓'}{' '}
                     {Math.abs(previousAverageDelta).toFixed(1).replace('.', ',')}
                   </span>{' '}
-                  em relação ao período anterior
+                  vs. período anterior
                 </>
               ) : (
-                <span>Baseado nos simulados concluídos</span>
+                <span>Nos simulados concluídos</span>
               )}
             </div>
           </div>
         </article>
 
         {/* Card 2: Questões respondidas */}
-        <article className="p-4 bg-[#111715] border border-[#27322d] rounded-xl flex flex-col justify-between min-h-[124px]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#a5b0aa]">Questões respondidas</span>
-            <div className="w-7 h-7 rounded-lg bg-[#171e1b] flex items-center justify-center text-[#9eada5]">
-              <Target className="w-3.5 h-3.5 stroke-[1.8]" />
+        <article className="p-[18px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] rounded-[20px] flex flex-col justify-between min-h-[128px] transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#98989f]">Questões</span>
+            <div className="w-[26px] h-[26px] rounded-[8px] bg-[rgba(48,209,88,0.14)] flex items-center justify-center text-[#3ee6a8] shrink-0">
+              <Target className="w-[15px] h-[15px] stroke-[2]" />
             </div>
           </div>
           <div>
-            <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3] leading-none mt-2">
+            <div className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#f5f5f7] leading-[1.1] mt-3 tabular-nums">
               {questionMetrics.totalQuestions.toLocaleString('pt-BR')}
             </div>
-            <div className="text-[10px] text-[#77827c] mt-2">
+            <div className="text-[12px] text-[#6e6e73] mt-2 leading-snug">
               {questionMetrics.totalQuestions > 0 ? (
                 <>
-                  <span className="text-[#55e6b5] font-medium">
-                    {questionMetrics.accuracyRate}% de acerto
+                  <span className="text-[#30d158] font-semibold">
+                    {questionMetrics.accuracyRate}% acerto
                   </span>{' '}
                   · {questionMetrics.totalCorrect} corretas
                 </>
               ) : (
-                <span>Responda um simulado para ver seus acertos</span>
+                <span>Faça um simulado para medir</span>
               )}
             </div>
           </div>
         </article>
 
         {/* Card 3: Tempo ativo */}
-        <article className="p-4 bg-[#111715] border border-[#27322d] rounded-xl flex flex-col justify-between min-h-[124px]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#a5b0aa]">Tempo ativo</span>
-            <div className="w-7 h-7 rounded-lg bg-[#171e1b] flex items-center justify-center text-[#9eada5]">
-              <Clock className="w-3.5 h-3.5 stroke-[1.8]" />
+        <article className="p-[18px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] rounded-[20px] flex flex-col justify-between min-h-[128px] transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#98989f]">Tempo ativo</span>
+            <div className="w-[26px] h-[26px] rounded-[8px] bg-[rgba(48,209,88,0.14)] flex items-center justify-center text-[#3ee6a8] shrink-0">
+              <Clock className="w-[15px] h-[15px] stroke-[2]" />
             </div>
           </div>
           <div>
-            <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3] leading-none mt-2">
+            <div className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#f5f5f7] leading-[1.1] mt-3 tabular-nums">
               {formatDurationReal(currentActiveSeconds)}
             </div>
-            <div className="text-[10px] text-[#77827c] mt-2">
-              Interagindo com aulas e exercícios
+            <div className="text-[12px] text-[#6e6e73] mt-2 leading-snug">
+              Em aulas e exercícios
             </div>
           </div>
         </article>
 
         {/* Card 4: Simulados concluídos */}
-        <article className="p-4 bg-[#111715] border border-[#27322d] rounded-xl flex flex-col justify-between min-h-[124px]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-[#a5b0aa]">Simulados concluídos</span>
-            <div className="w-7 h-7 rounded-lg bg-[#171e1b] flex items-center justify-center text-[#9eada5]">
-              <ClipboardCheck className="w-3.5 h-3.5 stroke-[1.8]" />
+        <article className="p-[18px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] rounded-[20px] flex flex-col justify-between min-h-[128px] transition-colors">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#98989f]">Simulados feitos</span>
+            <div className="w-[26px] h-[26px] rounded-[8px] bg-[rgba(48,209,88,0.14)] flex items-center justify-center text-[#3ee6a8] shrink-0">
+              <ClipboardCheck className="w-[15px] h-[15px] stroke-[2]" />
             </div>
           </div>
           <div>
-            <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3] leading-none mt-2">
+            <div className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#f5f5f7] leading-[1.1] mt-3 tabular-nums">
               {filteredSubmissions.length}
             </div>
-            <div className="text-[10px] text-[#77827c] mt-2">
+            <div className="text-[12px] text-[#6e6e73] mt-2 leading-snug">
               {period === 'all'
                 ? `${allCompletedSubmissions.length} no total`
-                : `${allCompletedSubmissions.length} no histórico completo`}
+                : `${allCompletedSubmissions.length} no histórico`}
             </div>
           </div>
         </article>
       </section>
 
       {/* MAIN LAYOUT GRID: Evolução das Notas + Desempenho em Biologia */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <section className="grid grid-cols-1 lg:grid-cols-[1.9fr_1fr] gap-[14px] items-start">
         {/* Panel 1: Evolução das notas */}
-        <article className="lg:col-span-7 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+        <article className="bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 sm:p-[22px] flex flex-col justify-between gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">Evolução das notas</div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#f5f5f7]">
+                Evolução das notas
+              </h2>
+              <p className="text-[12.5px] text-[#6e6e73] mt-0.5">
                 Pontuação nos simulados de Biologia ao longo do tempo
-              </div>
+              </p>
             </div>
 
-            <div className="flex items-center p-1 bg-[#0c110f] border border-[#27322d] rounded-lg gap-1 self-start sm:self-auto">
+            <div className="inline-flex items-center p-[3px] bg-white/[0.055] rounded-full gap-0.5 self-start sm:self-auto">
               {(['6', '10', 'all'] as const).map((r) => (
                 <button
                   key={r}
                   onClick={() => setChartRange(r)}
-                  className={`px-2.5 py-1 text-[10px] font-medium rounded-md transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 text-[12px] rounded-full transition-all cursor-pointer min-h-[28px] ${
                     chartRange === r
-                      ? 'bg-[#171e1b] text-[#f1f5f3]'
-                      : 'text-[#77827c] hover:text-[#a5b0aa]'
+                      ? 'bg-white/[0.14] text-white font-semibold shadow-sm'
+                      : 'text-[#98989f] hover:text-[#f5f5f7] font-medium'
                   }`}
                 >
                   {r === '6' ? '6 provas' : r === '10' ? '10 provas' : 'Tudo'}
@@ -951,55 +949,59 @@ export default function StudentProgress({
           </div>
 
           {scoreEvolutionData.length > 0 ? (
-            <div className="h-56 w-full pt-2">
+            <div className="h-[240px] w-full pt-1">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={scoreEvolutionData}
-                  margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+                  margin={{ top: 12, right: 12, left: -24, bottom: 2 }}
                 >
                   <defs>
                     <linearGradient id="areaFillGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#55e6b5" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#55e6b5" stopOpacity={0.0} />
+                      <stop offset="0%" stopColor="#30d158" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="#30d158" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="#25302a" strokeDasharray="3 5" vertical={false} />
+                  <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 5" vertical={false} />
                   <XAxis
                     dataKey="name"
-                    stroke="#77827c"
-                    fontSize={10}
-                    dy={6}
+                    stroke="#6e6e73"
+                    fontSize={11}
+                    dy={8}
                     tickLine={false}
+                    axisLine={false}
                   />
                   <YAxis
-                    stroke="#77827c"
-                    fontSize={10}
+                    stroke="#6e6e73"
+                    fontSize={11}
                     domain={[0, 10]}
                     ticks={[0, 2, 4, 6, 8, 10]}
                     tickFormatter={(v) => String(v).replace('.', ',')}
                     tickLine={false}
+                    axisLine={false}
                   />
-                  <Tooltip content={<CustomChartTooltip unit=" / 10" />} />
+                  <Tooltip content={<CustomChartTooltip unit=" / 10" />} cursor={{ stroke: 'rgba(62,230,168,0.22)', strokeWidth: 1 }} />
                   <Area
                     type="monotone"
                     dataKey="nota"
                     name="Nota"
-                    stroke="#55e6b5"
-                    strokeWidth={2.4}
+                    stroke="#30d158"
+                    strokeWidth={2.5}
                     fill="url(#areaFillGradient)"
-                    dot={{ fill: '#111715', r: 4, strokeWidth: 2, stroke: '#55e6b5' }}
-                    activeDot={{ r: 6, fill: '#55e6b5', stroke: '#111715', strokeWidth: 2 }}
+                    dot={{ fill: '#000000', r: 4, strokeWidth: 2.2, stroke: '#30d158' }}
+                    activeDot={{ r: 6, fill: '#30d158', stroke: '#000000', strokeWidth: 2 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-56 w-full flex flex-col items-center justify-center text-center border border-dashed border-[#27322d] rounded-xl bg-[#0c110f]/50 px-4 gap-2">
-              <BarChart3 className="w-7 h-7 text-[#41524a]" />
-              <p className="text-xs font-medium text-[#a5b0aa]">
-                Nenhum simulado de Biologia concluído neste período
+            <div className="h-[240px] w-full flex flex-col items-center justify-center text-center border border-dashed border-white/[0.1] rounded-[16px] bg-white/[0.02] px-6 gap-2">
+              <div className="w-11 h-11 rounded-full bg-[rgba(48,209,88,0.12)] flex items-center justify-center text-[#3ee6a8] mb-1">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <p className="text-[14px] font-semibold text-[#f5f5f7]">
+                Nenhum simulado de Biologia concluído
               </p>
-              <p className="text-[11px] text-[#77827c]">
+              <p className="text-[12.5px] text-[#6e6e73] max-w-[300px]">
                 {allCompletedSubmissions.length > 0
                   ? `Você tem ${allCompletedSubmissions.length} simulado(s) no histórico completo.`
                   : 'Suas notas reais aparecerão aqui assim que você finalizar seu primeiro simulado.'}
@@ -1007,7 +1009,7 @@ export default function StudentProgress({
               {allCompletedSubmissions.length > 0 && period !== 'all' && (
                 <button
                   onClick={() => setPeriod('all')}
-                  className="mt-1 px-3 py-1.5 rounded-lg bg-[#171e1b] border border-[#27322d] hover:border-[#55e6b5] text-[11px] font-medium text-[#55e6b5] cursor-pointer transition-colors"
+                  className="mt-2 h-[34px] px-4 rounded-full bg-[rgba(48,209,88,0.14)] hover:bg-[rgba(48,209,88,0.22)] text-[12.5px] font-semibold text-[#3ee6a8] cursor-pointer transition-colors"
                 >
                   Ver todo o período
                 </button>
@@ -1015,78 +1017,86 @@ export default function StudentProgress({
             </div>
           )}
 
-          <div className="pt-2 border-t border-[#27322d] flex items-center justify-between text-[10px] text-[#77827c]">
+          <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-[#6e6e73]">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#55e6b5]" />
+              <span className="w-2 h-2 rounded-full bg-[#30d158]" />
               <span>Nota do simulado (Biologia)</span>
             </div>
             <span>Nota máxima: 10</span>
           </div>
         </article>
 
-        {/* Panel 2: Desempenho em Biologia (real accuracy by simulado) */}
-        <article className="lg:col-span-5 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        {/* Panel 2: Desempenho em Biologia (real accuracy by simulado — ONLY Biology) */}
+        <article className="bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 sm:p-[22px] flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">Desempenho em Biologia</div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
-                Percentual de acertos por simulado concluído
-              </div>
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[#f5f5f7]">
+                Biologia
+              </h2>
+              <p className="text-[12.5px] text-[#6e6e73] mt-0.5">
+                Acertos por simulado concluído
+              </p>
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#171e1b] border border-[#27322d] text-[10px] font-medium text-[#55e6b5]">
-              <Dna className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 h-[26px] rounded-full bg-[rgba(48,209,88,0.14)] text-[11.5px] font-semibold text-[#3ee6a8] shrink-0">
+              <Dna className="w-3.5 h-3.5" />
               Biologia
             </span>
           </div>
 
           {biologyBreakdown.length > 0 ? (
-            <div className="space-y-3.5 py-1">
-              {biologyBreakdown.map((item, idx) => {
-                const barColor = BAR_COLORS[idx % BAR_COLORS.length];
-                return (
-                  <div key={item.id} className="grid grid-cols-12 gap-2.5 items-center">
-                    <div
-                      className="col-span-5 text-[11px] text-[#a5b0aa] truncate"
-                      title={`${item.label} — ${item.correct}/${item.questions} acertos`}
-                    >
-                      {item.label}
+            <div className="divide-y divide-white/[0.05]">
+              {biologyBreakdown.map((item) => (
+                <div
+                  key={item.id}
+                  className="py-3 first:pt-1 last:pb-1 flex items-center gap-3"
+                  title={`${item.label} — ${item.correct}/${item.questions} acertos`}
+                >
+                  <div className="w-[32px] h-[32px] rounded-[9px] bg-[rgba(48,209,88,0.14)] text-[#3ee6a8] flex items-center justify-center shrink-0">
+                    <Dna className="w-4 h-4 stroke-[2]" />
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-medium text-[#f5f5f7] truncate">
+                        {item.label}
+                      </span>
+                      <span className="text-[13px] font-semibold text-[#f5f5f7] tabular-nums shrink-0">
+                        {item.accuracy}%
+                      </span>
                     </div>
-                    <div className="col-span-5 h-2 bg-[#252e29] rounded-full overflow-hidden">
+                    <div className="w-full h-[6px] bg-white/[0.08] rounded-full overflow-hidden">
                       <div
-                        className="h-full rounded-full transition-all duration-500"
+                        className="h-full rounded-full bg-gradient-to-r from-[#25b84e] to-[#3ee6a8] transition-all duration-500"
                         style={{
-                          width: `${Math.min(100, Math.max(2, item.accuracy))}%`,
-                          backgroundColor: barColor,
+                          width: `${Math.min(100, Math.max(3, item.accuracy))}%`,
                         }}
                       />
                     </div>
-                    <div className="col-span-2 text-right text-[11px] font-semibold text-[#f1f5f3]">
-                      {item.accuracy}%
-                    </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           ) : (
-            <div className="flex-1 min-h-[160px] flex flex-col items-center justify-center text-center border border-dashed border-[#27322d] rounded-xl bg-[#0c110f]/50 px-4">
-              <Dna className="w-6 h-6 text-[#41524a] mb-2" />
-              <p className="text-xs font-medium text-[#a5b0aa]">
-                Ainda sem avaliações de Biologia
+            <div className="min-h-[190px] flex flex-col items-center justify-center text-center border border-dashed border-white/[0.1] rounded-[16px] bg-white/[0.02] px-5">
+              <div className="w-10 h-10 rounded-full bg-[rgba(48,209,88,0.12)] flex items-center justify-center text-[#3ee6a8] mb-2.5">
+                <Dna className="w-5 h-5" />
+              </div>
+              <p className="text-[13.5px] font-semibold text-[#f5f5f7]">
+                Ainda sem avaliações
               </p>
-              <p className="text-[11px] text-[#77827c] mt-1">
-                O WSM Athenas é focado exclusivamente em Biologia. Seus resultados reais serão exibidos aqui.
+              <p className="text-[12px] text-[#6e6e73] mt-1 leading-relaxed">
+                O WSM Athenas é exclusivo de Biologia. Seus resultados reais aparecerão aqui.
               </p>
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#27322d] flex items-center justify-between text-[10px] text-[#77827c]">
+          <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-[#6e6e73]">
             <span>
               {biologyBreakdown.length}{' '}
               {biologyBreakdown.length === 1 ? 'simulado avaliado' : 'simulados avaliados'}
             </span>
             <span>
-              Acertos gerais:{' '}
-              <span className="text-[#55e6b5] font-medium">
+              Geral:{' '}
+              <span className="text-[#30d158] font-semibold tabular-nums">
                 {questionMetrics.totalQuestions > 0 ? `${questionMetrics.accuracyRate}%` : '—'}
               </span>
             </span>
@@ -1095,21 +1105,21 @@ export default function StudentProgress({
       </section>
 
       {/* LOWER GRID: Dias de estudo + Tempo de estudo por semana + Horário de estudo */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-[14px]">
         {/* Panel 1: Dias de estudo (Real Heatmap) */}
-        <article className="lg:col-span-4 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-          <div className="flex items-start justify-between">
+        <article className="lg:col-span-4 bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">Dias de estudo</div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
+              <h3 className="text-[15px] font-semibold text-[#f5f5f7]">Dias de estudo</h3>
+              <p className="text-[12px] text-[#6e6e73] mt-0.5">
                 Atividade real nas últimas 4 semanas
-              </div>
+              </p>
             </div>
-            <span className="text-[10px] text-[#77827c]">4 semanas</span>
+            <span className="text-[11.5px] text-[#6e6e73] shrink-0">4 semanas</span>
           </div>
 
           <div className="space-y-2 pt-1">
-            <div className="grid grid-cols-8 gap-1.5 text-center text-[9px] text-[#77827c]">
+            <div className="grid grid-cols-8 gap-1.5 text-center text-[10px] text-[#6e6e73]">
               <span />
               {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => (
                 <span key={d}>{d}</span>
@@ -1118,20 +1128,20 @@ export default function StudentProgress({
 
             {heatmapGrid.map((weekRow, wIdx) => (
               <div key={wIdx} className="grid grid-cols-8 gap-1.5 items-center">
-                <span className="text-[9px] text-[#77827c] truncate font-mono">
+                <span className="text-[10px] text-[#6e6e73] truncate tabular-nums">
                   sem. {wIdx + 1}
                 </span>
                 {weekRow.map((cell) => {
-                  let bgClass = cell.isFuture ? 'bg-[#171e1b]/40' : 'bg-[#202924]';
-                  if (cell.level === 1) bgClass = 'bg-[#18382d]';
-                  if (cell.level === 2) bgClass = 'bg-[#236246]';
-                  if (cell.level === 3) bgClass = 'bg-[#31936a]';
-                  if (cell.level >= 4) bgClass = 'bg-[#55c996]';
+                  let bgClass = cell.isFuture ? 'bg-white/[0.025]' : 'bg-white/[0.06]';
+                  if (cell.level === 1) bgClass = 'bg-[#123d23]';
+                  if (cell.level === 2) bgClass = 'bg-[#1c6b39]';
+                  if (cell.level === 3) bgClass = 'bg-[#289e50]';
+                  if (cell.level >= 4) bgClass = 'bg-[#3ee6a8]';
 
                   return (
                     <div
                       key={cell.date}
-                      className={`aspect-square rounded-[3px] ${bgClass} transition-transform hover:scale-110 cursor-default`}
+                      className={`aspect-square rounded-[5px] ${bgClass} transition-transform hover:scale-110 cursor-default`}
                       title={
                         cell.isFuture
                           ? `${cell.label} · Dia futuro`
@@ -1146,48 +1156,48 @@ export default function StudentProgress({
             ))}
           </div>
 
-          <div className="flex items-center gap-1 justify-end text-[9px] text-[#77827c] pt-2">
+          <div className="flex items-center gap-1.5 justify-end text-[10.5px] text-[#6e6e73] pt-1">
             <span>Menos</span>
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#202924]" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#18382d]" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#236246]" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#31936a]" />
-            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#55c996]" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-white/[0.06]" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#123d23]" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#1c6b39]" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#289e50]" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#3ee6a8]" />
             <span>Mais</span>
           </div>
         </article>
 
         {/* Panel 2: Tempo de estudo na semana (Real) */}
-        <article className="lg:col-span-4 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-          <div className="flex items-start justify-between">
+        <article className="lg:col-span-4 bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">
-                Tempo de estudo na semana
-              </div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
+              <h3 className="text-[15px] font-semibold text-[#f5f5f7]">
+                Tempo na semana
+              </h3>
+              <p className="text-[12px] text-[#6e6e73] mt-0.5">
                 Simulados e conversas com Athenas IA
-              </div>
+              </p>
             </div>
-            <div className="text-xs text-[#77827c]">
+            <div className="text-[12px] text-[#98989f] shrink-0 tabular-nums">
               Total{' '}
-              <strong className="text-[#f1f5f3] font-semibold">
+              <strong className="text-[#f5f5f7] font-semibold">
                 {weeklyStats.totalThisWeekHours.toFixed(1).replace('.', ',')} h
               </strong>
             </div>
           </div>
 
-          <div className="h-32 flex items-end justify-between gap-2 pt-4 pb-2 border-b border-[#27322d]">
+          <div className="h-[132px] flex items-end justify-between gap-2 pt-4 pb-2 border-b border-white/[0.06]">
             {weeklyStats.bars.map((item) => {
               const heightPct =
                 item.minutes > 0
-                  ? Math.max(8, Math.round((item.minutes / weeklyStats.maxMinutes) * 100))
-                  : 4;
+                  ? Math.max(10, Math.round((item.minutes / weeklyStats.maxMinutes) * 100))
+                  : 5;
               return (
                 <div
                   key={item.d}
                   className="flex-1 flex flex-col items-center justify-end h-full relative group"
                 >
-                  <span className="text-[9px] text-[#a5b0aa] mb-1 font-mono">
+                  <span className="text-[10px] text-[#98989f] mb-1.5 tabular-nums">
                     {item.minutes >= 60
                       ? `${item.h.toFixed(1).replace('.', ',')}h`
                       : item.minutes > 0
@@ -1195,17 +1205,17 @@ export default function StudentProgress({
                         : '0'}
                   </span>
                   <div
-                    className={`w-full max-w-[26px] rounded-t-md transition-all ${
+                    className={`w-full max-w-[26px] rounded-full transition-all ${
                       item.minutes === 0
-                        ? 'bg-[#202924]'
+                        ? 'bg-white/[0.08]'
                         : item.isCurrent
-                          ? 'bg-[#55e6b5]'
-                          : 'bg-[#2c5142] group-hover:bg-[#7af0c8]'
+                          ? 'bg-gradient-to-t from-[#25b84e] to-[#3ee6a8]'
+                          : 'bg-[#30d158]/40 group-hover:bg-[#3ee6a8]/80'
                     }`}
                     style={{ height: `${heightPct}%` }}
                     title={`${item.d}: ${item.minutes} min registrados`}
                   />
-                  <span className="text-[9px] text-[#77827c] mt-1.5">{item.d}</span>
+                  <span className="text-[10.5px] text-[#6e6e73] mt-2">{item.d}</span>
                 </div>
               );
             })}
@@ -1213,118 +1223,120 @@ export default function StudentProgress({
 
           <div className="flex items-center gap-6">
             <div>
-              <div className="text-base font-semibold text-[#f1f5f3]">
+              <div className="text-[18px] font-bold tracking-[-0.02em] text-[#f5f5f7] tabular-nums">
                 {weeklyStats.activeDays}{' '}
-                <small className="text-[10px] text-[#77827c]">
+                <small className="text-[11.5px] font-medium text-[#6e6e73]">
                   {weeklyStats.activeDays === 1 ? 'dia' : 'dias'}
                 </small>
               </div>
-              <div className="text-[9px] text-[#77827c]">dias ativos esta semana</div>
+              <div className="text-[11px] text-[#6e6e73]">ativos nesta semana</div>
             </div>
             {weeklyStats.deltaPct !== null && (
               <div>
                 <div
-                  className={`text-base font-semibold ${
-                    weeklyStats.deltaPct >= 0 ? 'text-[#55e6b5]' : 'text-rose-400'
+                  className={`text-[18px] font-bold tracking-[-0.02em] tabular-nums ${
+                    weeklyStats.deltaPct >= 0 ? 'text-[#30d158]' : 'text-rose-400'
                   }`}
                 >
                   {weeklyStats.deltaPct >= 0 ? '+' : ''}
                   {weeklyStats.deltaPct}%
                 </div>
-                <div className="text-[9px] text-[#77827c]">vs. semana anterior</div>
+                <div className="text-[11px] text-[#6e6e73]">vs. semana anterior</div>
               </div>
             )}
           </div>
         </article>
 
         {/* Panel 3: Horário de estudo (Real) */}
-        <article className="lg:col-span-4 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        <article className="lg:col-span-4 bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 flex flex-col justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold text-[#f1f5f3]">Horário de estudo</div>
-            <div className="text-[10px] text-[#77827c] mt-0.5">
+            <h3 className="text-[15px] font-semibold text-[#f5f5f7]">Horário de estudo</h3>
+            <p className="text-[12px] text-[#6e6e73] mt-0.5">
               Atividade registrada por faixa horária
-            </div>
+            </p>
           </div>
 
-          <div className="h-32 flex items-end justify-between gap-1.5 pt-4 pb-2 border-b border-[#27322d]">
+          <div className="h-[132px] flex items-end justify-between gap-2 pt-4 pb-2 border-b border-white/[0.06]">
             {hourlyStats.bars.map((item) => (
               <div
                 key={item.d}
                 className="flex-1 flex flex-col items-center justify-end h-full relative group"
               >
                 <div
-                  className={`w-full max-w-[20px] rounded-t-md transition-all ${
+                  className={`w-full max-w-[20px] rounded-full transition-all ${
                     item.count === 0
-                      ? 'bg-[#202924]'
+                      ? 'bg-white/[0.08]'
                       : item.isPeak
-                        ? 'bg-[#55e6b5]'
-                        : 'bg-[#344239] group-hover:bg-[#7af0c8]'
+                        ? 'bg-gradient-to-t from-[#25b84e] to-[#3ee6a8]'
+                        : 'bg-white/[0.18] group-hover:bg-[#3ee6a8]/75'
                   }`}
-                  style={{ height: `${item.count > 0 ? Math.max(10, item.pct) : 4}%` }}
+                  style={{ height: `${item.count > 0 ? Math.max(12, item.pct) : 5}%` }}
                   title={`${item.d}: ${item.count} registro(s)`}
                 />
-                <span className="text-[9px] text-[#77827c] mt-1.5">{item.d}</span>
+                <span className="text-[10.5px] text-[#6e6e73] mt-2">{item.d}</span>
               </div>
             ))}
           </div>
 
-          <div className="text-xs text-[#a5b0aa]">
+          <div className="text-[12.5px] text-[#98989f]">
             {hourlyStats.peakLabel ? (
               <>
                 Seu pico de atividade é{' '}
-                <strong className="text-[#55e6b5] font-medium">{hourlyStats.peakLabel}</strong>
+                <strong className="text-[#3ee6a8] font-semibold">{hourlyStats.peakLabel}</strong>
               </>
             ) : (
-              <span className="text-[#77827c]">Sem registros de estudo ainda</span>
+              <span className="text-[#6e6e73]">Sem registros de estudo ainda</span>
             )}
           </div>
         </article>
       </section>
 
       {/* BOTTOM GRID: Simulados Recentes + Atividade na Plataforma & Integridade */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+      <section className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-[14px] items-start">
         {/* Panel 1: Simulados recentes */}
-        <article className="lg:col-span-7 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">Simulados recentes</div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
-                Resultados e duração das suas últimas provas de Biologia
-              </div>
-            </div>
+        <article className="bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 sm:p-[22px] flex flex-col gap-4">
+          <div>
+            <h3 className="text-[16px] font-semibold text-[#f5f5f7]">Simulados recentes</h3>
+            <p className="text-[12.5px] text-[#6e6e73] mt-0.5">
+              Resultados e duração das suas últimas provas de Biologia
+            </p>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto -mx-2 px-2">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#27322d] text-[10px] font-medium text-[#77827c]">
-                  <th className="py-2 px-2">Simulado</th>
-                  <th className="py-2 px-2">Disciplina</th>
-                  <th className="py-2 px-2">Data</th>
-                  <th className="py-2 px-2">Nota</th>
-                  <th className="py-2 px-2">Tempo</th>
+                <tr className="border-b border-white/[0.07] text-[11.5px] font-medium text-[#6e6e73]">
+                  <th className="py-2.5 pr-3">Simulado</th>
+                  <th className="py-2.5 px-3">Disciplina</th>
+                  <th className="py-2.5 px-3">Data</th>
+                  <th className="py-2.5 px-3">Nota</th>
+                  <th className="py-2.5 pl-3 text-right">Tempo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#27322d]/60 text-xs">
+              <tbody className="divide-y divide-white/[0.05] text-[13px]">
                 {recentTable.length > 0 ? (
                   recentTable.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-[#171e1b]/50 transition-colors">
-                      <td className="py-2.5 px-2 text-[#f1f5f3] font-medium">{row.title}</td>
-                      <td className="py-2.5 px-2">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#202923] text-[#55e6b5] text-[10px]">
+                    <tr key={idx} className="hover:bg-white/[0.03] transition-colors">
+                      <td className="py-3 pr-3 text-[#f5f5f7] font-medium">{row.title}</td>
+                      <td className="py-3 px-3">
+                        <span className="inline-flex items-center px-2.5 h-[22px] rounded-full bg-[rgba(48,209,88,0.14)] text-[#3ee6a8] text-[11px] font-semibold">
                           Biologia
                         </span>
                       </td>
-                      <td className="py-2.5 px-2 text-[#a5b0aa] text-[11px]">{row.date}</td>
-                      <td className="py-2.5 px-2 text-[#55e6b5] font-semibold">{row.grade}</td>
-                      <td className="py-2.5 px-2 text-[#a5b0aa] text-[11px]">{row.time}</td>
+                      <td className="py-3 px-3 text-[#98989f] text-[12px] tabular-nums whitespace-nowrap">
+                        {row.date}
+                      </td>
+                      <td className="py-3 px-3 text-[#30d158] font-bold tabular-nums">{row.grade}</td>
+                      <td className="py-3 pl-3 text-right text-[#98989f] text-[12px] tabular-nums whitespace-nowrap">
+                        {row.time}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
                     <td
                       colSpan={5}
-                      className="py-8 text-center text-xs text-[#77827c]"
+                      className="py-10 text-center text-[13px] text-[#6e6e73]"
                     >
                       Você ainda não concluiu nenhum simulado de Biologia neste período.
                     </td>
@@ -1336,96 +1348,96 @@ export default function StudentProgress({
         </article>
 
         {/* Panel 2: Atividade na plataforma & Integridade */}
-        <article className="lg:col-span-5 bg-[#111715] border border-[#27322d] rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-xs font-semibold text-[#f1f5f3]">
-                Atividade na plataforma
-              </div>
-              <div className="text-[10px] text-[#77827c] mt-0.5">
-                Cadernos, acompanhamento e tutor IA
-              </div>
-            </div>
+        <article className="bg-white/[0.045] border border-white/[0.08] rounded-[20px] p-5 sm:p-[22px] flex flex-col gap-3">
+          <div>
+            <h3 className="text-[16px] font-semibold text-[#f5f5f7]">
+              Atividade na plataforma
+            </h3>
+            <p className="text-[12.5px] text-[#6e6e73] mt-0.5">
+              Cadernos, acompanhamento e tutor IA
+            </p>
           </div>
 
-          <div className="divide-y divide-[#27322d] text-xs">
-            <div className="py-2.5 flex items-center justify-between">
+          <div className="divide-y divide-white/[0.06]">
+            <div className="py-3 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[#a5b0aa] text-[11px]">Cadernos virtuais</div>
-                <div className="text-[10px] text-[#77827c]">
+                <div className="text-[13px] font-medium text-[#f5f5f7]">Cadernos virtuais</div>
+                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">
                   {notebookStats.pagesCount}{' '}
                   {notebookStats.pagesCount === 1 ? 'página' : 'páginas'} ·{' '}
-                  {notebookStats.stampedCount} com visto pedagógico
+                  {notebookStats.stampedCount} com visto
                 </div>
               </div>
-              <div className="text-lg font-semibold text-[#f1f5f3]">{notebookStats.count}</div>
+              <div className="text-[20px] font-bold text-[#f5f5f7] tabular-nums">
+                {notebookStats.count}
+              </div>
             </div>
 
-            <div className="py-2.5 flex items-center justify-between">
+            <div className="py-3 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[#a5b0aa] text-[11px]">Aguardando revisão</div>
-                <div className="text-[10px] text-[#77827c]">
+                <div className="text-[13px] font-medium text-[#f5f5f7]">Aguardando revisão</div>
+                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">
                   Enviados para avaliação docente
                 </div>
               </div>
-              <div className="text-lg font-semibold text-[#f1f5f3]">
+              <div className="text-[20px] font-bold text-[#f5f5f7] tabular-nums">
                 {notebookStats.pendingReview}
               </div>
             </div>
 
-            <div className="py-2.5 flex items-center justify-between">
+            <div className="py-3 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[#a5b0aa] text-[11px]">Conversas com Athenas IA</div>
-                <div className="text-[10px] text-[#77827c]">Perguntas enviadas ao tutor</div>
+                <div className="text-[13px] font-medium text-[#f5f5f7]">Conversas com Athenas IA</div>
+                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">Perguntas enviadas ao tutor</div>
               </div>
-              <div className="text-lg font-semibold text-[#f1f5f3]">
+              <div className="text-[20px] font-bold text-[#f5f5f7] tabular-nums">
                 {chatMessageTimestamps.length}
               </div>
             </div>
 
-            <div className="py-2.5 flex items-center justify-between">
+            <div className="py-3 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[#a5b0aa] text-[11px]">Tempo ativo / tempo aberto</div>
-                <div className="text-[10px] text-[#77827c]">Engajamento na plataforma</div>
+                <div className="text-[13px] font-medium text-[#f5f5f7]">Tempo ativo / aberto</div>
+                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">Engajamento na plataforma</div>
               </div>
-              <div className="text-lg font-semibold text-[#f1f5f3]">
+              <div className="text-[20px] font-bold text-[#f5f5f7] tabular-nums">
                 {engagementRatio}
-                <small className="text-xs text-[#77827c] font-normal">%</small>
+                <small className="text-[12.5px] text-[#6e6e73] font-medium ml-0.5">%</small>
               </div>
             </div>
           </div>
 
           {/* Integridade e Foco em Prova Dropdown */}
-          <div className="pt-2 border-t border-[#27322d]">
+          <div className="pt-2 border-t border-white/[0.06]">
             <button
               onClick={() => setIsIntegrityOpen(!isIntegrityOpen)}
-              className="w-full flex items-center justify-between text-xs text-[#a5b0aa] hover:text-[#f1f5f3] py-1 text-left cursor-pointer"
+              className="w-full flex items-center justify-between text-[13px] font-medium text-[#98989f] hover:text-[#f5f5f7] py-1 text-left cursor-pointer transition-colors"
             >
               <span>Integridade e foco em prova</span>
-              <span className="text-base text-[#77827c] font-mono">
+              <span className="text-[18px] leading-none text-[#6e6e73] font-normal">
                 {isIntegrityOpen ? '−' : '+'}
               </span>
             </button>
 
             {isIntegrityOpen && (
-              <div className="pt-2 space-y-1.5 text-[11px] text-[#77827c] border-t border-[#27322d]/60 mt-1 animate-fadeIn">
+              <div className="pt-2.5 space-y-2 text-[12px] text-[#98989f] border-t border-white/[0.05] mt-1.5 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <span>Provas sem troca de aba</span>
-                  <b className="font-medium text-[#a5b0aa]">
+                  <b className="font-semibold text-[#f5f5f7] tabular-nums">
                     {telemetryStats.cleanPct !== null ? `${telemetryStats.cleanPct}%` : '—'}
                   </b>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Saídas de aba detectadas</span>
-                  <b className="font-medium text-[#a5b0aa]">{telemetryStats.tabSwitches}</b>
+                  <b className="font-semibold text-[#f5f5f7] tabular-nums">{telemetryStats.tabSwitches}</b>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Colagens durante simulados</span>
-                  <b className="font-medium text-[#a5b0aa]">{telemetryStats.pastedCount}</b>
+                  <b className="font-semibold text-[#f5f5f7] tabular-nums">{telemetryStats.pastedCount}</b>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Revisões de alternativa</span>
-                  <b className="font-medium text-[#a5b0aa]">{telemetryStats.optionChanges}</b>
+                  <b className="font-semibold text-[#f5f5f7] tabular-nums">{telemetryStats.optionChanges}</b>
                 </div>
               </div>
             )}
@@ -1433,8 +1445,8 @@ export default function StudentProgress({
         </article>
       </section>
 
-      <footer className="pt-4 text-center text-[10px] text-[#58635d]">
-        Dados reais de desempenho em Biologia · WSM Athenas Plataforma Educacional.
+      <footer className="pt-4 text-center text-[11.5px] text-[#6e6e73]">
+        Dados reais de desempenho em Biologia · WSM Athenas Plataforma Educacional
       </footer>
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, ClipboardList, BookOpen, TrendingUp, ChevronRight, Trophy } from 'lucide-react';
+import { Sparkles, ClipboardList, BookOpen, TrendingUp, ChevronRight, Trophy, Download } from 'lucide-react';
 import { getStudentCertificates, StudentCertificateItem } from '../utils/weeklyRanking';
 
 interface StudentAnnouncementBannerProps {
@@ -14,11 +14,13 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
 
   useEffect(() => {
     if (userEmail) {
-      getStudentCertificates(userEmail).then((certs) => {
-        if (certs && certs.length > 0) {
-          setUserCerts(certs);
-        }
-      }).catch(() => {});
+      getStudentCertificates(userEmail)
+        .then((certs) => {
+          if (certs && certs.length > 0) {
+            setUserCerts(certs);
+          }
+        })
+        .catch(() => {});
     }
   }, [userEmail]);
 
@@ -35,7 +37,8 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
         subtitle: 'Tire dúvidas em tempo real, peça resumos de matérias e mapas de estudos com seu tutor de IA.',
         buttonText: 'Ir para o Athenas AI',
         targetTab: 'wsm_athenas' as const,
-        accentColor: '#55e6b5'
+        accentColor: '#34d399',
+        isGold: false
       },
       {
         id: 'simulados',
@@ -46,7 +49,8 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
         subtitle: 'Pratique com simulados agendados por seus professores e receba gabarito com nota imediata.',
         buttonText: 'Ver Simulados',
         targetTab: 'simulados' as const,
-        accentColor: '#83a9ff'
+        accentColor: '#34d399',
+        isGold: false
       },
       {
         id: 'caderno',
@@ -57,7 +61,8 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
         subtitle: 'Escreva suas folhas de estudo e solicite carimbos e vistos pedagógicos dos professores.',
         buttonText: 'Abrir Caderno',
         targetTab: 'caderno' as const,
-        accentColor: '#b7a0ff'
+        accentColor: '#34d399',
+        isGold: false
       },
       {
         id: 'progresso',
@@ -68,23 +73,30 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
         subtitle: 'Acompanhe a evolução das suas notas, mapa de calor de presença e horas ativas de estudo.',
         buttonText: 'Ver Minhas Métricas',
         targetTab: 'progresso' as const,
-        accentColor: '#efbd77'
+        accentColor: '#34d399',
+        isGold: false
       }
     ];
 
     if (latestCert) {
-      const placeText = latestCert.place === 'gold' ? '1º Lugar (Ouro)' : latestCert.place === 'silver' ? '2º Lugar (Prata)' : '3º Lugar (Bronze)';
+      const placeText =
+        latestCert.place === 'gold'
+          ? '1º Lugar (Ouro)'
+          : latestCert.place === 'silver'
+          ? '2º Lugar (Prata)'
+          : '3º Lugar (Bronze)';
       return [
         {
           id: 'certificate_winner_slide',
-          badge: '🏆 CERTIFICADO DE RECONHECIMENTO',
+          badge: 'CERTIFICADO DE RECONHECIMENTO',
           iconUrl: null,
           iconComponent: Trophy,
           title: `Parabéns! Você conquistou o ${placeText} no Ranking Semanal!`,
           subtitle: `Sua dedicação no ciclo ${latestCert.cycleRangeText} foi reconhecida! Clique para visualizar e baixar seu Certificado em PNG.`,
           buttonText: 'Baixar Certificado PNG',
           targetTab: 'conquistas' as const,
-          accentColor: '#e4bf74'
+          accentColor: '#f2cd7e',
+          isGold: true
         },
         ...defaultSlides
       ];
@@ -103,91 +115,101 @@ export default function StudentAnnouncementBanner({ onNavigate, userEmail }: Stu
 
   const current = slides[slideIndex] || slides[0];
   const IconComp = current.iconComponent;
+  const isGold = current.isGold;
 
   return (
-    <div className="w-full bg-[#111715] border border-[#27322d] hover:border-[#55e6b5]/40 rounded-3xl p-5 sm:p-6 mb-6 font-sans relative overflow-hidden transition-all duration-300 shadow-xl group select-none">
-      {/* Background Subtle Gradient Glow */}
-      <div 
-        className="absolute top-0 right-0 w-72 h-72 rounded-full blur-3xl opacity-15 pointer-events-none transition-all duration-700"
-        style={{ backgroundColor: current.accentColor }}
-      />
-
+    <div
+      className="w-full rounded-[20px] border border-white/[0.08] p-[18px] sm:px-5 sm:py-[18px] font-sans relative overflow-hidden transition-all duration-300 backdrop-blur-[16px] select-none"
+      style={{
+        background: isGold
+          ? 'linear-gradient(120deg, rgba(255,214,120,0.07), rgba(255,255,255,0.04) 55%)'
+          : 'rgba(255,255,255,0.045)'
+      }}
+    >
       <AnimatePresence mode="wait">
         <motion.div
           key={current.id}
-          initial={{ opacity: 0, x: 12 }}
+          initial={{ opacity: 0, x: 10 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -12 }}
-          transition={{ duration: 0.3 }}
-          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative z-10"
+          exit={{ opacity: 0, x: -10 }}
+          transition={{ duration: 0.25 }}
+          className="flex flex-col sm:flex-row items-start sm:items-center gap-4 relative z-10"
         >
-          <div className="flex items-center gap-4">
-            {/* Mascot / Icon Badge */}
-            <div className="w-14 h-14 rounded-2xl bg-[#171e1b] border border-[#27322d] flex items-center justify-center shrink-0 overflow-hidden shadow-inner p-1.5 group-hover:scale-105 transition-transform">
-              {current.iconUrl ? (
-                <img 
-                  src={current.iconUrl} 
-                  alt="Mascote Athenas" 
-                  className="w-11 h-11 object-contain select-none"
-                  referrerPolicy="no-referrer"
-                />
-              ) : IconComp ? (
-                <IconComp className="w-7 h-7" style={{ color: current.accentColor }} />
-              ) : (
-                <Sparkles className="w-7 h-7 text-[#55e6b5]" />
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span 
-                  className="text-[9px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border"
-                  style={{ 
-                    color: current.accentColor, 
-                    backgroundColor: `${current.accentColor}15`,
-                    borderColor: `${current.accentColor}30`
-                  }}
-                >
-                  {current.badge}
-                </span>
-              </div>
-              <h3 
-                onClick={() => onNavigate(current.targetTab)}
-                className="text-lg sm:text-xl font-bold text-[#f1f5f3] hover:text-[#55e6b5] transition-colors cursor-pointer flex items-center gap-1.5 leading-tight"
-              >
-                <span>{current.title}</span>
-                <ChevronRight className="w-4 h-4 text-[#77827c]" />
-              </h3>
-              <p className="text-xs text-[#a5b0aa] max-w-xl leading-relaxed">
-                {current.subtitle}
-              </p>
-            </div>
+          {/* Icon Box */}
+          <div
+            className={`w-[46px] h-[46px] rounded-[14px] flex items-center justify-center shrink-0 border overflow-hidden ${
+              isGold
+                ? 'bg-[rgba(255,204,90,0.13)] border-[rgba(255,204,90,0.3)] text-[#ffd479]'
+                : 'bg-[rgba(52,211,153,0.12)] border-[rgba(52,211,153,0.26)] text-[#34d399]'
+            }`}
+          >
+            {current.iconUrl ? (
+              <img
+                src={current.iconUrl}
+                alt="Mascote Athenas"
+                className="w-9 h-9 object-contain select-none"
+                referrerPolicy="no-referrer"
+              />
+            ) : IconComp ? (
+              <IconComp className="w-[22px] h-[22px] stroke-[1.8]" />
+            ) : (
+              <Sparkles className="w-[22px] h-[22px] stroke-[1.8]" />
+            )}
           </div>
 
-          {/* Action Button & Navigation Dots */}
-          <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#27322d]">
-            <button
-              onClick={() => onNavigate(current.targetTab)}
-              className="px-4 py-2.5 bg-[#55e6b5] hover:bg-[#42d4a3] active:scale-98 text-[#0b0f0e] font-extrabold rounded-xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
-              style={{ backgroundColor: current.id === 'certificate_winner_slide' ? '#e4bf74' : undefined }}
+          {/* Copy */}
+          <div className="flex-1 min-w-0">
+            <div
+              className={`text-[10.5px] font-bold tracking-[0.1em] uppercase ${
+                isGold ? 'text-[#e8c877]' : 'text-[#34d399]'
+              }`}
             >
+              {current.badge}
+            </div>
+            <h2
+              onClick={() => onNavigate(current.targetTab)}
+              className="mt-1 text-[17px] font-bold tracking-[-0.015em] leading-[1.3] text-[#f2f7f4] hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              {current.title}
+            </h2>
+            <p className="mt-1 text-[13px] leading-[1.5] text-[rgba(235,245,240,0.58)] max-w-2xl">
+              {current.subtitle}
+            </p>
+          </div>
+
+          {/* Action + Dots */}
+          <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => onNavigate(current.targetTab)}
+              className={`inline-flex items-center gap-1.5 h-[38px] px-4 rounded-full text-[13px] font-bold transition-all active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                isGold
+                  ? 'bg-[#f2cd7e] hover:brightness-105 text-[#241a05]'
+                  : 'bg-[#34d399] hover:brightness-105 text-[#04241a]'
+              }`}
+            >
+              {isGold && <Download className="w-[15px] h-[15px] stroke-[2.2]" />}
               <span>{current.buttonText}</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              {!isGold && <ChevronRight className="w-4 h-4 stroke-[2.4]" />}
             </button>
 
-            {/* Carousel Slide Dots */}
-            <div className="flex items-center gap-1.5">
-              {slides.map((s, idx) => (
-                <button
-                  key={s.id}
-                  onClick={() => setSlideIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    slideIndex === idx ? 'w-5 bg-[#55e6b5]' : 'w-1.5 bg-[#27322d] hover:bg-[#77827c]'
-                  }`}
-                  style={{ backgroundColor: slideIndex === idx && s.id === 'certificate_winner_slide' ? '#e4bf74' : undefined }}
-                  aria-label={`Slide ${idx + 1}`}
-                />
-              ))}
+            <div className="flex items-center gap-[5px]">
+              {slides.map((s, idx) => {
+                const active = slideIndex === idx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSlideIndex(idx)}
+                    className={`h-[6px] rounded-full transition-all cursor-pointer ${
+                      active
+                        ? `w-4 ${s.isGold ? 'bg-[#f2cd7e]' : 'bg-[#34d399]'}`
+                        : 'w-[6px] bg-white/[0.22] hover:bg-white/[0.4]'
+                    }`}
+                    aria-label={`Slide ${idx + 1}`}
+                  />
+                );
+              })}
             </div>
           </div>
         </motion.div>

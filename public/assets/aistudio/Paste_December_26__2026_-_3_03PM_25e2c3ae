@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Início — Athenas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Inter", -apple-system, system-ui, "Segoe UI", sans-serif;
+        background: #000;
+        color: #f2f7f4;
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+
+      .app { display: flex; min-height: 100dvh; }
+
+      /* ---------- Sidebar fechada (só ícones) ---------- */
+      .sidebar {
+        position: sticky; top: 0;
+        flex: 0 0 auto;
+        width: 76px; height: 100dvh;
+        display: flex; flex-direction: column; align-items: center;
+        gap: 4px;
+        padding: 16px 12px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: #070c0a;
+        border-right: 1px solid rgba(255,255,255,.07);
+        z-index: 10;
+      }
+      .logo {
+        width: 44px; height: 44px;
+        display: grid; place-items: center;
+        background: rgba(52,211,153,.12);
+        border: 1px solid rgba(52,211,153,.28);
+        border-radius: 14px;
+        margin-bottom: 14px;
+      }
+      .logo svg { width: 30px; height: 30px; display: block; }
+      .nav { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+      .nav-item, .foot-btn {
+        position: relative;
+        width: 100%; height: 44px;
+        display: grid; place-items: center;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: transparent;
+        color: rgba(52,211,153,.75);
+        transition: background .18s ease, color .18s ease;
+      }
+      .nav-item svg, .foot-btn svg { width: 21px; height: 21px; }
+      .nav-item:hover, .foot-btn:hover { background: rgba(255,255,255,.06); color: #6ee7b7; }
+      .nav-item.active { background: rgba(52,211,153,.14); color: #34d399; }
+      .nav-item.ai { border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.06); color: #34d399; margin-bottom: 8px; }
+      .nav-item.ai svg { width: 24px; height: 24px; }
+      .dot {
+        position: absolute; top: 8px; right: 10px;
+        width: 8px; height: 8px; border-radius: 99px;
+        background: #ff453a; border: 2px solid #070c0a;
+      }
+      .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+      .foot-btn { border-color: rgba(255,255,255,.14); background: rgba(255,255,255,.03); color: #d7e5de; }
+      .foot-btn svg { width: 19px; height: 19px; }
+      .foot-btn.sair:hover { border-color: rgba(255,99,99,.5); color: #ffb3b3; background: rgba(255,99,99,.06); }
+
+      /* Tooltip do sidebar fechado */
+      .nav-item::after, .foot-btn::after {
+        content: attr(data-tip);
+        position: absolute; left: calc(100% + 14px); top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        padding: 6px 11px; border-radius: 9px;
+        background: rgba(28,36,32,.92);
+        border: 1px solid rgba(255,255,255,.1);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        color: #f2f7f4; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+        box-shadow: 0 8px 24px rgba(0,0,0,.5);
+        opacity: 0; pointer-events: none;
+        transition: opacity .16s ease, transform .16s ease;
+        z-index: 30;
+      }
+      .nav-item:hover::after, .nav-item:focus-visible::after,
+      .foot-btn:hover::after, .foot-btn:focus-visible::after {
+        opacity: 1; transform: translateY(-50%) translateX(0);
+      }
+
+      /* ---------- Conteúdo ---------- */
+      .content {
+        flex: 1 1 auto; min-width: 0;
+        padding: 34px 40px calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .wrap { max-width: 920px; margin: 0 auto; }
+
+      .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+      .eyebrow .pill {
+        font-size: 10px; font-weight: 700; letter-spacing: .1em;
+        color: #34d399;
+        background: rgba(52,211,153,.12);
+        border: 1px solid rgba(52,211,153,.3);
+        padding: 3px 8px; border-radius: 99px;
+      }
+      h1 { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.025em; }
+      .today { margin: 5px 0 0; font-size: 13.5px; color: rgba(235,245,240,.5); font-weight: 500; }
+
+      .card {
+        background: rgba(255,255,255,.045);
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 20px;
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      }
+
+      /* Certificado */
+      .cert {
+        margin-top: 24px;
+        padding: 18px 20px 14px;
+        display: flex; align-items: center; gap: 16px;
+        background: linear-gradient(120deg, rgba(255,214,120,.07), rgba(255,255,255,.04) 55%);
+      }
+      .cert-icon {
+        flex: 0 0 auto;
+        width: 46px; height: 46px;
+        display: grid; place-items: center;
+        border-radius: 14px;
+        background: rgba(255,204,90,.13);
+        border: 1px solid rgba(255,204,90,.3);
+        color: #ffd479;
+      }
+      .cert-icon svg { width: 23px; height: 23px; }
+      .cert-body { flex: 1 1 auto; min-width: 0; }
+      .cert-label { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: #e8c877; text-transform: uppercase; }
+      .cert h2 { margin: 4px 0 0; font-size: 17px; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; }
+      .cert p { margin: 5px 0 0; font-size: 13px; line-height: 1.5; color: rgba(235,245,240,.58); }
+      .cert-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      .btn-gold {
+        display: inline-flex; align-items: center; gap: 7px;
+        height: 38px; padding: 0 16px;
+        border: 0; border-radius: 99px;
+        background: #f2cd7e; color: #241a05;
+        font-size: 13px; font-weight: 700;
+        transition: filter .15s ease, transform .15s ease;
+      }
+      .btn-gold:hover { filter: brightness(1.06); }
+      .btn-gold:active { transform: scale(.97); }
+      .btn-gold svg { width: 15px; height: 15px; }
+      .page-dots { display: flex; gap: 5px; }
+      .page-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.22); }
+      .page-dots i.on { width: 16px; background: #f2cd7e; }
+
+      /* Seções */
+      .section-head {
+        margin: 34px 2px 14px;
+        display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+      }
+      .section-head h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+      .section-head p { margin: 3px 0 0; font-size: 13px; color: rgba(235,245,240,.5); }
+      .btn-outline {
+        flex: 0 0 auto;
+        display: inline-flex; align-items: center; gap: 7px;
+        height: 36px; padding: 0 14px;
+        border-radius: 99px;
+        border: 1px solid rgba(52,211,153,.4);
+        background: rgba(52,211,153,.07);
+        color: #34d399; font-size: 13px; font-weight: 600;
+        transition: background .15s ease;
+      }
+      .btn-outline:hover { background: rgba(52,211,153,.14); }
+      .btn-outline svg { width: 14px; height: 14px; }
+
+      /* Salas */
+      .rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .room { padding: 18px; display: flex; flex-direction: column; }
+      .room-icon {
+        width: 42px; height: 42px;
+        display: grid; place-items: center;
+        border-radius: 12px;
+        background: rgba(52,211,153,.12);
+        border: 1px solid rgba(52,211,153,.26);
+        color: #34d399;
+      }
+      .room-icon.neutral { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); color: rgba(235,245,240,.75); }
+      .room-icon svg { width: 20px; height: 20px; }
+      .room h3 { margin: 14px 0 0; font-size: 16px; font-weight: 700; letter-spacing: -.015em; line-height: 1.35; }
+      .room .prof { margin: 5px 0 0; font-size: 12.5px; color: rgba(235,245,240,.5); overflow-wrap: anywhere; }
+      .btn-open {
+        margin-top: 18px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        height: 38px; padding: 0 16px;
+        border: 0; border-radius: 99px;
+        background: rgba(255,255,255,.09); color: #f2f7f4;
+        font-size: 13.5px; font-weight: 600;
+        transition: background .15s ease, color .15s ease;
+      }
+      .btn-open:hover { background: #34d399; color: #04241a; }
+      .btn-open svg { width: 14px; height: 14px; }
+
+      /* Linha de baixo: XP + calendário + atividades */
+      .row { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+      .panel { padding: 18px; min-width: 0; }
+      .panel h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+      .panel h3 svg { width: 17px; height: 17px; color: #34d399; }
+      .panel .sub { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: rgba(235,245,240,.55); }
+
+      .xp-list { margin: 14px 0 0; padding: 0; list-style: none; }
+      .xp-list li {
+        display: flex; align-items: center; gap: 10px;
+        padding: 9px 0;
+        font-size: 13px; font-weight: 500; color: rgba(242,247,244,.88);
+        border-top: 1px solid rgba(255,255,255,.06);
+      }
+      .xp-list li:first-child { border-top: 0; padding-top: 2px; }
+      .xp-list .chip {
+        flex: 0 0 auto;
+        width: 26px; height: 26px;
+        display: grid; place-items: center;
+        border-radius: 8px;
+        background: rgba(52,211,153,.12); color: #34d399;
+      }
+      .xp-list .chip svg { width: 14px; height: 14px; }
+
+      /* Mini-calendário */
+      .cal-head { display: flex; align-items: center; justify-content: space-between; }
+      .cal-head h3 { text-transform: capitalize; }
+      .cal-nav { display: flex; gap: 4px; }
+      .cal-nav button {
+        width: 28px; height: 28px;
+        display: grid; place-items: center;
+        border: 0; border-radius: 99px;
+        background: rgba(255,255,255,.07); color: rgba(235,245,240,.8);
+      }
+      .cal-nav button:hover { background: rgba(255,255,255,.13); }
+      .cal-nav svg { width: 14px; height: 14px; }
+      .cal-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+      .cal-grid .dow { font-size: 10.5px; font-weight: 700; color: rgba(235,245,240,.4); padding: 3px 0 6px; }
+      .cal-grid .day {
+        aspect-ratio: 1;
+        display: grid; place-items: center;
+        font-size: 12.5px; font-weight: 500; color: rgba(242,247,244,.85);
+        border-radius: 99px;
+      }
+      .cal-grid .day.dim { color: rgba(235,245,240,.28); }
+      .cal-grid .day.today { background: #34d399; color: #04241a; font-weight: 800; }
+
+      /* Próximas atividades */
+      .empty { margin-top: 16px; text-align: center; padding: 14px 6px 6px; }
+      .empty .ring {
+        width: 46px; height: 46px; margin: 0 auto;
+        display: grid; place-items: center;
+        border-radius: 99px;
+        background: rgba(255,255,255,.05);
+        border: 1px solid rgba(255,255,255,.08);
+        color: rgba(235,245,240,.45);
+      }
+      .empty .ring svg { width: 21px; height: 21px; }
+      .empty strong { display: block; margin-top: 12px; font-size: 13.5px; font-weight: 600; }
+      .empty p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(235,245,240,.5); }
+
+      @media (max-width: 900px) {
+        .row { grid-template-columns: 1fr 1fr; }
+        .row .panel:first-child { grid-column: 1 / -1; }
+      }
+      @media (max-width: 680px) {
+        .content { padding: 24px 18px calc(110px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .rooms, .row { grid-template-columns: 1fr; }
+        .cert { flex-wrap: wrap; }
+        .cert-side { flex-direction: row; width: 100%; justify-content: space-between; }
+        /* Sidebar vira barra flutuante estilo iPhone */
+        .sidebar {
+          position: fixed; left: 12px; right: 12px; top: auto;
+          bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          width: auto; height: 62px;
+          flex-direction: row; align-items: center;
+          padding: 8px 10px;
+          border: 1px solid rgba(255,255,255,.1);
+          border-radius: 99px;
+          background: rgba(18,26,22,.82);
+          backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+          box-shadow: 0 14px 40px rgba(0,0,0,.55);
+        }
+        .logo, .sidebar-foot { display: none; }
+        .nav { flex-direction: row; justify-content: space-between; gap: 2px; }
+        .nav-item { flex: 1 1 0; height: 46px; border-radius: 99px; }
+        /* No celular ficam 5 ícones, igual tab bar de iPhone */
+        .nav-item.ai, .nav-item:nth-child(n+7) { display: none; }
+        .nav-item::after { display: none; }
+        .dot { right: 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Sidebar fechada -->
+      <aside class="sidebar" aria-label="Navegação do Athenas">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><rect x="6" y="12" width="36" height="26" rx="9" fill="#34d399"/><rect x="20" y="5" width="8" height="8" rx="3" fill="#34d399"/><circle cx="17" cy="24" r="3" fill="#04241a"/><circle cx="31" cy="24" r="3" fill="#04241a"/><rect x="19" y="31" width="10" height="3.4" rx="1.7" fill="#04241a"/><rect x="11" y="38" width="6" height="5" rx="2" fill="#34d399"/><rect x="31" y="38" width="6" height="5" rx="2" fill="#34d399"/></svg>
+        </div>
+        <nav class="nav">
+          <button type="button" class="nav-item ai" data-tip="Athenas AI" aria-label="Athenas AI">
+            <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="12" width="36" height="26" rx="9" fill="currentColor"/><rect x="20" y="5" width="8" height="8" rx="3" fill="currentColor"/><circle cx="17" cy="24" r="3" fill="#070c0a"/><circle cx="31" cy="24" r="3" fill="#070c0a"/><rect x="19" y="31" width="10" height="3.4" rx="1.7" fill="#070c0a"/></svg>
+          </button>
+          <button type="button" class="nav-item active" data-tip="Início" aria-label="Início" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Mural" aria-label="Mural">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Calendário" aria-label="Calendário">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Conversas" aria-label="Conversas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="nav-item" data-tip="Caderno" aria-label="Caderno">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Simulados" aria-label="Simulados">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Meu Progresso" aria-label="Meu Progresso">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Conquistas" aria-label="Conquistas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
+          </button>
+          <button type="button" class="nav-item" data-tip="Ouvir música ambiente" aria-label="Ouvir música ambiente">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+          </button>
+        </nav>
+        <div class="sidebar-foot">
+          <button type="button" class="foot-btn" data-tip="Ajustes" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M2 12h3M19 12h3M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2"/></svg>
+          </button>
+          <button type="button" class="foot-btn sair" data-tip="Sair" aria-label="Sair">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Conteúdo -->
+      <main class="content">
+        <div class="wrap">
+          <div class="eyebrow">Athenas <span class="pill">PORTAL DO ALUNO</span></div>
+          <h1>Olá, Estudante!</h1>
+          <p class="today">sábado, 26 de dezembro</p>
+
+          <!-- Certificado -->
+          <section class="card cert" aria-label="Certificado de reconhecimento">
+            <div class="cert-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
+            <div class="cert-body">
+              <div class="cert-label">Certificado de Reconhecimento</div>
+              <h2>Parabéns! Você conquistou o 1º Lugar (Ouro) no Ranking Semanal!</h2>
+              <p>Sua dedicação no ciclo Semana de 20/12 a 27/12/2026 foi reconhecida! Clique para visualizar e baixar seu Certificado em PNG.</p>
+            </div>
+            <div class="cert-side">
+              <button type="button" class="btn-gold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
+                Baixar Certificado PNG
+              </button>
+              <div class="page-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+            </div>
+          </section>
+
+          <!-- Minhas Salas -->
+          <div class="section-head">
+            <div>
+              <h2>Minhas Salas</h2>
+              <p>Suas turmas oficiais e virtuais</p>
+            </div>
+            <button type="button" class="btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>
+              Entrar em uma sala
+            </button>
+          </div>
+          <section class="rooms" aria-label="Minhas Salas">
+            <article class="card room">
+              <div class="room-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+              <h3>Biologia - 3º Ano EM - Turma Única</h3>
+              <p class="prof">Prof: prof.silvana@atenas.edu.br</p>
+              <button type="button" class="btn-open">Abrir Sala
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </article>
+            <article class="card room">
+              <div class="room-icon neutral" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+              </div>
+              <h3>TESTE - 1º Ano</h3>
+              <p class="prof">Prof: ana@gmail.com</p>
+              <button type="button" class="btn-open">Abrir Sala
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </article>
+          </section>
+
+          <!-- XP / Calendário / Atividades -->
+          <div class="row">
+            <section class="card panel" aria-label="Como funciona o XP">
+              <h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                Como funciona o XP
+              </h3>
+              <p class="sub">Você ganha XP estudando no Athenas. Ele sobe o seu nível e conta no Ranking Semanal.</p>
+              <ul class="xp-list">
+                <li><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Atividades concluídas</li>
+                <li><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span>Simulados respondidos</li>
+                <li><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg></span>Participação nas aulas</li>
+              </ul>
+            </section>
+
+            <section class="card panel" aria-label="Calendário de dezembro de 2026">
+              <div class="cal-head">
+                <h3>dezembro 2026</h3>
+                <div class="cal-nav">
+                  <button type="button" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+                  <button type="button" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+                </div>
+              </div>
+              <div class="cal-grid" aria-hidden="true">
+                <span class="dow">D</span><span class="dow">S</span><span class="dow">T</span><span class="dow">Q</span><span class="dow">Q</span><span class="dow">S</span><span class="dow">S</span>
+                <span class="day dim">29</span><span class="day dim">30</span>
+                <span class="day">1</span><span class="day">2</span><span class="day">3</span><span class="day">4</span><span class="day">5</span>
+                <span class="day">6</span><span class="day">7</span><span class="day">8</span><span class="day">9</span><span class="day">10</span><span class="day">11</span><span class="day">12</span>
+                <span class="day">13</span><span class="day">14</span><span class="day">15</span><span class="day">16</span><span class="day">17</span><span class="day">18</span><span class="day">19</span>
+                <span class="day">20</span><span class="day">21</span><span class="day">22</span><span class="day">23</span><span class="day">24</span><span class="day">25</span><span class="day today">26</span>
+                <span class="day">27</span><span class="day">28</span><span class="day">29</span><span class="day">30</span><span class="day">31</span>
+                <span class="day dim">1</span><span class="day dim">2</span>
+              </div>
+            </section>
+
+            <section class="card panel" aria-label="Próximas atividades">
+              <h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                Próximas atividades
+              </h3>
+              <div class="empty">
+                <div class="ring" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <strong>Nenhuma atividade próxima</strong>
+                <p>Quando houver provas ou trabalhos, eles aparecem aqui.</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1082,12 +1082,12 @@ export default function StudentAchievements({
   };
 
   return (
-    <div className="w-full max-w-[1550px] mx-auto space-y-6 animate-fadeIn pb-16 font-sans text-[#f1f5f3] select-text">
-      
+    <div className="w-full max-w-[1060px] mx-auto space-y-5 animate-fadeIn pb-16 font-sans text-[#f4f7f5] select-text">
+
       {/* Toast Popup Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 bg-[#171e1b] border border-[#27322d] text-[#f1f5f3] px-4 py-3 rounded-xl text-xs shadow-2xl z-50 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#55e6b5]" />
+        <div className="fixed bottom-6 right-6 bg-[#101613]/92 border border-white/[0.1] backdrop-blur-xl text-[#f4f7f5] px-4 py-2.5 rounded-full text-[13px] shadow-2xl z-50 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#2fd68f]" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -1102,59 +1102,63 @@ export default function StudentAchievements({
 
       {/* Modal Details for Badge */}
       {selectedBadge && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md bg-[#111715] border border-[#27322d] rounded-2xl p-6 space-y-4 relative shadow-2xl"
+            className="w-full max-w-md bg-[#101613]/95 border border-white/[0.1] rounded-[24px] p-6 space-y-4 relative shadow-2xl backdrop-blur-2xl"
           >
-            <button 
+            <button
               onClick={() => setSelectedBadge(null)}
-              className="absolute top-4 right-4 text-[#77827c] hover:text-[#f1f5f3] text-lg cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(233,244,238,0.65)] hover:text-[#f4f7f5] flex items-center justify-center transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-4">
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${
-                selectedBadge.isUnlocked 
-                  ? 'bg-[#1b2922] border-[#55e6b5]/40 text-[#55e6b5]' 
-                  : 'bg-[#171e1b] border-[#27322d] text-[#77827c]'
-              }`}>
-                <Award className="w-7 h-7" />
+            <div className="flex items-center gap-4 pr-8">
+              <div
+                className={`w-14 h-14 rounded-full flex items-center justify-center border shrink-0 ${
+                  selectedBadge.isUnlocked
+                    ? 'bg-[rgba(47,214,143,0.14)] border-[rgba(47,214,143,0.3)] text-[#2fd68f]'
+                    : 'bg-white/[0.06] border-white/[0.08] text-[rgba(233,244,238,0.5)]'
+                }`}
+              >
+                {selectedBadge.isUnlocked ? <Award className="w-7 h-7 stroke-[1.8]" /> : <Lock className="w-5 h-5" />}
               </div>
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase text-[#55e6b5] bg-[#55e6b5]/10 px-2 py-0.5 rounded border border-[#55e6b5]/20">
+                <span className="inline-block text-[11px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.14)] px-2.5 py-0.5 rounded-full">
                   {selectedBadge.rarity}
                 </span>
-                <h3 className="text-lg font-bold text-[#f1f5f3] mt-1">{selectedBadge.name}</h3>
+                <h3 className="text-[18px] font-bold text-[#f4f7f5] mt-1 leading-snug">{selectedBadge.name}</h3>
               </div>
             </div>
 
-            <p className="text-xs text-[#a5b0aa] leading-relaxed">
+            <p className="text-[13.5px] text-[rgba(233,244,238,0.65)] leading-relaxed">
               {selectedBadge.desc}
             </p>
 
-            <div className="p-3 bg-[#171e1b] rounded-xl border border-[#27322d] space-y-2 text-xs font-sans">
-              <div className="flex justify-between text-[#77827c]">
-                <span>Status da Conquista:</span>
-                <b className={selectedBadge.isUnlocked ? 'text-[#55e6b5]' : 'text-amber-400'}>
-                  {selectedBadge.isUnlocked ? 'Desbloqueada!' : 'Em progresso'}
+            <div className="p-4 bg-white/[0.045] rounded-[16px] border border-white/[0.06] space-y-2.5 text-[13px]">
+              <div className="flex justify-between text-[rgba(233,244,238,0.58)]">
+                <span>Status da conquista</span>
+                <b className={selectedBadge.isUnlocked ? 'text-[#2fd68f]' : 'text-[#e3b959]'}>
+                  {selectedBadge.isUnlocked ? 'Desbloqueada' : 'Em progresso'}
                 </b>
               </div>
-              <div className="flex justify-between text-[#77827c]">
-                <span>Recompensa de XP:</span>
-                <b className="text-[#55e6b5]">+{selectedBadge.xpReward} XP</b>
+              <div className="flex justify-between text-[rgba(233,244,238,0.58)]">
+                <span>Recompensa</span>
+                <b className="text-[#2fd68f]">+{selectedBadge.xpReward} XP</b>
               </div>
               {!selectedBadge.isUnlocked && (
-                <div className="space-y-1 pt-1 border-t border-[#27322d]">
-                  <div className="flex justify-between text-[11px] text-[#77827c]">
-                    <span>Requisito Atual:</span>
-                    <span className="font-mono text-[#f1f5f3]">{selectedBadge.progCurrent} / {selectedBadge.progMax}</span>
+                <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
+                  <div className="flex justify-between text-[12px] text-[rgba(233,244,238,0.5)]">
+                    <span>Progresso atual</span>
+                    <span className="text-[#f4f7f5] font-medium tabular-nums">
+                      {selectedBadge.progCurrent} / {selectedBadge.progMax}
+                    </span>
                   </div>
-                  <div className="w-full bg-[#252e29] h-1.5 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-[#55e6b5] h-full transition-all duration-300"
+                  <div className="w-full bg-white/[0.09] h-2 rounded-full overflow-hidden">
+                    <div
+                      className="bg-[#2fd68f] h-full rounded-full transition-all duration-300"
                       style={{ width: `${Math.min(100, (selectedBadge.progCurrent / selectedBadge.progMax) * 100)}%` }}
                     />
                   </div>
@@ -1164,7 +1168,7 @@ export default function StudentAchievements({
 
             <button
               onClick={() => setSelectedBadge(null)}
-              className="w-full py-2.5 bg-[#55e6b5] hover:bg-[#42d4a3] text-[#0b0f0e] font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+              className="w-full h-10 bg-[#2fd68f] hover:brightness-105 text-[#042116] font-bold text-[13.5px] rounded-full transition-all cursor-pointer"
             >
               Entendi
             </button>
@@ -1174,46 +1178,48 @@ export default function StudentAchievements({
 
       {/* Modal: Como Funciona o XP Real */}
       {showHowXpModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-lg bg-[#111715] border border-[#27322d] rounded-2xl p-6 space-y-4 relative shadow-2xl"
+            className="w-full max-w-lg bg-[#101613]/95 border border-white/[0.1] rounded-[24px] p-6 space-y-4 relative shadow-2xl backdrop-blur-2xl"
           >
-            <button 
+            <button
               onClick={() => setShowHowXpModal(false)}
-              className="absolute top-4 right-4 text-[#77827c] hover:text-[#f1f5f3] cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(233,244,238,0.65)] hover:text-[#f4f7f5] flex items-center justify-center transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-[#27322d] pb-3">
-              <Zap className="w-6 h-6 text-[#55e6b5]" />
-              <h3 className="text-base font-bold text-[#f1f5f3]">Cálculo 100% Real do seu XP e Nível</h3>
+            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-3.5 pr-8">
+              <div className="w-9 h-9 rounded-[12px] bg-[rgba(47,214,143,0.14)] text-[#2fd68f] flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" />
+              </div>
+              <h3 className="text-[16px] font-bold text-[#f4f7f5]">Cálculo 100% Real do seu XP e Nível</h3>
             </div>
 
-            <div className="text-xs text-[#a5b0aa] space-y-3 leading-relaxed">
+            <div className="text-[13px] text-[rgba(233,244,238,0.68)] space-y-3 leading-relaxed">
               <p>
-                Todos os dados exibidos aqui refletem <strong className="text-[#55e6b5]">estritamente o uso real da sua conta</strong>:
+                Todos os dados exibidos aqui refletem <strong className="text-[#2fd68f]">estritamente o uso real da sua conta</strong>:
               </p>
-              <ul className="list-disc pl-5 space-y-1.5 text-[#f1f5f3]">
-                <li><strong>⭐ Conversão Real de Nota em XP:</strong> Suas notas nos simulados se convertem diretamente em XP considerável (ex: Nota 10,0 = <span className="text-[#e4bf74] font-bold">+1.000 XP</span>; Nota 8,5 = <span className="text-[#55e6b5] font-bold">+850 XP</span>; Nota 5,0 = +500 XP) + 20 XP por questão acertada.</li>
+              <ul className="list-disc pl-5 space-y-1.5 text-[#f4f7f5]/90">
+                <li><strong>Conversão Real de Nota em XP:</strong> Suas notas nos simulados se convertem diretamente em XP (ex: Nota 10,0 = <span className="text-[#e3b959] font-semibold">+1.000 XP</span>; Nota 8,5 = <span className="text-[#2fd68f] font-semibold">+850 XP</span>; Nota 5,0 = +500 XP) + 20 XP por questão acertada.</li>
                 <li><strong>Gabarito Perfeito & Integridade:</strong> +250 XP adicionais por gabaritar (nota 10) e +100 XP por simulados sem qualquer troca de aba.</li>
-                <li><strong>⚠️ Penalidades Severas por Violações & Cola:</strong> Cada saída de aba ou tela cheia deduz <span className="text-rose-400 font-bold">-150 XP</span>. Colar trechos externos na prova deduz <span className="text-rose-400 font-bold">-300 XP</span>. Bloqueio por cola flagrante deduz <span className="text-rose-400 font-bold">-500 XP</span> com perda total de bônus!</li>
-                <li><strong>📉 XP Negativo (Saldo Devedor):</strong> Estudantes que cometem infrações de cola ou não participam podem ficar com <span className="text-rose-400 font-bold font-mono">XP Negativo (ex: -200 XP)</span>, igual saldo bancário devedor! Para quitar a dívida e voltar ao positivo, o aluno deve realizar novos simulados com integridade e boas notas.</li>
+                <li><strong>Penalidades por Violações & Cola:</strong> Cada saída de aba ou tela cheia deduz <span className="text-[#ff6961] font-semibold">-150 XP</span>. Colar trechos externos deduz <span className="text-[#ff6961] font-semibold">-300 XP</span>. Bloqueio por cola flagrante deduz <span className="text-[#ff6961] font-semibold">-500 XP</span> com perda total de bônus.</li>
+                <li><strong>XP Negativo (Saldo Devedor):</strong> Estudantes que cometem infrações podem ficar com <span className="text-[#ff6961] font-semibold">XP Negativo</span>. Para quitar a dívida e voltar ao positivo, realize novos simulados com integridade e boas notas.</li>
                 <li><strong>Caderno Virtual:</strong> +25 XP por página criada + 100 XP por Visto Pedagógico oficial do professor.</li>
                 <li><strong>Athenas IA:</strong> +15 XP por dúvida e pergunta formulada no Chat.</li>
                 <li><strong>Tempo Ativo de Estudos:</strong> +10 XP a cada 15 minutos com o site em uso ativo.</li>
-                <li><strong>Ranking Semanal:</strong> Ciclo oficial reiniciado todos os domingos às <strong className="text-[#e4bf74]">18:00 (Horário de Brasília)</strong> com premiação de certificados em PNG para os 3 primeiros colocados.</li>
+                <li><strong>Ranking Semanal:</strong> Reiniciado todos os domingos às <strong className="text-[#e3b959]">18:00 (Horário de Brasília)</strong> com certificados em PNG para os 3 primeiros colocados.</li>
               </ul>
-              <p className="text-[11px] text-[#77827c] border-t border-[#27322d] pt-2">
-                Nível atual: <strong>{isNegativeXP ? 'Nível 0 (Em Débito)' : `Nível ${currentLevel}`}</strong> ({totalXP.toLocaleString('pt-BR')} XP total).
+              <p className="text-[12px] text-[rgba(233,244,238,0.5)] border-t border-white/[0.06] pt-2.5">
+                Nível atual: <strong className="text-[#f4f7f5]">{isNegativeXP ? 'Nível 0 (Em Débito)' : `Nível ${currentLevel}`}</strong> ({totalXP.toLocaleString('pt-BR')} XP total).
               </p>
             </div>
 
             <button
               onClick={() => setShowHowXpModal(false)}
-              className="w-full py-2.5 bg-[#55e6b5] hover:bg-[#42d4a3] text-[#0b0f0e] font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+              className="w-full h-10 bg-[#2fd68f] hover:brightness-105 text-[#042116] font-bold text-[13.5px] rounded-full transition-all cursor-pointer"
             >
               Entendi
             </button>
@@ -1223,59 +1229,63 @@ export default function StudentAchievements({
 
       {/* Modal: List of Student's Certificates */}
       {showCertificatesListModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 font-sans">
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 font-sans">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-xl bg-[#111715] border border-[#27322d] rounded-2xl p-6 space-y-4 relative shadow-2xl max-h-[85vh] overflow-y-auto"
+            className="w-full max-w-xl bg-[#101613]/95 border border-white/[0.1] rounded-[24px] p-6 space-y-4 relative shadow-2xl max-h-[85vh] overflow-y-auto backdrop-blur-2xl"
           >
-            <button 
+            <button
               onClick={() => setShowCertificatesListModal(false)}
-              className="absolute top-4 right-4 text-[#77827c] hover:text-[#f1f5f3] cursor-pointer"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(233,244,238,0.65)] hover:text-[#f4f7f5] flex items-center justify-center transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-[#27322d] pb-3">
-              <Trophy className="w-6 h-6 text-[#e4bf74]" />
+            <div className="flex items-center gap-3 border-b border-white/[0.06] pb-3.5 pr-8">
+              <div className="w-10 h-10 rounded-[13px] bg-[rgba(227,185,89,0.13)] border border-[rgba(227,185,89,0.24)] text-[#e3b959] flex items-center justify-center shrink-0">
+                <Trophy className="w-5 h-5" />
+              </div>
               <div>
-                <h3 className="text-base font-bold text-[#f1f5f3]">Meus Certificados de Reconhecimento</h3>
-                <p className="text-xs text-[#77827c]">Certificados em alta definição (PNG) conquistados nos Rankings Semanais</p>
+                <h3 className="text-[16px] font-bold text-[#f4f7f5]">Meus Certificados</h3>
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.58)]">Certificados em PNG conquistados nos Rankings Semanais</p>
               </div>
             </div>
 
             {studentCertificates.length === 0 ? (
-              <div className="p-8 text-center bg-[#171e1b] rounded-xl border border-[#27322d] space-y-2">
-                <FileCheck className="w-10 h-10 text-[#77827c] mx-auto" />
-                <p className="text-xs text-[#a5b0aa]">
+              <div className="p-8 text-center bg-white/[0.04] rounded-[18px] border border-white/[0.06] space-y-2">
+                <FileCheck className="w-9 h-9 text-[rgba(233,244,238,0.4)] mx-auto" />
+                <p className="text-[13.5px] text-[rgba(233,244,238,0.75)] font-medium">
                   Você ainda não possui certificados emitidos.
                 </p>
-                <p className="text-[11px] text-[#77827c]">
-                  Fique entre os <strong className="text-[#e4bf74]">3 primeiros colocados</strong> do Ranking Semanal (fechamento aos domingos às 18h BRT) para garantir seu Certificado Oficial de Ouro, Prata ou Bronze!
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.5)] leading-relaxed">
+                  Fique entre os <strong className="text-[#e3b959]">3 primeiros colocados</strong> do Ranking Semanal (fechamento aos domingos às 18h BRT) para garantir seu certificado de Ouro, Prata ou Bronze.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {studentCertificates.map((cert) => {
                   const isGold = cert.place === 'gold';
                   const isSilver = cert.place === 'silver';
-                  const isBronze = cert.place === 'bronze';
-                  const medalColor = isGold ? '#e4bf74' : isSilver ? '#c0c0c0' : '#cd7f32';
+                  const medalColor = isGold ? '#e3b959' : isSilver ? '#c0c0c0' : '#cd7f32';
 
                   return (
-                    <div 
+                    <div
                       key={cert.id}
-                      className="p-4 bg-[#171e1b] border border-[#27322d] hover:border-[#55e6b5] rounded-xl flex items-center justify-between gap-3 transition-all"
+                      className="p-4 bg-white/[0.045] border border-white/[0.06] hover:border-white/[0.14] rounded-[18px] flex items-center justify-between gap-3 transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0" style={{ backgroundColor: `${medalColor}20`, border: `1px solid ${medalColor}`, color: medalColor }}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${medalColor}1f`, border: `1px solid ${medalColor}55`, color: medalColor }}
+                        >
                           {isGold ? <Crown className="w-5 h-5" /> : <Medal className="w-5 h-5" />}
                         </div>
-                        <div>
-                          <div className="text-xs font-bold text-[#f1f5f3]">
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-semibold text-[#f4f7f5] truncate">
                             Certificado de {isGold ? 'Ouro (1º Lugar)' : isSilver ? 'Prata (2º Lugar)' : 'Bronze (3º Lugar)'}
                           </div>
-                          <div className="text-[11px] text-[#77827c] mt-0.5">
+                          <div className="text-[12px] text-[rgba(233,244,238,0.52)] mt-0.5 truncate">
                             {cert.cycleRangeText} · {cert.weeklyXp.toLocaleString('pt-BR')} XP
                           </div>
                         </div>
@@ -1286,7 +1296,7 @@ export default function StudentAchievements({
                           setShowCertificatesListModal(false);
                           openCertModal(cert);
                         }}
-                        className="px-3 py-1.5 bg-[#55e6b5] hover:bg-[#42d4a3] text-[#0b0f0e] text-xs font-extrabold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
+                        className="px-3.5 h-9 bg-[#2fd68f] hover:brightness-105 text-[#042116] text-[12.5px] font-bold rounded-full inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Baixar PNG</span>
@@ -1299,7 +1309,7 @@ export default function StudentAchievements({
 
             <button
               onClick={() => setShowCertificatesListModal(false)}
-              className="w-full py-2.5 bg-[#171e1b] border border-[#27322d] hover:bg-[#232d27] text-[#f1f5f3] font-bold text-xs rounded-xl transition-all cursor-pointer mt-2"
+              className="w-full h-10 bg-white/[0.07] hover:bg-white/[0.12] text-[#f4f7f5] font-semibold text-[13px] rounded-full transition-colors cursor-pointer mt-1"
             >
               Fechar
             </button>
@@ -1307,29 +1317,28 @@ export default function StudentAchievements({
         </div>
       )}
 
-      {/* Top Navigation Breadcrumb */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#27322d]">
-        <div className="flex items-center gap-2 text-xs text-[#77827c]">
+      {/* Top Breadcrumb Row */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="text-[13px] text-[rgba(233,244,238,0.38)]">
           <span>Área do aluno</span>
-          <span>/</span>
-          <span className="text-[#a5b0aa] font-medium">
+          <span className="mx-1.5">/</span>
+          <b className="text-[rgba(233,244,238,0.62)] font-medium">
             {activeView === 'jornada' ? 'Jornada & Conquistas' : 'Ranking Geral da Plataforma'}
-          </span>
+          </b>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* BUTTON FOR MY CERTIFICATES */}
           <button
             onClick={() => setShowCertificatesListModal(true)}
-            className="px-3 py-1.5 bg-[#231d13] border border-[#e4bf74]/40 hover:border-[#e4bf74] text-[#e4bf74] text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[rgba(227,185,89,0.13)] hover:bg-[rgba(227,185,89,0.2)] text-[#e3b959] border border-[rgba(227,185,89,0.22)] text-[13px] font-semibold transition-colors cursor-pointer"
           >
-            <Trophy className="w-3.5 h-3.5 text-[#e4bf74]" />
+            <Trophy className="w-3.5 h-3.5" />
             <span>Meus Certificados ({studentCertificates.length})</span>
           </button>
 
-          <button 
+          <button
             onClick={() => setShowHowXpModal(true)}
-            className="w-8 h-8 rounded-lg border border-[#27322d] bg-[#111715] hover:border-[#55e6b5] text-[#a5b0aa] flex items-center justify-center transition-all cursor-pointer"
+            className="w-9 h-9 rounded-full bg-white/[0.055] hover:bg-white/[0.11] border border-white/[0.06] text-[rgba(233,244,238,0.6)] hover:text-[#f4f7f5] flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Sobre o XP"
           >
             <HelpCircle className="w-4 h-4" />
@@ -1337,320 +1346,300 @@ export default function StudentAchievements({
         </div>
       </div>
 
-      {/* Header with Title + Toggle Button side-by-side */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-[10px] font-semibold tracking-wider text-[#55e6b5] uppercase">
-            {activeView === 'jornada' ? 'Seu esforço também merece ser visto' : 'Classificação Oficial dos Alunos da Rede'}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#f1f5f3]">
-              {activeView === 'jornada' ? 'Jornada & Conquistas' : 'Ranking da Plataforma'}
-            </h1>
-
-            {/* TOGGLE BUTTON RIGHT BESIDE TITLE */}
-            <div className="flex items-center p-1 bg-[#0b0f0e] border border-[#27322d] rounded-xl gap-1">
-              <button
-                onClick={() => setActiveView('jornada')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeView === 'jornada'
-                    ? 'bg-[#1b2721] text-[#55e6b5] border border-[#55e6b5]/30 shadow-sm'
-                    : 'text-[#77827c] hover:text-[#f1f5f3]'
-                }`}
-              >
-                <Award className="w-3.5 h-3.5" />
-                <span>Conquistas</span>
-              </button>
-              <button
-                onClick={() => setActiveView('ranking')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeView === 'ranking'
-                    ? 'bg-[#2b2416] text-[#e4bf74] border border-[#e4bf74]/30 shadow-sm'
-                    : 'text-[#77827c] hover:text-[#f1f5f3]'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5 text-[#e4bf74]" />
-                <span>Ranking</span>
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-[#77827c]">
+      {/* Header with Title + iOS Segmented Toggle */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
+        <div>
+          <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#f4f7f5] leading-tight">
+            {activeView === 'jornada' ? 'Jornada & Conquistas' : 'Ranking da Plataforma'}
+          </h1>
+          <p className="text-[14px] text-[rgba(233,244,238,0.58)] mt-1 max-w-[560px]">
             {activeView === 'jornada'
               ? 'Acompanhe suas metas reais, acumule experiência e celebre cada avanço na sua conta.'
-              : 'Classificação real semanal da rede. O ranking reseta todos os domingos às 18:00 (Horário de Brasília).'}
+              : 'Classificação real semanal da rede. Reinicia todos os domingos às 18:00 (Horário de Brasília).'}
           </p>
+          <button
+            onClick={() => setShowHowXpModal(true)}
+            className="inline-flex items-center gap-1.5 text-[#2fd68f] hover:underline text-[13.5px] font-medium mt-2.5 cursor-pointer"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Como funciona o XP</span>
+          </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button 
-            onClick={() => setShowHowXpModal(true)}
-            className="px-3.5 py-2 bg-transparent border border-[#27322d] hover:bg-[#171e1b] rounded-lg text-xs font-medium text-[#a5b0aa] hover:text-[#f1f5f3] transition-all flex items-center gap-2 cursor-pointer"
+        <div className="inline-flex p-[3px] rounded-full gap-0.5 bg-white/[0.07] border border-white/[0.06] backdrop-blur-[18px] self-start md:self-auto shrink-0">
+          <button
+            onClick={() => setActiveView('jornada')}
+            className={`inline-flex items-center gap-1.5 h-[34px] px-4 rounded-full text-[13.5px] font-medium transition-all cursor-pointer ${
+              activeView === 'jornada'
+                ? 'bg-white/[0.14] text-[#f4f7f5] shadow-[0_1px_6px_rgba(0,0,0,0.35)]'
+                : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
+            }`}
           >
-            <span>Como funciona o XP</span>
+            <Award className="w-3.5 h-3.5" />
+            <span>Conquistas</span>
+          </button>
+          <button
+            onClick={() => setActiveView('ranking')}
+            className={`inline-flex items-center gap-1.5 h-[34px] px-4 rounded-full text-[13.5px] font-medium transition-all cursor-pointer ${
+              activeView === 'ranking'
+                ? 'bg-white/[0.14] text-[#f4f7f5] shadow-[0_1px_6px_rgba(0,0,0,0.35)]'
+                : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Ranking</span>
           </button>
         </div>
       </header>
 
       {/* VIEW SWITCHING RENDER: JORNADA VS RANKING */}
       {activeView === 'jornada' ? (
-        <>
-          {/* HERO SECTION: Level Banner Card + Streak Card */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            
-            {/* Level Banner Card (8 cols) */}
-            <article className={`lg:col-span-8 ${isNegativeXP ? 'bg-[#181012] border-rose-900/60 shadow-[0_0_25px_rgba(244,63,94,0.1)]' : 'bg-[#111715] border-[#27322d]'} border rounded-2xl p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between space-y-4`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  {/* Emblem Badge Icon */}
-                  {isNegativeXP ? (
-                    <div className="w-14 h-14 rounded-full border-2 border-rose-500/60 bg-[#2b1216] flex items-center justify-center text-rose-400 shrink-0 shadow-lg relative">
-                      <ShieldAlert className="w-7 h-7 stroke-[1.8]" />
-                    </div>
-                  ) : (
-                    <div className="w-14 h-14 rounded-full border-2 border-[#e4bf74] bg-[#211b12] flex items-center justify-center text-[#e3bb74] shrink-0 shadow-lg relative">
-                      <Award className="w-7 h-7 stroke-[1.7]" />
-                    </div>
-                  )}
-
-                  <div>
-                    <div className={`text-[10px] uppercase font-mono font-bold tracking-wider ${isNegativeXP ? 'text-rose-400' : 'text-[#77827c]'}`}>
-                      {isNegativeXP ? 'CONTA NEGATIVADA · DÉBITO DISCIPLINAR' : `NÍVEL ${currentLevel}`}
-                    </div>
-                    <div className="text-lg sm:text-xl font-semibold text-[#f1f5f3] tracking-tight mt-0.5">
-                      {levelTitle}
-                    </div>
-                    <div className={`text-[11px] font-mono mt-0.5 ${isNegativeXP ? 'text-rose-400/90 font-medium' : 'text-[#d6b570]'}`}>
-                      {isNegativeXP ? '⚠️ Penalidades por cola ou infrações aplicadas' : 'Título Honorífico · Moldura Ouro'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-left sm:text-right">
-                  <div className={`text-2xl sm:text-3xl font-black tracking-tight font-mono ${isNegativeXP ? 'text-rose-400 drop-shadow-[0_0_8px_rgba(244,63,94,0.3)]' : 'text-[#f1f5f3]'}`}>
-                    {totalXP.toLocaleString('pt-BR')} <small className={`text-xs ${isNegativeXP ? 'text-rose-300 font-bold' : 'text-[#77827c]'}`}>XP</small>
-                  </div>
-                  <div className={`text-[10px] mt-0.5 ${isNegativeXP ? 'text-rose-400/90 font-semibold' : 'text-[#77827c]'}`}>
-                    {isNegativeXP ? 'saldo negativo devedor (em dívida)' : 'experiência total calculada'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Level Progress Bar or Negative Debt Recovery Bar */}
-              {isNegativeXP ? (
-                <div className="space-y-2 pt-2 border-t border-rose-900/40">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-rose-300 flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                      Saldo devedor por infrações disciplinares
-                    </span>
-                    <strong className="text-rose-400 font-mono font-bold">{totalXP} XP</strong>
-                  </div>
-
-                  <div className="w-full bg-[#2a1317] border border-rose-900/60 h-2.5 rounded-full overflow-hidden p-0.5">
-                    <div 
-                      className="bg-gradient-to-r from-rose-600 to-rose-400 h-full rounded-full transition-all duration-500 shadow-sm"
-                      style={{ width: '100%' }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-rose-300">
-                    <span>Recupere <b className="text-white font-mono font-bold">+{Math.abs(totalXP)} XP</b> com simulados sem infrações para zerar o débito</span>
-                    <span className="font-semibold text-rose-400 font-mono uppercase">Status: Conta no Vermelho</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2 pt-2 border-t border-[#27322d]">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#a5b0aa]">Progresso para o nível {currentLevel + 1}</span>
-                    <strong className="text-[#f1f5f3] font-mono">{xpInLevel} / 500 XP</strong>
-                  </div>
-
-                  <div className="w-full bg-[#29312c] h-2.5 rounded-full overflow-hidden p-0.5">
-                    <div 
-                      className="bg-[#55e6b5] h-full rounded-full transition-all duration-500 shadow-sm"
-                      style={{ width: `${Math.min(100, Math.max(2, levelFillPct))}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-[#77827c]">
-                    <span>Faltam <b className="text-[#a5b0aa]">{xpRemaining} XP</b> para subir de nível</span>
-                    <span>Próximo nível: <b className="text-[#a5b0aa]">Nível {currentLevel + 1}</b></span>
-                  </div>
-                </div>
-              )}
-            </article>
-
-            {/* Streak Card (4 cols) */}
-            <article className="lg:col-span-4 bg-[#111715] border border-[#27322d] rounded-2xl p-5 flex flex-col justify-between space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[#a5b0aa]">Constância de estudos</span>
-                <div className="w-8 h-8 rounded-lg bg-[#282015] flex items-center justify-center text-[#eab66a]">
-                  <Flame className="w-4 h-4 stroke-[1.8]" />
+        <div className="space-y-4">
+          {/* LEVEL CARD with Circular Progress Ring */}
+          <article
+            className={`rounded-[22px] p-5 sm:p-6 border relative overflow-hidden ${
+              isNegativeXP
+                ? 'bg-[rgba(255,69,58,0.08)] border-[rgba(255,69,58,0.28)]'
+                : 'border-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+            }`}
+            style={
+              isNegativeXP
+                ? undefined
+                : { background: 'linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.04))' }
+            }
+          >
+            <div className="flex flex-wrap items-center gap-[18px]">
+              {/* Circular SVG Progress Ring */}
+              <div className="relative w-[84px] h-[84px] shrink-0">
+                <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90">
+                  <circle
+                    cx="42"
+                    cy="42"
+                    r="36"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.1)"
+                    strokeWidth="6"
+                  />
+                  <circle
+                    cx="42"
+                    cy="42"
+                    r="36"
+                    fill="none"
+                    stroke={isNegativeXP ? '#ff6961' : '#2fd68f'}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={226.19}
+                    strokeDashoffset={
+                      isNegativeXP
+                        ? 0
+                        : 226.19 * (1 - Math.min(100, Math.max(2, levelFillPct)) / 100)
+                    }
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <div className={`absolute inset-0 flex items-center justify-center ${isNegativeXP ? 'text-[#ff6961]' : 'text-[#e3b959]'}`}>
+                  {isNegativeXP ? <ShieldAlert className="w-7 h-7 stroke-[1.8]" /> : <Award className="w-7 h-7 stroke-[1.7]" />}
                 </div>
               </div>
 
+              <div className="flex-1 min-w-[200px]">
+                <div className={`text-[12px] font-semibold tracking-[0.04em] uppercase ${isNegativeXP ? 'text-[#ff6961]' : 'text-[rgba(233,244,238,0.58)]'}`}>
+                  {isNegativeXP ? 'CONTA NEGATIVADA · DÉBITO DISCIPLINAR' : `NÍVEL ${currentLevel}`}
+                </div>
+                <div className="text-[21px] font-bold tracking-[-0.01em] text-[#f4f7f5] mt-0.5 leading-snug">
+                  {levelTitle}
+                </div>
+                <div className={`text-[13px] mt-0.5 ${isNegativeXP ? 'text-[#ff857d]' : 'text-[#e3b959]'}`}>
+                  {isNegativeXP ? 'Penalidades por cola ou infrações aplicadas' : 'Título Honorífico · Moldura Ouro'}
+                </div>
+              </div>
+
+              <div className="text-left sm:text-right">
+                <div className={`text-[28px] font-bold tracking-[-0.02em] tabular-nums leading-none ${isNegativeXP ? 'text-[#ff6961]' : 'text-[#f4f7f5]'}`}>
+                  {totalXP.toLocaleString('pt-BR')} <small className="text-[14px] font-semibold text-[rgba(233,244,238,0.58)]">XP</small>
+                </div>
+                <div className="text-[12.5px] text-[rgba(233,244,238,0.5)] mt-1">
+                  {isNegativeXP ? 'saldo devedor em aberto' : 'experiência total calculada'}
+                </div>
+              </div>
+            </div>
+
+            {isNegativeXP ? (
+              <div className="mt-5">
+                <div className="flex justify-between gap-3 text-[13px] text-[#ff9a94] mb-2">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Saldo devedor por infrações disciplinares
+                  </span>
+                  <b className="text-[#ff6961] font-semibold tabular-nums">{totalXP} XP</b>
+                </div>
+                <div className="h-2 rounded-full bg-[rgba(255,69,58,0.18)] overflow-hidden">
+                  <div className="h-full rounded-full bg-[#ff6961] w-full" />
+                </div>
+                <div className="flex justify-between gap-3 text-[12.5px] text-[#ff9a94]/80 mt-2 flex-wrap">
+                  <span>Recupere <b className="text-white">+{Math.abs(totalXP)} XP</b> com simulados sem infrações para zerar o débito</span>
+                  <span className="font-semibold text-[#ff6961]">Conta no vermelho</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5">
+                <div className="flex justify-between gap-3 text-[13px] text-[rgba(233,244,238,0.58)] mb-2">
+                  <span>Progresso para o nível {currentLevel + 1}</span>
+                  <b className="text-[#f4f7f5] font-semibold tabular-nums">{xpInLevel} / 500 XP</b>
+                </div>
+                <div className="h-2 rounded-full bg-white/[0.09] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#2fd68f] transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(2, levelFillPct))}%` }}
+                  />
+                </div>
+                <div className="flex justify-between gap-3 text-[12.5px] text-[rgba(233,244,238,0.4)] mt-2">
+                  <span>Faltam <b className="text-[rgba(233,244,238,0.65)] font-semibold">{xpRemaining} XP</b> para subir de nível</span>
+                  <span>Próximo: <b className="text-[rgba(233,244,238,0.65)] font-semibold">Nível {currentLevel + 1}</b></span>
+                </div>
+              </div>
+            )}
+          </article>
+
+          {/* DUO GRID: Constância + Missões de hoje */}
+          <section className="grid grid-cols-1 lg:grid-cols-[1fr_1.35fr] gap-3.5">
+            {/* Constância de estudos */}
+            <article className="rounded-[22px] bg-white/[0.055] border border-white/[0.06] p-[22px] flex flex-col justify-between">
               <div>
-                <div className="text-3xl font-semibold text-[#f1f5f3] tracking-tight leading-none">
-                  {realStreak} <small className="text-xs text-[#a5b0aa] font-normal">{realStreak === 1 ? 'dia ativo' : 'dias seguidos'}</small>
-                </div>
-                <div className="text-xs text-[#77827c] mt-1.5">
-                  {realStreak > 0 ? 'Mantenha seus estudos para continuar crescendo!' : 'Estude hoje para iniciar sua sequência.'}
+                <h3 className="text-[15px] font-semibold text-[#f4f7f5]">Constância de estudos</h3>
+                <p className="text-[13px] text-[rgba(233,244,238,0.58)] mt-0.5">
+                  {realStreak > 0 ? 'Mantenha seus estudos para continuar crescendo.' : 'Estude hoje para iniciar sua sequência.'}
+                </p>
+
+                <div className="flex items-baseline gap-2 mt-4">
+                  <span className="text-[32px] font-bold tracking-[-0.02em] leading-none tabular-nums text-[#f4f7f5]">
+                    {realStreak}
+                  </span>
+                  <span className="text-[14px] text-[rgba(233,244,238,0.58)]">
+                    {realStreak === 1 ? 'dia ativo' : 'dias seguidos'}
+                  </span>
+                  <span className="ml-auto w-[38px] h-[38px] rounded-full bg-[rgba(255,159,10,0.13)] text-[#ff9f0a] flex items-center justify-center self-center shrink-0">
+                    <Flame className="w-[18px] h-[18px] stroke-[2]" />
+                  </span>
                 </div>
               </div>
 
-              {/* Molduras de Foquinho Douradas para os Dias Seguidos da Semana */}
-              <div className="flex items-center justify-between gap-1 pt-3 border-t border-[#27322d]">
-                {weekDaysStatus.map((dayItem, idx) => {
-                  return (
-                    <div 
-                      key={idx} 
-                      className="flex flex-col items-center justify-center relative group"
-                      title={dayItem.isActive ? `Dia ativo na ofensiva (${dayItem.dateStr})` : `Dia da semana (${dayItem.label})`}
+              <div className="flex items-center justify-between gap-1 mt-5 pt-4 border-t border-white/[0.06]">
+                {weekDaysStatus.map((dayItem, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex flex-col items-center gap-1.5 text-[11.5px] font-medium ${
+                      dayItem.isActive ? 'text-[rgba(233,244,238,0.72)]' : 'text-[rgba(233,244,238,0.38)]'
+                    }`}
+                    title={dayItem.isActive ? `Dia ativo (${dayItem.dateStr})` : `Dia da semana (${dayItem.label})`}
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all ${
+                        dayItem.isActive
+                          ? 'bg-[rgba(47,214,143,0.14)] text-[#2fd68f] border-[rgba(47,214,143,0.3)]'
+                          : 'bg-white/[0.05] text-transparent border-white/[0.06]'
+                      } ${dayItem.isToday ? 'ring-2 ring-[#2fd68f] ring-offset-2 ring-offset-[#050807]' : ''}`}
                     >
-                      <div className={`relative w-8 h-9 flex items-center justify-center transition-all duration-300 ${
-                        dayItem.isActive ? 'hover:scale-115 drop-shadow-[0_2px_8px_rgba(228,191,116,0.4)]' : 'hover:scale-105'
-                      }`}>
-                        {dayItem.isActive ? (
-                          <>
-                            <svg
-                              viewBox="0 0 24 26"
-                              className="absolute inset-0 w-full h-full text-[#e4bf74] fill-[#e4bf74]/20 stroke-[#e4bf74] stroke-[1.8] filter drop-shadow-[0_0_6px_rgba(228,191,116,0.5)]"
-                              preserveAspectRatio="none"
-                            >
-                              <path
-                                d="M8.5 15.5A2.5 2.5 0 0 0 11 13c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"
-                              />
-                            </svg>
-                            <span className="relative z-10 text-[11px] font-black font-mono text-[#fff4ce] pt-1.5 tracking-tighter drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
-                              {dayItem.label}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <svg
-                              viewBox="0 0 24 26"
-                              className="absolute inset-0 w-full h-full text-[#24332b] fill-[#121916] stroke-[#28382f] stroke-[1.4] opacity-60"
-                              preserveAspectRatio="none"
-                            >
-                              <path
-                                d="M8.5 15.5A2.5 2.5 0 0 0 11 13c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 3z"
-                              />
-                            </svg>
-                            <span className="relative z-10 text-[10px] font-medium font-mono text-[#52695c] pt-1.5">
-                              {dayItem.label}
-                            </span>
-                          </>
-                        )}
-                      </div>
-
-                      {dayItem.isToday && (
-                        <span className="mt-0.5 w-1.5 h-1.5 rounded-full bg-[#55e6b5] shadow-[0_0_6px_#55e6b5]" />
-                      )}
-                    </div>
-                  );
-                })}
+                      <Check className="w-3.5 h-3.5 stroke-[2.6]" />
+                    </span>
+                    <span>{dayItem.label}</span>
+                  </div>
+                ))}
               </div>
             </article>
 
-          </section>
-
-          {/* TWO COLUMN GRID: Daily Missions + Weekly Quests */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            
-            {/* Panel 1: Missões de hoje (7 cols) */}
-            <article className="lg:col-span-7 bg-[#111715] border border-[#27322d] rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-[#f1f5f3]">Missões de hoje</div>
-                  <div className="text-[10px] text-[#77827c] mt-0.5">Metas reais do seu dia a dia de estudos</div>
+            {/* Missões de hoje */}
+            <article className="rounded-[22px] bg-white/[0.055] border border-white/[0.06] p-[22px] flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#f4f7f5]">Missões de hoje</h3>
+                    <p className="text-[13px] text-[rgba(233,244,238,0.58)] mt-0.5">Metas reais do seu dia de estudos</p>
+                  </div>
+                  <span className="text-[12.5px] font-semibold text-[rgba(233,244,238,0.68)] bg-white/[0.07] border border-white/[0.06] px-2.5 py-1 rounded-full shrink-0 tabular-nums">
+                    {(claimedMissions['m1'] ? 1 : 0) + (claimedMissions['m2'] ? 1 : 0) + (claimedMissions['m3'] ? 1 : 0)} / 3
+                  </span>
                 </div>
-                <span className="text-[10px] text-[#77827c] font-mono px-2 py-1 border border-[#27322d] rounded-md">
-                  Hoje · {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-                </span>
-              </div>
 
-              {/* Missions List */}
-              <div className="space-y-2.5">
-                {/* Mission 1: Simulado */}
-                <div className="p-3 bg-[#141b18] border border-[#27322d]/60 hover:border-[#2c3932] rounded-xl flex items-center justify-between gap-3 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#232d27] text-[#a5b0aa] flex items-center justify-center shrink-0">
-                      <Target className="w-4 h-4" />
+                <div className="mt-3 divide-y divide-white/[0.06]">
+                  {/* Mission 1: Simulado */}
+                  <div className="flex items-center gap-3 py-3 flex-wrap sm:flex-nowrap">
+                    <div className="w-[38px] h-[38px] rounded-[12px] bg-white/[0.06] text-[#2fd68f] flex items-center justify-center shrink-0">
+                      <Target className="w-[18px] h-[18px]" />
                     </div>
-                    <div>
-                      <div className="text-xs font-medium text-[#f1f5f3]">Resolva um simulado ou lista</div>
-                      <div className="text-[10px] text-[#77827c]">
+                    <div className="flex-1 min-w-[140px]">
+                      <div className="text-[14px] font-medium text-[#f4f7f5]">Resolva um simulado ou lista</div>
+                      <div className="text-[12.5px] text-[rgba(233,244,238,0.52)] mt-0.5">
                         {studentSubmissions.length > 0 ? `${studentSubmissions.length} simulado(s) concluído(s)` : 'Nenhum simulado concluído hoje'}
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-[#55e6b5] font-semibold">+50 XP</span>
+                    <span className="text-[12px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.14)] px-2.5 py-1 rounded-full whitespace-nowrap tabular-nums">
+                      +50 XP
+                    </span>
                     {claimedMissions['m1'] ? (
-                      <span className="text-[10px] text-[#55e6b5] bg-[#55e6b5]/10 px-2 py-1 rounded font-mono">Resgatado</span>
+                      <span className="h-9 px-3.5 rounded-full inline-flex items-center text-[12.5px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.1)] border border-[rgba(47,214,143,0.22)]">
+                        Resgatado
+                      </span>
                     ) : (
                       <button
                         onClick={() => handleClaimMission('m1', 50)}
-                        className="px-2.5 py-1 bg-[#1a2a22] border border-[#345443] text-[#55e6b5] text-[10px] font-semibold rounded-lg hover:bg-[#23382d] transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-full text-[13px] font-semibold bg-white/[0.09] hover:bg-[#2fd68f] text-[#f4f7f5] hover:text-[#042116] transition-colors cursor-pointer"
                       >
                         Resgatar
                       </button>
                     )}
                   </div>
-                </div>
 
-                {/* Mission 2: Chat IA */}
-                <div className="p-3 bg-[#141b18] border border-[#27322d]/60 hover:border-[#2c3932] rounded-xl flex items-center justify-between gap-3 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#232d27] text-[#a5b0aa] flex items-center justify-center shrink-0">
-                      <Sparkles className="w-4 h-4 text-[#55e6b5]" />
+                  {/* Mission 2: Chat IA */}
+                  <div className="flex items-center gap-3 py-3 flex-wrap sm:flex-nowrap">
+                    <div className="w-[38px] h-[38px] rounded-[12px] bg-white/[0.06] text-[#2fd68f] flex items-center justify-center shrink-0">
+                      <Sparkles className="w-[18px] h-[18px]" />
                     </div>
-                    <div>
-                      <div className="text-xs font-medium text-[#f1f5f3]">Converse com a Athenas IA</div>
-                      <div className="text-[10px] text-[#77827c]">
+                    <div className="flex-1 min-w-[140px]">
+                      <div className="text-[14px] font-medium text-[#f4f7f5]">Converse com a Athenas IA</div>
+                      <div className="text-[12.5px] text-[rgba(233,244,238,0.52)] mt-0.5">
                         {chatQueriesCount > 0 ? `${chatQueriesCount} dúvida(s) enviada(s)` : 'Tire 2 dúvidas no Chat da IA'}
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-[#55e6b5] font-semibold">+30 XP</span>
+                    <span className="text-[12px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.14)] px-2.5 py-1 rounded-full whitespace-nowrap tabular-nums">
+                      +30 XP
+                    </span>
                     {claimedMissions['m2'] ? (
-                      <span className="text-[10px] text-[#55e6b5] bg-[#55e6b5]/10 px-2 py-1 rounded font-mono">Resgatado</span>
+                      <span className="h-9 px-3.5 rounded-full inline-flex items-center text-[12.5px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.1)] border border-[rgba(47,214,143,0.22)]">
+                        Resgatado
+                      </span>
                     ) : (
                       <button
                         onClick={() => handleClaimMission('m2', 30)}
-                        className="px-2.5 py-1 bg-[#1a2a22] border border-[#345443] text-[#55e6b5] text-[10px] font-semibold rounded-lg hover:bg-[#23382d] transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-full text-[13px] font-semibold bg-white/[0.09] hover:bg-[#2fd68f] text-[#f4f7f5] hover:text-[#042116] transition-colors cursor-pointer"
                       >
                         Resgatar
                       </button>
                     )}
                   </div>
-                </div>
 
-                {/* Mission 3: Caderno */}
-                <div className="p-3 bg-[#141b18] border border-[#27322d]/60 hover:border-[#2c3932] rounded-xl flex items-center justify-between gap-3 transition-all">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#232d27] text-[#a5b0aa] flex items-center justify-center shrink-0">
-                      <BookOpen className="w-4 h-4" />
+                  {/* Mission 3: Caderno */}
+                  <div className="flex items-center gap-3 py-3 pb-1 flex-wrap sm:flex-nowrap">
+                    <div className="w-[38px] h-[38px] rounded-[12px] bg-white/[0.06] text-[#2fd68f] flex items-center justify-center shrink-0">
+                      <BookOpen className="w-[18px] h-[18px]" />
                     </div>
-                    <div>
-                      <div className="text-xs font-medium text-[#f1f5f3]">Atualize seu caderno</div>
-                      <div className="text-[10px] text-[#77827c]">
-                        {notebookStats.pagesCount > 0 ? `${notebookStats.pagesCount} página(s) anotada(s)` : 'Escreva ou revise uma página de anotações'}
+                    <div className="flex-1 min-w-[140px]">
+                      <div className="text-[14px] font-medium text-[#f4f7f5]">Atualize seu caderno</div>
+                      <div className="text-[12.5px] text-[rgba(233,244,238,0.52)] mt-0.5">
+                        {notebookStats.pagesCount > 0 ? `${notebookStats.pagesCount} página(s) anotada(s)` : 'Escreva ou revise uma página'}
                       </div>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-[#55e6b5] font-semibold">+30 XP</span>
+                    <span className="text-[12px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.14)] px-2.5 py-1 rounded-full whitespace-nowrap tabular-nums">
+                      +30 XP
+                    </span>
                     {claimedMissions['m3'] ? (
-                      <span className="text-[10px] text-[#55e6b5] bg-[#55e6b5]/10 px-2 py-1 rounded font-mono">Resgatado</span>
+                      <span className="h-9 px-3.5 rounded-full inline-flex items-center text-[12.5px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.1)] border border-[rgba(47,214,143,0.22)]">
+                        Resgatado
+                      </span>
                     ) : (
                       <button
                         onClick={() => handleClaimMission('m3', 30)}
-                        className="px-2.5 py-1 bg-[#1a2a22] border border-[#345443] text-[#55e6b5] text-[10px] font-semibold rounded-lg hover:bg-[#23382d] transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-full text-[13px] font-semibold bg-white/[0.09] hover:bg-[#2fd68f] text-[#f4f7f5] hover:text-[#042116] transition-colors cursor-pointer"
                       >
                         Resgatar
                       </button>
@@ -1659,89 +1648,95 @@ export default function StudentAchievements({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#27322d] flex items-center justify-between text-[11px] text-[#77827c]">
-                <span>Conclusão das 3 missões: <strong className="text-[#a5b0aa]">{(claimedMissions['m1']?1:0) + (claimedMissions['m2']?1:0) + (claimedMissions['m3']?1:0)} de 3</strong></span>
-                <span className="text-[#55e6b5] font-semibold">Bônus diário +50 XP</span>
+              <div className="pt-3.5 mt-3 border-t border-white/[0.06] flex items-center justify-between text-[12.5px] text-[rgba(233,244,238,0.5)]">
+                <span>Hoje · {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>
+                <span className="text-[#2fd68f] font-semibold">Bônus diário +50 XP</span>
               </div>
             </article>
+          </section>
 
-            {/* Panel 2: Desafios da semana (5 cols) */}
-            <article className="lg:col-span-5 bg-[#111715] border border-[#27322d] rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-[#f1f5f3]">Desafios da semana</div>
-                  <div className="text-[10px] text-[#77827c] mt-0.5">Progresso em tempo real</div>
+          {/* DESAFIOS DA SEMANA */}
+          <section className="pt-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-3.5 px-0.5">
+              <h2 className="text-[19px] font-bold tracking-[-0.01em] text-[#f4f7f5]">Desafios da semana</h2>
+              <span className="text-[13px] text-[rgba(233,244,238,0.5)]">Progresso em tempo real · +150 XP ao completar</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <article className="rounded-[22px] bg-white/[0.055] border border-white/[0.06] p-[18px]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-[10px] bg-[rgba(47,214,143,0.14)] text-[#2fd68f] flex items-center justify-center shrink-0">
+                    <Flame className="w-4 h-4" />
+                  </div>
+                  <div className="text-[14px] font-semibold text-[#f4f7f5] leading-snug">Estude em dias da semana</div>
                 </div>
-                <span className="text-[10px] text-[#77827c] font-mono px-2 py-1 border border-[#27322d] rounded-md">
-                  Semana Ativa
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[#a5b0aa] flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#55e6b5]" />
-                      Estude em dias da semana
-                    </span>
-                    <span className="text-[11px] text-[#77827c] font-mono">{Math.min(5, realStreak)} / 5</span>
-                  </div>
-                  <div className="w-full bg-[#2a332e] h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-[#55e6b5] h-full transition-all" style={{ width: `${Math.min(100, (realStreak / 5) * 100)}%` }} />
-                  </div>
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.55)] mt-2.5">
+                  Mantenha sua constância ativa durante 5 dias.
+                </p>
+                <div className="h-[7px] rounded-full bg-white/[0.09] overflow-hidden mt-3">
+                  <div className="h-full rounded-full bg-[#2fd68f] transition-all" style={{ width: `${Math.min(100, (realStreak / 5) * 100)}%` }} />
                 </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[#a5b0aa] flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#55e6b5]" />
-                      Horas de estudo ativo
-                    </span>
-                    <span className="text-[11px] text-[#77827c] font-mono">{(realActiveSeconds / 3600).toFixed(1).replace('.', ',')} / 3 h</span>
-                  </div>
-                  <div className="w-full bg-[#2a332e] h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-[#55e6b5] h-full transition-all" style={{ width: `${Math.min(100, ((realActiveSeconds / 3600) / 3) * 100)}%` }} />
-                  </div>
+                <div className="flex justify-between text-[12px] text-[rgba(233,244,238,0.42)] mt-2">
+                  <span>Progresso</span>
+                  <b className="text-[rgba(233,244,238,0.72)] font-semibold tabular-nums">{Math.min(5, realStreak)} / 5 dias</b>
                 </div>
+              </article>
 
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[#a5b0aa] flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-[#55e6b5]" />
-                      Conclua 3 simulados
-                    </span>
-                    <span className="text-[11px] text-[#77827c] font-mono">{Math.min(3, studentSubmissions.length)} / 3</span>
+              <article className="rounded-[22px] bg-white/[0.055] border border-white/[0.06] p-[18px]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-[10px] bg-[rgba(47,214,143,0.14)] text-[#2fd68f] flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
                   </div>
-                  <div className="w-full bg-[#2a332e] h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-[#55e6b5] h-full transition-all" style={{ width: `${Math.min(100, (studentSubmissions.length / 3) * 100)}%` }} />
-                  </div>
+                  <div className="text-[14px] font-semibold text-[#f4f7f5] leading-snug">Horas de estudo ativo</div>
                 </div>
-              </div>
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.55)] mt-2.5">
+                  Acumule 3 horas de dedicação na plataforma.
+                </p>
+                <div className="h-[7px] rounded-full bg-white/[0.09] overflow-hidden mt-3">
+                  <div className="h-full rounded-full bg-[#2fd68f] transition-all" style={{ width: `${Math.min(100, ((realActiveSeconds / 3600) / 3) * 100)}%` }} />
+                </div>
+                <div className="flex justify-between text-[12px] text-[rgba(233,244,238,0.42)] mt-2">
+                  <span>Progresso</span>
+                  <b className="text-[rgba(233,244,238,0.72)] font-semibold tabular-nums">{(realActiveSeconds / 3600).toFixed(1).replace('.', ',')} / 3 h</b>
+                </div>
+              </article>
 
-              <div className="pt-2 border-t border-[#27322d] flex items-center justify-between text-[11px] text-[#77827c]">
-                <span>Recompensa ao completar todas</span>
-                <b className="text-[#f1f5f3] font-semibold">+150 XP</b>
-              </div>
-            </article>
-
+              <article className="rounded-[22px] bg-white/[0.055] border border-white/[0.06] p-[18px]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-[10px] bg-[rgba(47,214,143,0.14)] text-[#2fd68f] flex items-center justify-center shrink-0">
+                    <Target className="w-4 h-4" />
+                  </div>
+                  <div className="text-[14px] font-semibold text-[#f4f7f5] leading-snug">Conclua 3 simulados</div>
+                </div>
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.55)] mt-2.5">
+                  Finalize avaliações reais para ganhar bônus.
+                </p>
+                <div className="h-[7px] rounded-full bg-white/[0.09] overflow-hidden mt-3">
+                  <div className="h-full rounded-full bg-[#2fd68f] transition-all" style={{ width: `${Math.min(100, (studentSubmissions.length / 3) * 100)}%` }} />
+                </div>
+                <div className="flex justify-between text-[12px] text-[rgba(233,244,238,0.42)] mt-2">
+                  <span>Progresso</span>
+                  <b className="text-[rgba(233,244,238,0.72)] font-semibold tabular-nums">{Math.min(3, studentSubmissions.length)} / 3</b>
+                </div>
+              </article>
+            </div>
           </section>
 
           {/* BADGES GALLERY SECTION */}
-          <section className="space-y-4 pt-2">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <section className="pt-3 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-0.5">
               <div>
-                <h2 className="text-lg font-semibold text-[#f1f5f3]">Insígnias & Conquistas</h2>
-                <p className="text-xs text-[#77827c] mt-0.5">
-                  Reconhecimentos reais calculados a partir das suas atividades na conta ({unlockedCount} de {evaluatedBadges.length} conquistadas).
+                <h2 className="text-[19px] font-bold tracking-[-0.01em] text-[#f4f7f5]">Insígnias</h2>
+                <p className="text-[13px] text-[rgba(233,244,238,0.55)] mt-0.5">
+                  {unlockedCount} de {evaluatedBadges.length} conquistadas com base nas suas atividades reais
                 </p>
               </div>
 
-              {/* Filter Tabs */}
-              <div className="flex flex-wrap items-center p-1 bg-[#0e1311] border border-[#27322d] rounded-xl gap-1 self-start sm:self-auto">
+              <div className="inline-flex flex-wrap items-center p-[3px] bg-white/[0.07] border border-white/[0.06] rounded-full gap-0.5 self-start sm:self-auto">
                 {[
                   { id: 'all', label: 'Todas' },
                   { id: 'unlocked', label: 'Conquistadas' },
-                  { id: 'locked', label: 'Em progresso' },
+                  { id: 'locked', label: 'Bloqueadas' },
                   { id: 'simulados', label: 'Simulados' },
                   { id: 'constancia', label: 'Foco' },
                   { id: 'ia', label: 'Athenas IA' },
@@ -1750,10 +1745,10 @@ export default function StudentAchievements({
                   <button
                     key={f.id}
                     onClick={() => setFilterCategory(f.id as any)}
-                    className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-all ${
+                    className={`h-8 px-3.5 text-[12.5px] font-medium rounded-full transition-all cursor-pointer ${
                       filterCategory === f.id
-                        ? 'bg-[#171e1b] text-[#f1f5f3]'
-                        : 'text-[#77827c] hover:text-[#a5b0aa]'
+                        ? 'bg-white/[0.14] text-[#f4f7f5]'
+                        : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
                     }`}
                   >
                     {f.label}
@@ -1762,56 +1757,61 @@ export default function StudentAchievements({
               </div>
             </div>
 
-            {/* Badge Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
               {filteredBadges.map((badge) => {
                 const pct = Math.min(100, Math.round((badge.progCurrent / badge.progMax) * 100));
 
-                let rarityClass = 'text-[#55e6b5] bg-[#1b2922]';
-                if (badge.rarity === 'Rara') rarityClass = 'text-[#83a9ff] bg-[#1b2430]';
-                if (badge.rarity === 'Épica') rarityClass = 'text-[#b7a0ff] bg-[#211d2d]';
-                if (badge.rarity === 'Lendária') rarityClass = 'text-[#e4bf74] bg-[#2a2418]';
+                let rarityClass = 'text-[rgba(233,244,238,0.75)] bg-white/[0.07]';
+                if (badge.rarity === 'Rara') rarityClass = 'text-[#64b5f6] bg-[rgba(100,181,246,0.12)]';
+                if (badge.rarity === 'Épica') rarityClass = 'text-[#c39bd3] bg-[rgba(195,155,211,0.13)]';
+                if (badge.rarity === 'Lendária') rarityClass = 'text-[#e3b959] bg-[rgba(227,185,89,0.13)]';
 
                 return (
                   <div
                     key={badge.id}
                     onClick={() => setSelectedBadge(badge)}
-                    className={`p-4 bg-[#111715] border border-[#27322d] hover:border-[#405148] rounded-xl flex flex-col justify-between min-h-[148px] transition-all duration-200 cursor-pointer group hover:-translate-y-0.5 ${
-                      badge.isUnlocked ? '' : 'opacity-70'
+                    className={`p-5 rounded-[22px] bg-white/[0.055] border border-white/[0.06] hover:border-white/[0.14] text-center flex flex-col justify-between transition-all cursor-pointer ${
+                      badge.isUnlocked ? '' : 'opacity-[0.42] hover:opacity-70'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${rarityClass}`}>
-                          {badge.isUnlocked ? (
-                            <Award className="w-5 h-5 stroke-[1.8]" />
-                          ) : (
-                            <Lock className="w-4 h-4 text-[#77827c]" />
-                          )}
-                        </div>
-                        <span className="text-[10px] font-mono text-[#55e6b5] font-semibold">
-                          +{badge.xpReward} XP
-                        </span>
+                      <div
+                        className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center border ${
+                          badge.isUnlocked
+                            ? 'bg-[rgba(47,214,143,0.14)] text-[#2fd68f] border-[rgba(47,214,143,0.28)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                            : 'bg-white/[0.06] text-[rgba(233,244,238,0.58)] border-white/[0.06]'
+                        }`}
+                      >
+                        {badge.isUnlocked ? <Award className="w-6 h-6 stroke-[1.8]" /> : <Lock className="w-5 h-5" />}
                       </div>
 
-                      <h3 className="text-xs font-semibold text-[#f1f5f3] group-hover:text-[#55e6b5] transition-colors leading-snug">
+                      <h3 className="text-[15px] font-semibold text-[#f4f7f5] mt-3 leading-snug">
                         {badge.name}
                       </h3>
-                      <p className="text-[11px] text-[#77827c] mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-[12.5px] text-[rgba(233,244,238,0.55)] mt-1 line-clamp-2 min-h-[34px] leading-relaxed">
                         {badge.desc}
                       </p>
                     </div>
 
-                    <div className="pt-2 mt-2 border-t border-[#27322d]/60 space-y-1">
+                    <div className="mt-3 space-y-2.5">
                       {!badge.isUnlocked && (
-                        <div className="w-full bg-[#252e29] h-1 rounded-full overflow-hidden">
-                          <div className="bg-[#55e6b5] h-full" style={{ width: `${pct}%` }} />
+                        <div className="space-y-1">
+                          <div className="w-full bg-white/[0.09] h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-[#2fd68f] h-full rounded-full" style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="text-[11px] text-[rgba(233,244,238,0.5)] tabular-nums">
+                            {badge.progCurrent} / {badge.progMax}
+                          </div>
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between text-[10px] text-[#77827c]">
-                        <span>{badge.isUnlocked ? 'Conquistada!' : `${badge.progCurrent} / ${badge.progMax}`}</span>
-                        <span className="font-mono text-[9px] uppercase">{badge.rarity}</span>
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        <span className={`text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full ${rarityClass}`}>
+                          {badge.rarity}
+                        </span>
+                        <span className="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full text-[#2fd68f] bg-[rgba(47,214,143,0.14)] tabular-nums">
+                          +{badge.xpReward} XP
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1819,70 +1819,73 @@ export default function StudentAchievements({
               })}
             </div>
           </section>
-        </>
+        </div>
       ) : (
         /* RANKING VIEW - WEEKLY RESET SUNDAYS 18:00 BRT */
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-          
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+
           {/* COUNTDOWN & CYCLE BANNER */}
-          <div className="p-4 bg-[#141d18] border border-[#e4bf74]/40 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#282116] border border-[#e4bf74]/50 flex items-center justify-center text-[#e4bf74] shrink-0">
+          <div
+            className="p-5 rounded-[22px] border border-[rgba(227,185,89,0.22)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+            style={{ background: 'linear-gradient(120deg, rgba(227,185,89,0.08), rgba(255,255,255,0.04) 60%)' }}
+          >
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-[14px] bg-[rgba(227,185,89,0.13)] border border-[rgba(227,185,89,0.26)] flex items-center justify-center text-[#e3b959] shrink-0">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#f1f5f3] flex items-center gap-2">
+                <div className="text-[14.5px] font-semibold text-[#f4f7f5] flex items-center gap-2 flex-wrap">
                   <span>Fechamento do Ranking Semanal</span>
-                  <span className="px-2 py-0.5 bg-[#e4bf74]/20 text-[#e4bf74] border border-[#e4bf74]/30 text-[10px] font-mono rounded">
+                  <span className="px-2.5 py-0.5 bg-[rgba(227,185,89,0.14)] text-[#e3b959] border border-[rgba(227,185,89,0.24)] text-[11px] font-semibold rounded-full">
                     Domingos às 18h (Brasília)
                   </span>
                 </div>
-                <div className="text-[11px] text-[#a5b0aa] mt-0.5">
+                <div className="text-[12.5px] text-[rgba(233,244,238,0.58)] mt-0.5">
                   {weeklyCycle.formattedRange} · Pontuação calculada do ciclo semanal atual.
                 </div>
               </div>
             </div>
 
-            <div className="px-3.5 py-1.5 bg-[#231d13] border border-[#e4bf74]/50 rounded-xl text-right shrink-0">
-              <div className="text-[10px] text-[#77827c] uppercase font-mono font-bold">Tempo Restante</div>
-              <div className="text-sm font-extrabold text-[#e4bf74] font-mono">
+            <div className="px-4 py-2 bg-white/[0.06] border border-[rgba(227,185,89,0.28)] rounded-[14px] text-left sm:text-right shrink-0">
+              <div className="text-[10.5px] text-[rgba(233,244,238,0.5)] uppercase tracking-[0.05em] font-semibold">Tempo Restante</div>
+              <div className="text-[15px] font-bold text-[#e3b959] tabular-nums">
                 {weeklyCycle.formattedCountdown}
               </div>
             </div>
           </div>
 
           {/* STATS SUMMARY BAR */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="p-4 bg-[#111715] border border-[#27322d] rounded-2xl flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#282116] border border-[#e4bf74]/30 flex items-center justify-center text-[#e4bf74]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="p-4 rounded-[22px] bg-white/[0.055] border border-white/[0.06] flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-[13px] bg-[rgba(227,185,89,0.13)] border border-[rgba(227,185,89,0.24)] flex items-center justify-center text-[#e3b959] shrink-0">
                 <Trophy className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-[10px] text-[#77827c] uppercase font-mono font-semibold">Sua Posição Semanal</div>
-                <div className="text-lg font-bold text-[#e4bf74] font-mono">#{currentStudentRankNumber}º Lugar</div>
+                <div className="text-[11.5px] text-[rgba(233,244,238,0.52)] font-medium">Sua Posição Semanal</div>
+                <div className="text-[19px] font-bold text-[#e3b959] tabular-nums">#{currentStudentRankNumber}º Lugar</div>
               </div>
             </div>
 
-            <div className="p-4 bg-[#111715] border border-[#27322d] rounded-2xl flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#1c2822] border border-[#55e6b5]/30 flex items-center justify-center text-[#55e6b5]">
-                <Zap className="w-5 h-5 text-[#55e6b5]" />
+            <div className="p-4 rounded-[22px] bg-white/[0.055] border border-white/[0.06] flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-[13px] bg-[rgba(47,214,143,0.14)] border border-[rgba(47,214,143,0.26)] flex items-center justify-center text-[#2fd68f] shrink-0">
+                <Zap className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-[10px] text-[#77827c] uppercase font-mono font-semibold">Seu XP na Semana</div>
-                <div className="text-lg font-bold text-[#55e6b5] font-mono">{currentStudentWeeklyXP.toLocaleString('pt-BR')} XP</div>
+                <div className="text-[11.5px] text-[rgba(233,244,238,0.52)] font-medium">Seu XP na Semana</div>
+                <div className="text-[19px] font-bold text-[#2fd68f] tabular-nums">{currentStudentWeeklyXP.toLocaleString('pt-BR')} XP</div>
               </div>
             </div>
 
-            <div className="p-4 bg-[#111715] border border-[#27322d] rounded-2xl flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#251a24] border border-[#b7a0ff]/30 flex items-center justify-center text-[#b7a0ff]">
+            <div className="p-4 rounded-[22px] bg-white/[0.055] border border-white/[0.06] flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-[13px] bg-[rgba(195,155,211,0.13)] border border-[rgba(195,155,211,0.26)] flex items-center justify-center text-[#c39bd3] shrink-0">
                 <Crown className="w-5 h-5" />
               </div>
-              <div>
-                <div className="text-[10px] text-[#77827c] uppercase font-mono font-semibold">1º Colocado na Semana</div>
-                <div className="text-sm font-bold text-[#f1f5f3] truncate max-w-[140px]">
+              <div className="min-w-0">
+                <div className="text-[11.5px] text-[rgba(233,244,238,0.52)] font-medium">1º Colocado na Semana</div>
+                <div className="text-[15px] font-bold text-[#f4f7f5] truncate">
                   {rankingData[0]?.name || 'Estudante Athenas'}
                 </div>
-                <div className="text-[10px] text-[#b7a0ff] font-mono">{rankingData[0]?.totalXp.toLocaleString('pt-BR')} XP</div>
+                <div className="text-[12px] text-[#c39bd3] tabular-nums">{rankingData[0]?.totalXp.toLocaleString('pt-BR')} XP</div>
               </div>
             </div>
           </div>
@@ -1890,189 +1893,183 @@ export default function StudentAchievements({
           {/* TOP 3 PODIUM DISPLAY */}
           {rankingData.length >= 3 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
-              
               {/* 2nd Place (Silver) */}
-              <div className="p-5 bg-gradient-to-b from-[#161d20] to-[#111715] border border-[#3b4c59] rounded-2xl flex flex-col items-center text-center space-y-3 relative overflow-hidden shadow-lg">
-                <div className="absolute top-3 left-3 text-[10px] font-mono font-bold text-[#c0c0c0] bg-[#1d272f] px-2 py-0.5 rounded border border-[#3b4c59]">
-                  2º LUGAR · PRATA
-                </div>
-                <div className="w-16 h-16 rounded-full border-2 border-[#c0c0c0] bg-[#1d272f] flex items-center justify-center text-[#c0c0c0] mt-3 shadow-md relative">
-                  <Medal className="w-8 h-8" />
-                  <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#c0c0c0] text-[#0b0f0e] font-black text-xs flex items-center justify-center">
+              <div className="p-5 rounded-[22px] bg-white/[0.055] border border-white/[0.1] flex flex-col items-center text-center space-y-3 relative">
+                <span className="text-[11px] font-semibold text-[#d2d7dc] bg-white/[0.08] px-2.5 py-0.5 rounded-full">
+                  2º Lugar · Prata
+                </span>
+                <div className="w-16 h-16 rounded-full border-2 border-[#c0c0c0]/80 bg-white/[0.06] flex items-center justify-center text-[#d2d7dc] relative">
+                  <Medal className="w-7 h-7" />
+                  <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#c0c0c0] text-[#050807] font-bold text-xs flex items-center justify-center">
                     2
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#f1f5f3]">{rankingData[1]?.name}</h3>
-                  <div className="text-xs text-[#a5b0aa] font-medium">{rankingData[1]?.turma}</div>
-                  <div className="text-[11px] text-[#77827c] flex items-center justify-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-[#77827c]" />
+                  <h3 className="text-[15.5px] font-bold text-[#f4f7f5]">{rankingData[1]?.name}</h3>
+                  <div className="text-[12.5px] text-[rgba(233,244,238,0.62)]">{rankingData[1]?.turma}</div>
+                  <div className="text-[11.5px] text-[rgba(233,244,238,0.45)] flex items-center justify-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3" />
                     <span>{rankingData[1]?.cidade}</span>
                   </div>
                 </div>
-                <div className="px-3 py-1 bg-[#1d272f] border border-[#3b4c59] rounded-xl text-xs font-bold text-[#c0c0c0] font-mono">
-                  {rankingData[1]?.totalXp.toLocaleString('pt-BR')} XP Semanal
+                <div className="px-3.5 py-1 bg-white/[0.07] border border-white/[0.08] rounded-full text-[12.5px] font-semibold text-[#e2e6ea] tabular-nums">
+                  {rankingData[1]?.totalXp.toLocaleString('pt-BR')} XP
                 </div>
               </div>
 
-              {/* 1st Place (Gold Crown) */}
-              <div className="p-5 bg-gradient-to-b from-[#241e12] via-[#171a15] to-[#111715] border-2 border-[#e4bf74] rounded-2xl flex flex-col items-center text-center space-y-3 relative overflow-hidden shadow-[0_0_25px_rgba(228,191,116,0.15)] transform md:-translate-y-2">
-                <div className="absolute top-3 left-3 text-[10px] font-mono font-bold text-[#e4bf74] bg-[#332716] px-2 py-0.5 rounded border border-[#e4bf74]/40">
-                  👑 1º LUGAR · OURO
-                </div>
-                <div className="w-20 h-20 rounded-full border-3 border-[#e4bf74] bg-[#332716] flex items-center justify-center text-[#e4bf74] mt-3 shadow-xl relative animate-pulse-slow">
-                  <Crown className="w-10 h-10" />
-                  <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#e4bf74] text-[#0b0f0e] font-black text-xs flex items-center justify-center shadow">
+              {/* 1st Place (Gold) */}
+              <div
+                className="p-5 rounded-[22px] border border-[rgba(227,185,89,0.45)] flex flex-col items-center text-center space-y-3 relative md:-translate-y-1.5"
+                style={{ background: 'linear-gradient(180deg, rgba(227,185,89,0.12), rgba(255,255,255,0.045) 65%)' }}
+              >
+                <span className="text-[11px] font-semibold text-[#e3b959] bg-[rgba(227,185,89,0.15)] border border-[rgba(227,185,89,0.3)] px-2.5 py-0.5 rounded-full">
+                  1º Lugar · Ouro
+                </span>
+                <div className="w-18 h-18 rounded-full border-2 border-[#e3b959] bg-[rgba(227,185,89,0.14)] flex items-center justify-center text-[#e3b959] relative">
+                  <Crown className="w-9 h-9" />
+                  <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#e3b959] text-[#050807] font-bold text-xs flex items-center justify-center">
                     1
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#fff6d6] tracking-wide">{rankingData[0]?.name}</h3>
-                  <div className="text-xs text-[#d6b570] font-semibold">{rankingData[0]?.turma}</div>
-                  <div className="text-[11px] text-[#a5b0aa] flex items-center justify-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-[#d6b570]" />
+                  <h3 className="text-[17px] font-bold text-[#fff4d4]">{rankingData[0]?.name}</h3>
+                  <div className="text-[12.5px] text-[#e3b959]/90 font-medium">{rankingData[0]?.turma}</div>
+                  <div className="text-[11.5px] text-[rgba(233,244,238,0.55)] flex items-center justify-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3 text-[#e3b959]" />
                     <span>{rankingData[0]?.cidade}</span>
                   </div>
                 </div>
-                <div className="px-4 py-1.5 bg-[#332716] border border-[#e4bf74]/50 rounded-xl text-sm font-black text-[#e4bf74] font-mono shadow-md">
-                  {rankingData[0]?.totalXp.toLocaleString('pt-BR')} XP Semanal
+                <div className="px-4 py-1.5 bg-[rgba(227,185,89,0.16)] border border-[rgba(227,185,89,0.35)] rounded-full text-[13.5px] font-bold text-[#e3b959] tabular-nums">
+                  {rankingData[0]?.totalXp.toLocaleString('pt-BR')} XP
                 </div>
               </div>
 
               {/* 3rd Place (Bronze) */}
-              <div className="p-5 bg-gradient-to-b from-[#201814] to-[#111715] border border-[#593e33] rounded-2xl flex flex-col items-center text-center space-y-3 relative overflow-hidden shadow-lg">
-                <div className="absolute top-3 left-3 text-[10px] font-mono font-bold text-[#cd7f32] bg-[#2d1e17] px-2 py-0.5 rounded border border-[#593e33]">
-                  3º LUGAR · BRONZE
-                </div>
-                <div className="w-16 h-16 rounded-full border-2 border-[#cd7f32] bg-[#2d1e17] flex items-center justify-center text-[#cd7f32] mt-3 shadow-md relative">
-                  <Medal className="w-8 h-8" />
-                  <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#cd7f32] text-[#0b0f0e] font-black text-xs flex items-center justify-center">
+              <div className="p-5 rounded-[22px] bg-white/[0.055] border border-[rgba(205,127,50,0.28)] flex flex-col items-center text-center space-y-3 relative">
+                <span className="text-[11px] font-semibold text-[#e09f60] bg-[rgba(205,127,50,0.14)] px-2.5 py-0.5 rounded-full">
+                  3º Lugar · Bronze
+                </span>
+                <div className="w-16 h-16 rounded-full border-2 border-[#cd7f32]/80 bg-[rgba(205,127,50,0.12)] flex items-center justify-center text-[#e09f60] relative">
+                  <Medal className="w-7 h-7" />
+                  <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#cd7f32] text-[#050807] font-bold text-xs flex items-center justify-center">
                     3
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#f1f5f3]">{rankingData[2]?.name}</h3>
-                  <div className="text-xs text-[#a5b0aa] font-medium">{rankingData[2]?.turma}</div>
-                  <div className="text-[11px] text-[#77827c] flex items-center justify-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-[#77827c]" />
+                  <h3 className="text-[15.5px] font-bold text-[#f4f7f5]">{rankingData[2]?.name}</h3>
+                  <div className="text-[12.5px] text-[rgba(233,244,238,0.62)]">{rankingData[2]?.turma}</div>
+                  <div className="text-[11.5px] text-[rgba(233,244,238,0.45)] flex items-center justify-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3" />
                     <span>{rankingData[2]?.cidade}</span>
                   </div>
                 </div>
-                <div className="px-3 py-1 bg-[#2d1e17] border border-[#593e33] rounded-xl text-xs font-bold text-[#cd7f32] font-mono">
-                  {rankingData[2]?.totalXp.toLocaleString('pt-BR')} XP Semanal
+                <div className="px-3.5 py-1 bg-[rgba(205,127,50,0.13)] border border-[rgba(205,127,50,0.28)] rounded-full text-[12.5px] font-semibold text-[#e09f60] tabular-nums">
+                  {rankingData[2]?.totalXp.toLocaleString('pt-BR')} XP
                 </div>
               </div>
-
             </div>
           )}
 
           {/* CONTROLS BAR: Search + Filters + Refresh */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-[#111715] border border-[#27322d] rounded-2xl">
-            
-            {/* Search Input */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-white/[0.055] border border-white/[0.06] rounded-[20px]">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#77827c] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[rgba(233,244,238,0.45)] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar por nome do aluno, turma ou cidade..."
                 value={rankingSearch}
                 onChange={(e) => setRankingSearch(e.target.value)}
-                className="w-full bg-[#0b0f0e] border border-[#27322d] focus:border-[#55e6b5] rounded-xl pl-9 pr-3 py-2 text-xs text-[#f1f5f3] placeholder-[#77827c] outline-none transition-all"
+                className="w-full h-9 bg-white/[0.05] border border-white/[0.08] focus:border-[#2fd68f]/60 rounded-full pl-9 pr-9 text-[13px] text-[#f4f7f5] placeholder-[rgba(233,244,238,0.4)] outline-none transition-colors"
               />
               {rankingSearch && (
-                <button 
+                <button
                   onClick={() => setRankingSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#77827c] hover:text-[#f1f5f3]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgba(233,244,238,0.5)] hover:text-[#f4f7f5] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-1 p-1 bg-[#0b0f0e] border border-[#27322d] rounded-xl shrink-0">
+            <div className="inline-flex items-center gap-0.5 p-[3px] bg-white/[0.07] border border-white/[0.06] rounded-full shrink-0">
               <button
                 onClick={() => setRankingFilterTab('all')}
-                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all ${
+                className={`h-8 px-3.5 text-[12.5px] font-medium rounded-full transition-all cursor-pointer ${
                   rankingFilterTab === 'all'
-                    ? 'bg-[#171e1b] text-[#55e6b5] border border-[#55e6b5]/20'
-                    : 'text-[#77827c] hover:text-[#a5b0aa]'
+                    ? 'bg-white/[0.14] text-[#f4f7f5]'
+                    : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
                 }`}
               >
-                Geral (Plataforma)
+                Geral
               </button>
               <button
                 onClick={() => setRankingFilterTab('turma')}
-                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all ${
+                className={`h-8 px-3.5 text-[12.5px] font-medium rounded-full transition-all cursor-pointer ${
                   rankingFilterTab === 'turma'
-                    ? 'bg-[#171e1b] text-[#55e6b5] border border-[#55e6b5]/20'
-                    : 'text-[#77827c] hover:text-[#a5b0aa]'
+                    ? 'bg-white/[0.14] text-[#f4f7f5]'
+                    : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
                 }`}
               >
-                Minha Turma ({userTurma || '8º Ano'})
+                Minha Turma
               </button>
               <button
                 onClick={() => setRankingFilterTab('top10')}
-                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all ${
+                className={`h-8 px-3.5 text-[12.5px] font-medium rounded-full transition-all cursor-pointer ${
                   rankingFilterTab === 'top10'
-                    ? 'bg-[#171e1b] text-[#55e6b5] border border-[#55e6b5]/20'
-                    : 'text-[#77827c] hover:text-[#a5b0aa]'
+                    ? 'bg-white/[0.14] text-[#f4f7f5]'
+                    : 'text-[rgba(233,244,238,0.58)] hover:text-[#f4f7f5]'
                 }`}
               >
                 Top 10
               </button>
             </div>
 
-            {/* Actions: Refresh */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={fetchRankingData}
-                disabled={isLoadingRanking}
-                className="px-3 py-2 bg-[#171e1b] border border-[#27322d] hover:border-[#55e6b5] rounded-xl text-xs text-[#a5b0aa] hover:text-[#f1f5f3] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                title="Atualizar dados do ranking"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingRanking ? 'animate-spin text-[#55e6b5]' : ''}`} />
-                <span className="hidden sm:inline">Atualizar</span>
-              </button>
-            </div>
-
+            <button
+              onClick={fetchRankingData}
+              disabled={isLoadingRanking}
+              className="h-9 px-3.5 bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.08] rounded-full text-[12.5px] font-medium text-[rgba(233,244,238,0.82)] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+              title="Atualizar dados do ranking"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingRanking ? 'animate-spin text-[#2fd68f]' : ''}`} />
+              <span className="hidden sm:inline">Atualizar</span>
+            </button>
           </div>
 
           {/* BANNER IF STUDENT IS IN TOP 30 */}
           {isCurrentStudentInTop30 && (
-            <div className="p-3.5 bg-[#17241e] border border-[#55e6b5]/30 rounded-2xl flex items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-5 h-5 text-[#55e6b5] shrink-0" />
+            <div className="p-4 bg-[rgba(47,214,143,0.1)] border border-[rgba(47,214,143,0.24)] rounded-[18px] flex items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center gap-2.5 text-[#e9f4ee]">
+                <Sparkles className="w-4 h-4 text-[#2fd68f] shrink-0" />
                 <span>
-                  Parabéns! Você está classificado no <strong className="text-[#55e6b5]">Top do Ranking Semanal</strong> na posição <strong className="text-[#e4bf74]">#{currentStudentRankNumber}º</strong> com {currentStudentWeeklyXP.toLocaleString('pt-BR')} XP acumulados nesta semana!
+                  Você está no <strong className="text-[#2fd68f]">Top do Ranking Semanal</strong> na posição <strong className="text-[#e3b959]">#{currentStudentRankNumber}º</strong> com {currentStudentWeeklyXP.toLocaleString('pt-BR')} XP nesta semana.
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[#55e6b5] bg-[#55e6b5]/10 px-2 py-1 rounded border border-[#55e6b5]/20 shrink-0">
-                Ranking Semanal
+              <span className="text-[11px] font-semibold text-[#2fd68f] bg-[rgba(47,214,143,0.14)] px-2.5 py-0.5 rounded-full shrink-0 hidden sm:inline">
+                Semanal
               </span>
             </div>
           )}
 
-          {/* MAIN RANKING TABLE (REAL ACCOUNTS ONLY) */}
-          <div className="bg-[#111715] border border-[#27322d] rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-[#27322d] flex items-center justify-between">
+          {/* MAIN RANKING TABLE */}
+          <div className="bg-white/[0.055] border border-white/[0.06] rounded-[22px] overflow-hidden">
+            <div className="p-5 border-b border-white/[0.06] flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <h3 className="text-sm font-bold text-[#f1f5f3]">
+                <h3 className="text-[15.5px] font-semibold text-[#f4f7f5]">
                   Tabela Oficial do Ranking Semanal
                 </h3>
-                <p className="text-[11px] text-[#77827c]">
-                  Contas reais ativas na rede · Fechamento nos domingos às 18:00 (Brasília)
+                <p className="text-[12.5px] text-[rgba(233,244,238,0.52)] mt-0.5">
+                  Contas reais ativas na rede · Fechamento aos domingos às 18:00 (Brasília)
                 </p>
               </div>
-              <span className="text-[10px] font-mono text-[#a5b0aa] bg-[#171e1b] px-2.5 py-1 rounded-md border border-[#27322d]">
-                {rankingData.length} {rankingData.length === 1 ? 'Aluno Cadastrado' : 'Alunos Reais Cadastrados'}
+              <span className="text-[12px] font-medium text-[rgba(233,244,238,0.65)] bg-white/[0.07] px-3 py-1 rounded-full border border-white/[0.06]">
+                {rankingData.length} {rankingData.length === 1 ? 'aluno' : 'alunos'}
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
-                  <tr className="border-b border-[#27322d] bg-[#0e1311] text-[10px] uppercase font-mono font-bold text-[#77827c] tracking-wider">
+                  <tr className="border-b border-white/[0.06] text-[11px] uppercase font-semibold text-[rgba(233,244,238,0.45)] tracking-[0.04em]">
                     <th className="py-3 px-4 w-16 text-center">Posição</th>
                     <th className="py-3 px-4">Aluno</th>
                     <th className="py-3 px-4">Ano / Turma</th>
@@ -2080,7 +2077,7 @@ export default function StudentAchievements({
                     <th className="py-3 px-4 text-right">XP Semanal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#27322d]/60 text-xs font-sans">
+                <tbody className="divide-y divide-white/[0.05] text-[13px]">
                   {top30RankingList.map((st) => {
                     const rankNum = st.rank || 1;
                     const isTop1 = rankNum === 1;
@@ -2091,91 +2088,94 @@ export default function StudentAchievements({
                     return (
                       <tr
                         key={st.id}
-                        className={`transition-all duration-150 ${
+                        className={`transition-colors ${
                           isMe
-                            ? 'bg-[#182620] hover:bg-[#1f332b] font-semibold border-l-4 border-l-[#55e6b5]'
+                            ? 'bg-[rgba(47,214,143,0.09)] hover:bg-[rgba(47,214,143,0.13)]'
                             : isTop1
-                            ? 'bg-[#1e1a12]/40 hover:bg-[#252017]'
-                            : 'hover:bg-[#171e1b]'
+                            ? 'bg-[rgba(227,185,89,0.06)] hover:bg-[rgba(227,185,89,0.1)]'
+                            : 'hover:bg-white/[0.03]'
                         }`}
                       >
-                        {/* Rank Badge */}
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center">
                             {isTop1 ? (
-                              <div className="w-8 h-8 rounded-full bg-[#332716] border border-[#e4bf74] text-[#e4bf74] font-black text-xs flex items-center justify-center gap-0.5 shadow">
+                              <div className="w-8 h-8 rounded-full bg-[rgba(227,185,89,0.16)] border border-[rgba(227,185,89,0.4)] text-[#e3b959] font-bold text-xs flex items-center justify-center gap-0.5">
                                 <Crown className="w-3.5 h-3.5" />
                                 <span>1</span>
                               </div>
                             ) : isTop2 ? (
-                              <div className="w-8 h-8 rounded-full bg-[#1d272f] border border-[#c0c0c0] text-[#c0c0c0] font-black text-xs flex items-center justify-center gap-0.5 shadow">
+                              <div className="w-8 h-8 rounded-full bg-white/[0.08] border border-white/[0.2] text-[#d2d7dc] font-bold text-xs flex items-center justify-center gap-0.5">
                                 <Medal className="w-3.5 h-3.5" />
                                 <span>2</span>
                               </div>
                             ) : isTop3 ? (
-                              <div className="w-8 h-8 rounded-full bg-[#2d1e17] border border-[#cd7f32] text-[#cd7f32] font-black text-xs flex items-center justify-center gap-0.5 shadow">
+                              <div className="w-8 h-8 rounded-full bg-[rgba(205,127,50,0.15)] border border-[rgba(205,127,50,0.35)] text-[#e09f60] font-bold text-xs flex items-center justify-center gap-0.5">
                                 <Medal className="w-3.5 h-3.5" />
                                 <span>3</span>
                               </div>
                             ) : (
-                              <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono font-bold ${
-                                isMe ? 'bg-[#55e6b5] text-[#0b0f0e]' : 'bg-[#171e1b] text-[#77827c] border border-[#27322d]'
-                              }`}>
-                                #{rankNum}
+                              <span
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums ${
+                                  isMe
+                                    ? 'bg-[#2fd68f] text-[#050807]'
+                                    : 'bg-white/[0.06] text-[rgba(233,244,238,0.62)]'
+                                }`}
+                              >
+                                {rankNum}
                               </span>
                             )}
                           </div>
                         </td>
 
-                        {/* Student Name */}
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2.5">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                              isMe
-                                ? 'bg-[#55e6b5] text-[#0b0f0e]'
-                                : isTop1
-                                ? 'bg-[#e4bf74] text-[#0b0f0e]'
-                                : 'bg-[#232d27] text-[#a5b0aa] border border-[#27322d]'
-                            }`}>
+                            <div
+                              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                                isMe
+                                  ? 'bg-[#2fd68f] text-[#050807]'
+                                  : isTop1
+                                  ? 'bg-[#e3b959] text-[#050807]'
+                                  : 'bg-white/[0.08] text-[rgba(233,244,238,0.78)]'
+                              }`}
+                            >
                               {st.name.charAt(0).toUpperCase()}
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className={isMe ? 'text-[#55e6b5] font-bold' : 'text-[#f1f5f3]'}>
+                              <span className={isMe ? 'text-[#2fd68f] font-semibold' : 'text-[#f4f7f5] font-medium'}>
                                 {st.name}
                               </span>
                               {isMe && (
-                                <span className="px-1.5 py-0.5 bg-[#55e6b5]/20 text-[#55e6b5] border border-[#55e6b5]/30 text-[9px] font-extrabold uppercase rounded">
-                                  VOCÊ
+                                <span className="px-2 py-0.5 bg-[rgba(47,214,143,0.16)] text-[#2fd68f] text-[10px] font-bold uppercase rounded-full">
+                                  Você
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        {/* Grade / Turma */}
-                        <td className="py-3 px-4 text-[#a5b0aa] font-medium">
+                        <td className="py-3 px-4 text-[rgba(233,244,238,0.65)]">
                           {st.turma}
                         </td>
 
-                        {/* City / UF */}
-                        <td className="py-3 px-4 text-[#77827c]">
+                        <td className="py-3 px-4 text-[rgba(233,244,238,0.48)]">
                           <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-[#77827c]" />
+                            <MapPin className="w-3.5 h-3.5" />
                             <span>{st.cidade}</span>
                           </div>
                         </td>
 
-                        {/* Weekly XP */}
                         <td className="py-3 px-4 text-right">
-                          <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${
-                            st.totalXp < 0
-                              ? 'bg-[#381419] text-[#ff6e78] border border-[#ff6e78]/40 shadow-sm'
-                              : isTop1
-                              ? 'bg-[#332716] text-[#e4bf74] border border-[#e4bf74]/40'
-                              : isMe
-                              ? 'bg-[#1b3d30] text-[#55e6b5] border border-[#55e6b5]/40'
-                              : 'bg-[#171e1b] text-[#a5b0aa] border border-[#27322d]'
-                          }`}>
+                          <span
+                            className={`inline-block px-3 py-1 rounded-full text-[12px] font-semibold tabular-nums ${
+                              st.totalXp < 0
+                                ? 'bg-[rgba(255,69,58,0.14)] text-[#ff6961]'
+                                : isTop1
+                                ? 'bg-[rgba(227,185,89,0.15)] text-[#e3b959]'
+                                : isMe
+                                ? 'bg-[rgba(47,214,143,0.16)] text-[#2fd68f]'
+                                : 'bg-white/[0.07] text-[rgba(233,244,238,0.78)]'
+                            }`}
+                          >
                             {st.totalXp.toLocaleString('pt-BR')} XP
                           </span>
                         </td>
@@ -2187,56 +2187,64 @@ export default function StudentAchievements({
             </div>
           </div>
 
-          {/* FLOATING / STICKY "GOMINHA" FOR LOGGED-IN STUDENT IF NOT IN TOP 30 */}
+          {/* STICKY ROW FOR LOGGED-IN STUDENT IF NOT IN TOP 30 */}
           {!isCurrentStudentInTop30 && currentStudentRankItem && (
-            <div className={`p-4 bg-gradient-to-r ${currentStudentWeeklyXP < 0 ? 'from-[#251216] via-[#111715] to-[#251216] border-2 border-rose-500 shadow-[0_0_20px_rgba(244,63,94,0.15)]' : 'from-[#182620] via-[#111715] to-[#182620] border-2 border-[#55e6b5] shadow-[0_0_20px_rgba(85,230,181,0.15)]'} rounded-2xl space-y-3`}>
-              <div className="flex items-center justify-between border-b border-[#27322d] pb-2">
-                <div className="flex items-center gap-2">
-                  <span className={`w-2.5 h-2.5 rounded-full animate-pulse ${currentStudentWeeklyXP < 0 ? 'bg-rose-500' : 'bg-[#55e6b5]'}`} />
-                  <span className={`text-xs font-bold uppercase tracking-wider ${currentStudentWeeklyXP < 0 ? 'text-rose-400' : 'text-[#55e6b5]'}`}>
-                    {currentStudentWeeklyXP < 0 ? 'Sua Posição Oficial no Ranking (Em Débito)' : 'Sua Posição Oficial no Ranking Semanal'}
-                  </span>
-                </div>
-                <span className="text-xs text-[#a5b0aa] font-mono">
-                  Sua Posição: <b className="text-[#f1f5f3] font-extrabold">#{currentStudentRankNumber}º Lugar</b>
+            <div
+              className={`p-5 rounded-[22px] border space-y-3 ${
+                currentStudentWeeklyXP < 0
+                  ? 'bg-[rgba(255,69,58,0.08)] border-[rgba(255,69,58,0.3)]'
+                  : 'bg-[rgba(47,214,143,0.08)] border-[rgba(47,214,143,0.28)]'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                <span className={`text-[12.5px] font-semibold ${currentStudentWeeklyXP < 0 ? 'text-[#ff6961]' : 'text-[#2fd68f]'}`}>
+                  {currentStudentWeeklyXP < 0 ? 'Sua posição oficial (em débito)' : 'Sua posição oficial no Ranking Semanal'}
+                </span>
+                <span className="text-[12.5px] text-[rgba(233,244,238,0.65)] tabular-nums">
+                  <b className="text-[#f4f7f5]">#{currentStudentRankNumber}º Lugar</b>
                 </span>
               </div>
 
-              {/* Exact Gominha Row matching table layout */}
-              <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 ${currentStudentWeeklyXP < 0 ? 'bg-[#251317] border border-rose-500/30' : 'bg-[#17251f] border border-[#55e6b5]/30'} rounded-xl`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 bg-white/[0.05] border border-white/[0.08] rounded-[16px]">
                 <div className="flex items-center gap-3">
-                  <span className={`w-9 h-9 rounded-xl ${currentStudentWeeklyXP < 0 ? 'bg-rose-500 text-white' : 'bg-[#55e6b5] text-[#0b0f0e]'} font-black text-xs flex items-center justify-center font-mono shadow`}>
+                  <span
+                    className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center tabular-nums ${
+                      currentStudentWeeklyXP < 0 ? 'bg-[#ff453a] text-white' : 'bg-[#2fd68f] text-[#050807]'
+                    }`}
+                  >
                     #{currentStudentRankNumber}
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-extrabold text-[#f1f5f3]">
+                      <span className="text-[14px] font-bold text-[#f4f7f5]">
                         {currentStudentRankItem.name}
                       </span>
-                      <span className={`px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded ${currentStudentWeeklyXP < 0 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-[#55e6b5]/20 text-[#55e6b5] border border-[#55e6b5]/30'}`}>
-                        VOCÊ
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-full ${
+                          currentStudentWeeklyXP < 0
+                            ? 'bg-[rgba(255,69,58,0.18)] text-[#ff857d]'
+                            : 'bg-[rgba(47,214,143,0.18)] text-[#2fd68f]'
+                        }`}
+                      >
+                        Você
                       </span>
                     </div>
-                    <div className="text-xs text-[#a5b0aa] flex flex-wrap items-center gap-2 mt-0.5">
+                    <div className="text-[12px] text-[rgba(233,244,238,0.58)] flex flex-wrap items-center gap-1.5 mt-0.5">
                       <span>{currentStudentRankItem.turma}</span>
                       <span>·</span>
-                      <span className="text-[#77827c]">{currentStudentRankItem.cidade}</span>
+                      <span>{currentStudentRankItem.cidade}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-auto">
-                  <div className="text-right">
-                    <div className={`text-xs font-mono font-bold ${currentStudentWeeklyXP < 0 ? 'text-rose-400' : 'text-[#55e6b5]'}`}>
-                      {currentStudentWeeklyXP.toLocaleString('pt-BR')} XP {currentStudentWeeklyXP < 0 ? '(Negativado)' : ''}
-                    </div>
-                    <div className="text-[10px] text-[#77827c]">{currentStudentWeeklyXP < 0 ? 'Saldo Devedor' : 'XP Semanal'}</div>
+                <div className="text-left sm:text-right">
+                  <div className={`text-[14px] font-bold tabular-nums ${currentStudentWeeklyXP < 0 ? 'text-[#ff6961]' : 'text-[#2fd68f]'}`}>
+                    {currentStudentWeeklyXP.toLocaleString('pt-BR')} XP
+                  </div>
+                  <div className="text-[11px] text-[rgba(233,244,238,0.5)]">
+                    {currentStudentWeeklyXP < 0 ? 'Saldo Devedor' : 'XP Semanal'}
                   </div>
                 </div>
-              </div>
-
-              <div className="text-[11px] text-[#77827c] text-center pt-1">
-                Suba posições no ranking resolvendo simulados, tirando dúvidas com a Athenas IA e mantendo sua sequência de estudos!
               </div>
             </div>
           )}
@@ -2245,8 +2253,8 @@ export default function StudentAchievements({
       )}
 
       {/* Footer */}
-      <footer className="pt-6 text-center text-[10px] text-[#58635d]">
-        Métricas, Ranking Semanal e XP calculados com base estrita nos dados reais da rede. WSM Athenas Plataforma Educacional.
+      <footer className="pt-4 text-center text-[12px] text-[rgba(233,244,238,0.36)]">
+        Métricas, Ranking Semanal e XP calculados com base estrita nos dados reais da rede · WSM Athenas
       </footer>
 
     </div>

@@ -712,1070 +712,987 @@ export default function AcademicCalendar({
     return { all: provas + simulados + tarefas, provas, simulados, tarefas };
   }, [effectiveExams, effectiveMockExams, userItems, year, month, extractDateStr]);
 
+  const selectedCount =
+    ((activeFilter === 'all' || activeFilter === 'prova') ? selectedDayEvents.exams.length : 0) +
+    ((activeFilter === 'all' || activeFilter === 'simulado') ? selectedDayEvents.mockExams.length : 0) +
+    ((activeFilter === 'all' || activeFilter === 'tarefa') ? selectedDayEvents.userItems.length : 0);
+
   return (
-    <div className="w-full space-y-6">
-      
-      {/* 1. Header Toolbar: Clean, open, not box-in-a-box */}
-      <div className="space-y-4">
-        
-        {/* Top line: Title & Primary Action */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-neutral-800">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                <CalendarIcon className="w-5 h-5 text-emerald-400" />
-                <span>Calendário Acadêmico</span>
-              </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-medium border border-emerald-500/20">
-                {userTurma ? `${userTurma} · ` : ''}{userRole === 'teacher' ? 'Docente' : 'Estudante'}
-              </span>
-            </div>
-            <p className="text-xs text-neutral-400 mt-1">
+    <div className="w-full min-h-full bg-black text-[#f2f5f4] pb-16">
+      <div className="max-w-[1140px] mx-auto w-full flex flex-col gap-5">
+
+        {/* 1. Header */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 h-[24px] px-2.5 rounded-full bg-[rgba(46,230,200,0.1)] border border-[rgba(46,230,200,0.22)] text-[#2ee6c8] text-[11px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2ee6c8]" />
+              Biologia · {userTurma ? `${userTurma} · ` : ''}{userRole === 'teacher' ? 'Docente' : 'Estudante'}
+            </span>
+            <h1 className="text-[26px] sm:text-[28px] font-bold tracking-[-0.025em] text-[#f2f5f4] leading-tight">
+              Calendário Acadêmico
+            </h1>
+            <p className="text-[13px] text-[rgba(242,245,244,0.58)]">
               Cronograma organizado de provas, simulados e tarefas.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            {/* View Switcher: Mês / Lista */}
-            <div className="flex items-center bg-neutral-900 rounded-xl p-1 border border-neutral-800">
-              <button
-                type="button"
-                onClick={() => setViewMode('month')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'month'
-                    ? 'bg-neutral-800 text-white shadow-sm'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                <CalendarDays className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Mês</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('agenda')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'agenda'
-                    ? 'bg-neutral-800 text-white shadow-sm'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                <CalendarClock className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Lista</span>
-              </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Pill Search */}
+            <div className="relative flex-1 sm:flex-none sm:w-[228px]">
+              <Search className="w-3.5 h-3.5 text-[rgba(242,245,244,0.38)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Buscar prova, simulado..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full h-[38px] pl-9 pr-8 rounded-full bg-[#121514] border border-white/[0.08] text-[13px] text-[#f2f5f4] placeholder:text-[rgba(242,245,244,0.36)] outline-none focus:border-[rgba(46,230,200,0.5)] transition-colors"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[rgba(242,245,244,0.45)] hover:text-white p-0.5 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
-            {/* Novo Registro button */}
+            {/* Novo Pill CTA */}
             <button
               type="button"
               onClick={() => {
                 setNewItemDate(selectedDayStr);
                 setIsModalOpen(true);
               }}
-              className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+              className="h-[38px] px-4 rounded-full bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] font-semibold text-[13px] inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Novo Registro</span>
+              <span>Novo</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Navigation & Filters row */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-          
-          {/* Month Stepper */}
-          <div className="flex items-center gap-2">
+        {/* 2. Controls Bar: Sliding Segmented Toggle + Hoje + Filter Chips */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            {/* Sliding Segmented Mês / Lista */}
+            <div className="relative grid grid-cols-2 w-[168px] h-[34px] p-[3px] rounded-full bg-[#121514] border border-white/[0.08]">
+              <span
+                className={`absolute top-[3px] bottom-[3px] w-[calc(50%-3px)] rounded-full bg-[#1b1e1d] border border-white/[0.08] transition-transform duration-200 ${
+                  viewMode === 'agenda' ? 'translate-x-[calc(100%+0px)]' : 'translate-x-0'
+                }`}
+                style={{ left: '3px' }}
+              />
+              <button
+                type="button"
+                onClick={() => setViewMode('month')}
+                className={`relative z-10 text-[12px] font-semibold flex items-center justify-center gap-1.5 rounded-full transition-colors cursor-pointer ${
+                  viewMode === 'month' ? 'text-[#f2f5f4]' : 'text-[rgba(242,245,244,0.52)] hover:text-[#f2f5f4]'
+                }`}
+              >
+                <CalendarDays className="w-3.5 h-3.5 text-[#2ee6c8]" />
+                <span>Mês</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('agenda')}
+                className={`relative z-10 text-[12px] font-semibold flex items-center justify-center gap-1.5 rounded-full transition-colors cursor-pointer ${
+                  viewMode === 'agenda' ? 'text-[#f2f5f4]' : 'text-[rgba(242,245,244,0.52)] hover:text-[#f2f5f4]'
+                }`}
+              >
+                <CalendarClock className="w-3.5 h-3.5 text-[#2ee6c8]" />
+                <span>Lista</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={handleGoToToday}
-              className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-850 text-neutral-300 hover:text-white rounded-lg text-xs font-medium border border-neutral-800 transition-colors cursor-pointer"
+              className="h-[34px] px-3.5 rounded-full bg-[rgba(46,230,200,0.1)] hover:bg-[rgba(46,230,200,0.18)] border border-[rgba(46,230,200,0.22)] text-[#2ee6c8] text-[12px] font-semibold transition cursor-pointer"
             >
               Hoje
             </button>
+          </div>
 
-            <div className="flex items-center bg-neutral-900 border border-neutral-800 rounded-lg p-0.5">
-              <button
-                type="button"
-                onClick={handlePrevMonth}
-                className="p-1 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
-                title="Mês anterior"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="px-3 text-xs font-bold text-neutral-200 select-none min-w-[130px] text-center">
-                {monthNames[month]} {year}
+          {/* Filter Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <button
+              type="button"
+              onClick={() => setActiveFilter('all')}
+              className={`h-[32px] px-3 rounded-full text-[12px] font-medium border inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                activeFilter === 'all'
+                  ? 'bg-[#f2f5f4] text-black border-[#f2f5f4] font-semibold'
+                  : 'bg-[#121514] text-[rgba(242,245,244,0.68)] border-white/[0.08] hover:text-[#f2f5f4]'
+              }`}
+            >
+              <span>Todos</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${activeFilter === 'all' ? 'bg-black/15 text-black' : 'bg-white/[0.07] text-[rgba(242,245,244,0.6)]'}`}>
+                {filterCounts.all}
               </span>
-              <button
-                type="button"
-                onClick={handleNextMonth}
-                className="p-1 text-neutral-400 hover:text-white rounded transition-colors cursor-pointer"
-                title="Próximo mês"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveFilter('prova')}
+              className={`h-[32px] px-3 rounded-full text-[12px] font-medium border inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                activeFilter === 'prova'
+                  ? 'bg-[#f2f5f4] text-black border-[#f2f5f4] font-semibold'
+                  : 'bg-[#121514] text-[rgba(242,245,244,0.68)] border-white/[0.08] hover:text-[#f2f5f4]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+              <span>Provas</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${activeFilter === 'prova' ? 'bg-black/15 text-black' : 'bg-white/[0.07] text-[rgba(242,245,244,0.6)]'}`}>
+                {filterCounts.provas}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveFilter('simulado')}
+              className={`h-[32px] px-3 rounded-full text-[12px] font-medium border inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                activeFilter === 'simulado'
+                  ? 'bg-[#f2f5f4] text-black border-[#f2f5f4] font-semibold'
+                  : 'bg-[#121514] text-[rgba(242,245,244,0.68)] border-white/[0.08] hover:text-[#f2f5f4]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2ee6c8]" />
+              <span>Simulados</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${activeFilter === 'simulado' ? 'bg-black/15 text-black' : 'bg-white/[0.07] text-[rgba(242,245,244,0.6)]'}`}>
+                {filterCounts.simulados}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveFilter('tarefa')}
+              className={`h-[32px] px-3 rounded-full text-[12px] font-medium border inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                activeFilter === 'tarefa'
+                  ? 'bg-[#f2f5f4] text-black border-[#f2f5f4] font-semibold'
+                  : 'bg-[#121514] text-[rgba(242,245,244,0.68)] border-white/[0.08] hover:text-[#f2f5f4]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span>Tarefas</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${activeFilter === 'tarefa' ? 'bg-black/15 text-black' : 'bg-white/[0.07] text-[rgba(242,245,244,0.6)]'}`}>
+                {filterCounts.tarefas}
+              </span>
+            </button>
           </div>
-
-          {/* Search & Category Filter Pills */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            {/* Search */}
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Buscar prova, simulado..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 bg-neutral-900 border border-neutral-800 rounded-lg text-xs text-neutral-200 placeholder:text-neutral-500 outline-none focus:border-emerald-500/80 transition-colors"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-200 p-0.5"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-
-            {/* Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setActiveFilter('all')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
-                  activeFilter === 'all'
-                    ? 'bg-neutral-800 text-white font-bold'
-                    : 'text-neutral-400 hover:text-white'
-                }`}
-              >
-                Todos ({filterCounts.all})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('prova')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                  activeFilter === 'prova'
-                    ? 'bg-rose-500/20 text-rose-300 font-bold border border-rose-500/40'
-                    : 'text-neutral-400 hover:text-rose-300'
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                <span>Provas ({filterCounts.provas})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('simulado')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                  activeFilter === 'simulado'
-                    ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40'
-                    : 'text-neutral-400 hover:text-emerald-300'
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>Simulados ({filterCounts.simulados})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('tarefa')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                  activeFilter === 'tarefa'
-                    ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40'
-                    : 'text-neutral-400 hover:text-amber-300'
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                <span>Tarefas ({filterCounts.tarefas})</span>
-              </button>
-            </div>
-          </div>
-
         </div>
 
-      </div>
+        {/* 3. Main View Mode: Mês or Lista */}
+        {viewMode === 'month' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_316px] gap-4 items-start">
 
-      {/* 2. Main View Mode: Mês or Lista */}
-      {viewMode === 'month' ? (
-        <div className="space-y-6">
-          
-          {/* Calendar Month Grid: Clean, flat table layout, NOT heavy nested boxes */}
-          <div className="border border-neutral-800 rounded-2xl overflow-hidden bg-neutral-900/30">
-            
-            {/* Weekday headers */}
-            <div className="grid grid-cols-7 text-center border-b border-neutral-800/80 bg-neutral-900/60 py-2.5">
-              {weekDays.map((day, idx) => (
-                <span 
-                  key={day} 
-                  className={`text-xs font-mono font-semibold uppercase tracking-wider select-none ${
-                    idx === 0 || idx === 6 ? 'text-neutral-500' : 'text-neutral-300'
-                  }`}
-                >
-                  {day}
-                </span>
-              ))}
-            </div>
-
-            {/* Days Grid: Hairline dividers, clean and open */}
-            <div className="grid grid-cols-7 divide-x divide-y divide-neutral-800/60">
-              {allCalendarDays.map((cell, idx) => {
-                const formattedMonth = String(cell.month + 1).padStart(2, '0');
-                const formattedDay = String(cell.day).padStart(2, '0');
-                const dateStr = `${cell.year}-${formattedMonth}-${formattedDay}`;
-
-                const isSelected = selectedDayStr === dateStr;
-                const isToday = (() => {
-                  const today = new Date();
-                  return today.getDate() === cell.day && 
-                         today.getMonth() === cell.month && 
-                         today.getFullYear() === cell.year;
-                })();
-
-                const dayEvents = getEventsForDate(cell.year, cell.month, cell.day);
-
-                const showExams = activeFilter === 'all' || activeFilter === 'prova';
-                const showMocks = activeFilter === 'all' || activeFilter === 'simulado';
-                const showTasks = activeFilter === 'all' || activeFilter === 'tarefa';
-
-                const examsCount = showExams ? dayEvents.exams.length : 0;
-                const mocksCount = showMocks ? dayEvents.mockExams.length : 0;
-                const userItemsCount = showTasks ? dayEvents.userItems.length : 0;
-                const totalVisible = examsCount + mocksCount + userItemsCount;
-
-                let cellClass = 'bg-transparent text-neutral-300 hover:bg-neutral-800/40';
-
-                if (!cell.isCurrentMonth) {
-                  cellClass = 'text-neutral-600 opacity-30 hover:opacity-50 cursor-pointer';
-                } else if (isSelected) {
-                  cellClass = 'bg-emerald-500/10 text-white ring-2 ring-inset ring-emerald-500';
-                } else if (isToday) {
-                  cellClass = 'bg-neutral-850/60 text-white font-semibold';
-                }
-
-                return (
+            {/* Left Card: Calendar Grid */}
+            <section className="bg-[#121514] border border-white/[0.08] rounded-[24px] p-4 sm:p-5 pb-3.5">
+              {/* Month Title & Orb Steppers */}
+              <div className="flex items-center justify-between mb-4 px-1">
+                <h2 className="text-[19px] sm:text-[21px] font-bold tracking-[-0.02em] text-[#f2f5f4]">
+                  {monthNames[month]}{' '}
+                  <span className="font-normal text-[rgba(242,245,244,0.38)]">de {year}</span>
+                </h2>
+                <div className="flex items-center gap-1.5">
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() => setSelectedDayStr(dateStr)}
-                    className={`min-h-[75px] sm:min-h-[96px] p-2 text-left flex flex-col justify-between transition-colors relative cursor-pointer ${cellClass}`}
+                    onClick={handlePrevMonth}
+                    className="w-8 h-8 rounded-full bg-[#1b1e1d] hover:bg-[#242827] border border-white/[0.08] text-[#f2f5f4] flex items-center justify-center transition cursor-pointer"
+                    title="Mês anterior"
                   >
-                    {/* Top Row: Day number & dots */}
-                    <div className="flex items-center justify-between w-full">
-                      <span className={`text-xs font-mono ${
-                        isToday
-                          ? 'w-5 h-5 rounded-full bg-emerald-500 text-neutral-950 font-black flex items-center justify-center'
-                          : isSelected
-                          ? 'font-black text-emerald-400'
-                          : 'font-medium text-neutral-400'
-                      }`}>
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="w-8 h-8 rounded-full bg-[#1b1e1d] hover:bg-[#242827] border border-white/[0.08] text-[#f2f5f4] flex items-center justify-center transition cursor-pointer"
+                    title="Próximo mês"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Weekday Headers */}
+              <div className="grid grid-cols-7 text-center mb-1.5">
+                {weekDays.map((day, idx) => (
+                  <span
+                    key={day}
+                    className={`text-[11px] font-semibold uppercase tracking-[0.04em] py-1.5 select-none ${
+                      idx === 0 || idx === 6
+                        ? 'text-[rgba(242,245,244,0.3)]'
+                        : 'text-[rgba(242,245,244,0.5)]'
+                    }`}
+                  >
+                    {day}
+                  </span>
+                ))}
+              </div>
+
+              {/* Rounded Day Cells */}
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+                {allCalendarDays.map((cell, idx) => {
+                  const formattedMonth = String(cell.month + 1).padStart(2, '0');
+                  const formattedDay = String(cell.day).padStart(2, '0');
+                  const dateStr = `${cell.year}-${formattedMonth}-${formattedDay}`;
+
+                  const isSelected = selectedDayStr === dateStr;
+                  const isToday = (() => {
+                    const today = new Date();
+                    return (
+                      today.getDate() === cell.day &&
+                      today.getMonth() === cell.month &&
+                      today.getFullYear() === cell.year
+                    );
+                  })();
+
+                  const dayEvents = getEventsForDate(cell.year, cell.month, cell.day);
+                  const showExams = activeFilter === 'all' || activeFilter === 'prova';
+                  const showMocks = activeFilter === 'all' || activeFilter === 'simulado';
+                  const showTasks = activeFilter === 'all' || activeFilter === 'tarefa';
+
+                  const examsCount = showExams ? dayEvents.exams.length : 0;
+                  const mocksCount = showMocks ? dayEvents.mockExams.length : 0;
+                  const userItemsCount = showTasks ? dayEvents.userItems.length : 0;
+                  const totalVisible = examsCount + mocksCount + userItemsCount;
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedDayStr(dateStr)}
+                      className={`h-[68px] sm:h-[78px] rounded-[16px] flex flex-col items-center pt-2 gap-1.5 transition cursor-pointer relative ${
+                        !cell.isCurrentMonth
+                          ? 'opacity-25 hover:opacity-50 text-[#f2f5f4]'
+                          : isSelected && !isToday
+                          ? 'bg-[rgba(46,230,200,0.08)] ring-1 ring-inset ring-[rgba(46,230,200,0.55)] text-[#f2f5f4]'
+                          : isSelected && isToday
+                          ? 'bg-[rgba(46,230,200,0.12)] ring-1 ring-inset ring-[rgba(46,230,200,0.45)] text-[#f2f5f4]'
+                          : 'hover:bg-white/[0.04] text-[#f2f5f4]'
+                      }`}
+                    >
+                      <span
+                        className={`w-[28px] h-[28px] rounded-full text-[13px] flex items-center justify-center transition ${
+                          isToday
+                            ? 'bg-[#2ee6c8] text-[#03231b] font-bold'
+                            : isSelected
+                            ? 'text-[#2ee6c8] font-bold'
+                            : 'font-medium text-[rgba(242,245,244,0.86)]'
+                        }`}
+                      >
                         {cell.day}
                       </span>
 
-                      {/* Event indicator dots */}
                       {cell.isCurrentMonth && totalVisible > 0 && (
-                        <div className="flex items-center gap-1">
-                          {examsCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-rose-400" title="Prova marcada" />}
-                          {mocksCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Simulado online" />}
-                          {userItemsCount > 0 && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" title="Tarefa de estudo" />}
+                        <div className="flex items-center justify-center gap-1">
+                          {examsCount > 0 && (
+                            <span className="w-[5px] h-[5px] rounded-full bg-rose-400" title="Prova presencial" />
+                          )}
+                          {mocksCount > 0 && (
+                            <span className="w-[5px] h-[5px] rounded-full bg-[#2ee6c8]" title="Simulado online" />
+                          )}
+                          {userItemsCount > 0 && (
+                            <span className="w-[5px] h-[5px] rounded-full bg-amber-400" title="Tarefa / Estudo" />
+                          )}
                         </div>
                       )}
-                    </div>
-
-                    {/* Middle: Clean compact event tags (hidden on very small screens, visible on tablet/desktop) */}
-                    {cell.isCurrentMonth && totalVisible > 0 && (
-                      <div className="space-y-1 my-1 w-full hidden sm:block">
-                        {showExams && dayEvents.exams[0] && (
-                          <div className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] truncate font-medium">
-                            {dayEvents.exams[0].materia || dayEvents.exams[0].title}
-                          </div>
-                        )}
-                        {showMocks && dayEvents.mockExams[0] && (
-                          <div className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] truncate font-medium">
-                            {dayEvents.mockExams[0].title}
-                          </div>
-                        )}
-                        {showTasks && dayEvents.userItems[0] && (
-                          <div className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] truncate font-medium">
-                            {dayEvents.userItems[0].title}
-                          </div>
-                        )}
-                        {totalVisible > 2 && (
-                          <span className="text-[9px] text-neutral-500 font-mono pl-1 block">
-                            +{totalVisible - 2} mais
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Mobile counter */}
-                    <div className="sm:hidden w-full flex items-center justify-end">
-                      {cell.isCurrentMonth && totalVisible > 0 && (
-                        <span className="text-[10px] font-mono text-emerald-400 font-bold">
-                          {totalVisible}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Footer Legend */}
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400 px-4 py-3 bg-neutral-900/50 border-t border-neutral-800">
-              <div className="flex items-center gap-4 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-rose-400" />
-                  <span>Prova Presencial</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Simulado Online</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Tarefa / Estudo</span>
-                </span>
-              </div>
-              <span className="text-neutral-500 text-[11px]">
-                Selecione um dia para ver os compromissos
-              </span>
-            </div>
-
-          </div>
-
-          {/* Section: Commitments of the Selected Day */}
-          {/* CRITICAL: "CARD EM BAIXO DE CARD" (Stacked vertically in a single spacious column, NOT squeezed side by side) */}
-          <div className="space-y-3 pt-2">
-            
-            {/* Header: Date title & Add button */}
-            <div className="flex items-center justify-between gap-3 pb-1 border-b border-neutral-800">
-              <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold block">
-                  Compromissos para esta data
-                </span>
-                <h3 className="text-base sm:text-lg font-bold text-white capitalize mt-0.5">
-                  {selectedDayFormattedHeadline}
-                </h3>
+                    </button>
+                  );
+                })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setNewItemDate(selectedDayStr);
-                  setIsModalOpen(true);
-                }}
-                className="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-semibold border border-neutral-800 flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-emerald-400 stroke-[2.5]" />
-                <span>Adicionar Compromisso</span>
-              </button>
-            </div>
+              {/* Footer Legend */}
+              <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[rgba(242,245,244,0.5)] pt-3.5 mt-3.5 px-1 border-t border-white/[0.07]">
+                <div className="flex items-center gap-4 flex-wrap">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    <span>Prova Presencial</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-[#2ee6c8]" />
+                    <span>Simulado Online</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    <span>Tarefa / Estudo</span>
+                  </span>
+                </div>
+                <span className="text-[rgba(242,245,244,0.34)]">
+                  Toque em um dia para ver detalhes
+                </span>
+              </div>
+            </section>
 
-            {/* Vertical Stack: "card em baixo de card", 100% width, generous breathing room */}
-            <div className="flex flex-col space-y-3.5 w-full">
-              
-              {/* Provas Presenciais */}
-              {(activeFilter === 'all' || activeFilter === 'prova') && selectedDayEvents.exams.map((ex, i) => {
-                const dateInfo = formatExamDateDisplay(ex, ex.exam_time, dbNotifs);
-                return (
-                  <div 
-                    key={`ex-${i}`} 
-                    className="w-full p-4 sm:p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 border-l-4 border-l-rose-500 space-y-3 transition-colors hover:border-neutral-700"
-                  >
-                    {/* Header Row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-bold uppercase tracking-wide">
-                          Prova Presencial
-                        </span>
-                        {ex.materia && (
-                          <span className="text-xs text-neutral-200 font-bold">
-                            {ex.materia}
-                          </span>
-                        )}
-                        {ex.teacher_name && (
-                          <span className="text-xs text-neutral-400">
-                            · Prof. {ex.teacher_name}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-xs text-neutral-400 font-mono">
-                        <Clock className="w-3.5 h-3.5 text-neutral-500" />
-                        <span>{dateInfo.fullFormatted || 'Horário de aula'}</span>
-                      </div>
-                    </div>
-
-                    {/* Title & Content (Clean text, NO nested bordered box!) */}
-                    <div>
-                      <h4 className="text-base font-bold text-white">
-                        {ex.title}
-                      </h4>
-                      {ex.content && (
-                        <p className="text-xs text-neutral-300 mt-2 leading-relaxed whitespace-pre-line">
-                          {cleanExamContent(ex.content)}
-                        </p>
-                      )}
-                      {ex.observations && cleanExamObservations(ex.observations) && (
-                        <p className="text-xs text-neutral-400 italic mt-1.5">
-                          "{cleanExamObservations(ex.observations)}"
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Action button: INTEGRATED CLEANLY INSIDE THE CARD */}
-                    {onStudyForExam && (
-                      <div className="pt-2 flex items-center justify-end border-t border-neutral-800/60">
-                        <button
-                          type="button"
-                          onClick={() => onStudyForExam(ex.title, cleanExamContent(ex.content) || '')}
-                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>Estudar com IA Athenas</span>
-                        </button>
-                      </div>
-                    )}
+            {/* Right Card: Atividades Agendadas */}
+            <aside className="bg-[#121514] border border-white/[0.08] rounded-[24px] p-5 lg:sticky lg:top-6 space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[15px] font-bold text-[#f2f5f4]">
+                      Atividades Agendadas
+                    </h3>
+                    <span className="h-[20px] px-2 rounded-full bg-white/[0.07] text-[rgba(242,245,244,0.7)] text-[10px] font-mono inline-flex items-center">
+                      {selectedCount}
+                    </span>
                   </div>
-                );
-              })}
+                  <p className="text-[12px] text-[rgba(242,245,244,0.5)] capitalize mt-0.5">
+                    {selectedDayFormattedHeadline}
+                  </p>
+                </div>
 
-              {/* Simulados Online */}
-              {(activeFilter === 'all' || activeFilter === 'simulado') && selectedDayEvents.mockExams.map((me, i) => {
-                const rawDeadline = me.deadline || me.due_date || me.exam_date;
-                const meDateInfo = rawDeadline ? formatExamDateDisplay(rawDeadline) : null;
-                return (
-                  <div 
-                    key={`me-${i}`} 
-                    className="w-full p-4 sm:p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 border-l-4 border-l-emerald-500 space-y-3 transition-colors hover:border-neutral-700"
-                  >
-                    {/* Header Row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold uppercase tracking-wide">
-                          Simulado Online
-                        </span>
-                        {me.subject && (
-                          <span className="text-xs text-neutral-200 font-bold">
-                            {me.subject}
-                          </span>
-                        )}
-                        {me.teacher_name && (
-                          <span className="text-xs text-neutral-400">
-                            · Prof. {me.teacher_name}
-                          </span>
-                        )}
-                      </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewItemDate(selectedDayStr);
+                    setIsModalOpen(true);
+                  }}
+                  className="w-8 h-8 rounded-full bg-[#1b1e1d] hover:bg-[#242827] border border-white/[0.08] text-[#2ee6c8] flex items-center justify-center shrink-0 transition cursor-pointer"
+                  title="Adicionar atividade nesta data"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
 
-                      <div className="flex items-center gap-1.5 text-xs text-neutral-400 font-mono">
-                        <Clock className="w-3.5 h-3.5 text-neutral-500" />
-                        <span>{rawDeadline && meDateInfo?.fullFormatted ? meDateInfo.fullFormatted : 'Prazo livre'}</span>
-                      </div>
+              {selectedCount === 0 ? (
+                <div className="space-y-3">
+                  <div className="rounded-[18px] border border-dashed border-white/[0.12] px-4 py-8 text-center flex flex-col items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-full bg-[rgba(46,230,200,0.1)] border border-[rgba(46,230,200,0.22)] text-[#2ee6c8] flex items-center justify-center">
+                      <CalendarCheck2 className="w-4 h-4" />
                     </div>
-
-                    {/* Title & Description */}
-                    <div>
-                      <h4 className="text-base font-bold text-white">
-                        {me.title}
-                      </h4>
-                      {me.description && (
-                        <p className="text-xs text-neutral-300 mt-2 leading-relaxed">
-                          {me.description}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Action buttons: INTEGRATED CLEANLY INSIDE THE CARD */}
-                    <div className="pt-2 flex items-center justify-end gap-2 border-t border-neutral-800/60">
-                      {userRole === 'student' && onTakeMockExam && (
-                        <button
-                          type="button"
-                          onClick={onTakeMockExam}
-                          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
-                        >
-                          <span>Iniciar Simulado</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-
-                      {userRole === 'teacher' && onViewResults && (
-                        <button
-                          type="button"
-                          onClick={onViewResults}
-                          className="px-4 py-2 bg-neutral-800 hover:bg-neutral-750 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          Ver Resultados da Turma
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* User Items: Tarefas & Eventos Pessoais */}
-              {(activeFilter === 'all' || activeFilter === 'tarefa') && selectedDayEvents.userItems.map(item => {
-                const isTask = item.type === 'tarefa';
-                const isChecked = item.completed;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`w-full p-4 sm:p-5 rounded-2xl bg-neutral-900/60 border border-neutral-800 transition-colors hover:border-neutral-700 space-y-3 ${
-                      isTask ? 'border-l-4 border-l-amber-500' : 'border-l-4 border-l-sky-500'
-                    } ${isChecked ? 'opacity-60' : ''}`}
-                  >
-                    {/* Header Row */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {isTask && (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleTaskCompleted(item.id)}
-                            className="text-neutral-400 hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1.5"
-                          >
-                            {isChecked ? (
-                              <CheckSquare className="w-4 h-4 text-emerald-400" />
-                            ) : (
-                              <Square className="w-4 h-4 text-neutral-500" />
-                            )}
-                          </button>
-                        )}
-                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${
-                          isTask ? 'bg-amber-500/15 text-amber-300' : 'bg-sky-500/15 text-sky-300'
-                        }`}>
-                          {item.type} {item.subject ? `· ${item.subject}` : ''}
-                        </span>
-                        {item.priority && (
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
-                            item.priority === 'alta' ? 'bg-rose-500/20 text-rose-300' :
-                            item.priority === 'media' ? 'bg-amber-500/20 text-amber-300' :
-                            'bg-neutral-800 text-neutral-300'
-                          }`}>
-                            {item.priority}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        {item.time && (
-                          <span className="text-xs text-neutral-400 font-mono">
-                            {item.time}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => requestDeleteUserItem(item)}
-                          className="text-neutral-500 hover:text-rose-400 transition-colors p-1.5 cursor-pointer rounded-lg hover:bg-neutral-800"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Title & Description */}
-                    <div>
-                      <h4 className={`text-base font-bold text-white ${isChecked ? 'line-through text-neutral-500' : ''}`}>
-                        {item.title}
-                      </h4>
-                      {item.description && (
-                        <p className="text-xs text-neutral-300 mt-1.5 leading-relaxed">
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Empty state for selected date */}
-              {selectedDayEvents.exams.length === 0 &&
-               selectedDayEvents.mockExams.length === 0 &&
-               selectedDayEvents.userItems.length === 0 && (
-                <div className="w-full py-12 text-center border border-dashed border-neutral-800 rounded-2xl p-6 space-y-3">
-                  <div className="w-10 h-10 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center mx-auto text-neutral-400">
-                    <CalendarCheck2 className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-neutral-200">
-                      Nenhum compromisso marcado para este dia
-                    </h4>
-                    <p className="text-xs text-neutral-400 max-w-sm mx-auto mt-1">
-                      Você está livre nesta data. Deseja adicionar uma meta de estudos ou tarefa pessoal?
+                    <p className="text-[13px] font-semibold text-[#f2f5f4]">
+                      Dia livre por enquanto
+                    </p>
+                    <p className="text-[12px] text-[rgba(242,245,244,0.48)] leading-relaxed max-w-[210px]">
+                      Nenhuma prova, simulado ou tarefa marcada para esta data.
                     </p>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       setNewItemDate(selectedDayStr);
                       setIsModalOpen(true);
                     }}
-                    className="px-4 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer mt-1"
+                    className="w-full p-3.5 rounded-[16px] bg-[#1b1e1d] hover:bg-[#222625] border border-white/[0.07] text-left flex items-center justify-between gap-3 transition cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Adicionar tarefa para esta data</span>
+                    <div className="min-w-0">
+                      <span className="block text-[12px] font-semibold text-[#f2f5f4]">
+                        Adicionar compromisso
+                      </span>
+                      <span className="block text-[11px] text-[rgba(242,245,244,0.46)] truncate mt-0.5 capitalize">
+                        Para {selectedDayFormattedHeadline}
+                      </span>
+                    </div>
+                    <span className="w-7 h-7 rounded-full bg-[#2ee6c8] text-[#03231b] flex items-center justify-center shrink-0">
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </span>
                   </button>
                 </div>
-              )}
-
-            </div>
-          </div>
-
-        </div>
-      ) : (
-        /* Agenda / Lista View: 100% "card em baixo de card", continuous vertical timeline */
-        <div className="space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-            <div>
-              <h3 className="text-base font-bold text-white">Cronograma Completo de Atividades</h3>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Visualização contínua de todos os compromissos em ordem de data.
-              </p>
-            </div>
-            <span className="text-xs font-mono text-neutral-400">
-              {allChronologicalItems.length} registros encontrados
-            </span>
-          </div>
-
-          {agendaGroupedByDate.length === 0 ? (
-            <div className="py-16 text-center space-y-2 border border-dashed border-neutral-800 rounded-2xl">
-              <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center mx-auto text-neutral-500">
-                <CalendarIcon className="w-5 h-5 text-neutral-400" />
-              </div>
-              <p className="text-sm font-bold text-neutral-200">
-                Nenhum compromisso encontrado para os filtros atuais.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveFilter('all');
-                  setSearchTerm('');
-                }}
-                className="text-xs text-emerald-400 hover:underline font-bold cursor-pointer"
-              >
-                Limpar filtros e busca
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {agendaGroupedByDate.map(([dateKey, items]) => {
-                let dateDisplay = dateKey;
-                try {
-                  const [y, m, d] = dateKey.split('-').map(Number);
-                  dateDisplay = new Intl.DateTimeFormat('pt-BR', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  }).format(new Date(y, m - 1, d));
-                } catch {
-                  // ignore
-                }
-
-                const isToday = (() => {
-                  const today = new Date().toISOString().slice(0, 10);
-                  return today === dateKey;
-                })();
-
-                return (
-                  <div key={dateKey} className="space-y-3">
-                    {/* Date Header */}
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${
-                        isToday 
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' 
-                          : 'text-neutral-400 font-semibold'
-                      }`}>
-                        {dateDisplay} {isToday && '· Hoje'}
-                      </span>
-                      <div className="flex-1 h-px bg-neutral-800" />
-                    </div>
-
-                    {/* Cards Stacked Vertically ("card em baixo de card") */}
-                    <div className="flex flex-col space-y-3 w-full">
-                      {items.map(item => (
+              ) : (
+                <div className="flex flex-col gap-2.5 max-h-[540px] overflow-y-auto pr-0.5">
+                  {/* Provas Presenciais */}
+                  {(activeFilter === 'all' || activeFilter === 'prova') &&
+                    selectedDayEvents.exams.map((ex, i) => {
+                      const dateInfo = formatExamDateDisplay(ex, ex.exam_time, dbNotifs);
+                      return (
                         <div
-                          key={item.id}
-                          className="w-full p-4 sm:p-5 bg-neutral-900/60 border border-neutral-800 rounded-2xl space-y-3 hover:border-neutral-700 transition-colors"
+                          key={`ex-${i}`}
+                          className="p-3.5 rounded-[16px] bg-[#1b1e1d] border border-white/[0.08] space-y-2.5"
                         >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
-                            <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase ${
-                              item.category === 'prova'
-                                ? 'text-rose-300'
-                                : item.category === 'simulado'
-                                ? 'text-emerald-300'
-                                : 'text-amber-300'
-                            }`}>
-                              <span className={`w-2 h-2 rounded-full ${
-                                item.category === 'prova'
-                                  ? 'bg-rose-400'
-                                  : item.category === 'simulado'
-                                  ? 'bg-emerald-400'
-                                  : 'bg-amber-400'
-                              }`} />
-                              <span>{item.category} {item.subject ? `· ${item.subject}` : ''}</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-rose-300">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                              Prova Presencial
                             </span>
-
-                            {item.timeStr && (
-                              <span className="font-mono text-xs text-neutral-400">
-                                {item.timeStr}
-                              </span>
+                            <span className="text-[10px] font-mono text-[rgba(242,245,244,0.48)] flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {dateInfo.fullFormatted || 'Horário de aula'}
+                            </span>
+                          </div>
+                          <div>
+                            <h4 className="text-[13px] font-bold text-[#f2f5f4] leading-snug">
+                              {ex.title}
+                            </h4>
+                            {(ex.materia || ex.teacher_name) && (
+                              <p className="text-[11px] text-[rgba(242,245,244,0.52)] mt-0.5">
+                                {ex.materia}{ex.materia && ex.teacher_name ? ' · ' : ''}{ex.teacher_name ? `Prof. ${ex.teacher_name}` : ''}
+                              </p>
+                            )}
+                            {ex.content && (
+                              <p className="text-[11px] text-[rgba(242,245,244,0.68)] mt-1.5 leading-relaxed whitespace-pre-line">
+                                {cleanExamContent(ex.content)}
+                              </p>
+                            )}
+                            {ex.observations && cleanExamObservations(ex.observations) && (
+                              <p className="text-[11px] text-[rgba(242,245,244,0.48)] italic mt-1">
+                                "{cleanExamObservations(ex.observations)}"
+                              </p>
                             )}
                           </div>
-
-                          <h4 className="text-base font-bold text-white">
-                            {item.title}
-                          </h4>
-
-                          {item.description && (
-                            <p className="text-xs text-neutral-300 leading-relaxed">
-                              {item.description}
-                            </p>
-                          )}
-
-                          {item.content && (
-                            <p className="text-xs text-neutral-300 leading-relaxed">
-                              {item.content}
-                            </p>
-                          )}
-
-                          {/* Action inside card */}
-                          {item.category === 'prova' && onStudyForExam && (
-                            <div className="pt-2 flex justify-end border-t border-neutral-800/60">
-                              <button
-                                type="button"
-                                onClick={() => onStudyForExam(item.title, item.content || '')}
-                                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-                              >
-                                <Sparkles className="w-3.5 h-3.5" />
-                                <span>Estudar com IA Athenas</span>
-                              </button>
-                            </div>
-                          )}
-
-                          {item.category === 'simulado' && userRole === 'student' && onTakeMockExam && (
-                            <div className="pt-2 flex justify-end border-t border-neutral-800/60">
-                              <button
-                                type="button"
-                                onClick={onTakeMockExam}
-                                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-                              >
-                                <span>Iniciar Simulado</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-
-                          {item.category === 'tarefa' && (
-                            <div className="pt-2 flex items-center justify-between border-t border-neutral-800/60">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleTaskCompleted(item.id)}
-                                className="flex items-center gap-2 text-xs font-medium text-neutral-300 hover:text-emerald-400 cursor-pointer"
-                              >
-                                {item.completed ? (
-                                  <>
-                                    <CheckSquare className="w-4 h-4 text-emerald-400" />
-                                    <span className="text-neutral-500 line-through">Concluída</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Square className="w-4 h-4" />
-                                    <span>Concluir tarefa</span>
-                                  </>
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => requestDeleteUserItem(item.rawObject)}
-                                className="text-neutral-500 hover:text-rose-400 p-1.5 cursor-pointer rounded-lg hover:bg-neutral-800"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
+                          {onStudyForExam && (
+                            <button
+                              type="button"
+                              onClick={() => onStudyForExam(ex.title, cleanExamContent(ex.content) || '')}
+                              className="w-full h-[34px] rounded-full bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>Estudar com IA</span>
+                            </button>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                      );
+                    })}
 
-      {/* 3. Modal: Criar Registro */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-lg bg-neutral-900 border border-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl relative"
-            >
-              <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                    <Plus className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-white">
+                  {/* Simulados Online */}
+                  {(activeFilter === 'all' || activeFilter === 'simulado') &&
+                    selectedDayEvents.mockExams.map((me, i) => {
+                      const rawDeadline = me.deadline || me.due_date || me.exam_date;
+                      const meDateInfo = rawDeadline ? formatExamDateDisplay(rawDeadline) : null;
+                      return (
+                        <div
+                          key={`me-${i}`}
+                          className="p-3.5 rounded-[16px] bg-[#1b1e1d] border border-white/[0.08] space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#2ee6c8]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#2ee6c8]" />
+                              Simulado Online
+                            </span>
+                            <span className="text-[10px] font-mono text-[rgba(242,245,244,0.48)]">
+                              {rawDeadline && meDateInfo?.fullFormatted ? meDateInfo.fullFormatted : 'Prazo livre'}
+                            </span>
+                          </div>
+                          <div>
+                            <h4 className="text-[13px] font-bold text-[#f2f5f4] leading-snug">
+                              {me.title}
+                            </h4>
+                            {me.description && (
+                              <p className="text-[11px] text-[rgba(242,245,244,0.65)] mt-1 leading-relaxed">
+                                {me.description}
+                              </p>
+                            )}
+                          </div>
+                          {userRole === 'student' && onTakeMockExam && (
+                            <button
+                              type="button"
+                              onClick={onTakeMockExam}
+                              className="w-full h-[34px] rounded-full bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+                            >
+                              <span>Iniciar Simulado</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {userRole === 'teacher' && onViewResults && (
+                            <button
+                              type="button"
+                              onClick={onViewResults}
+                              className="w-full h-[34px] rounded-full bg-white/[0.08] hover:bg-white/[0.13] text-[#f2f5f4] text-[12px] font-semibold transition cursor-pointer"
+                            >
+                              Ver Resultados
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                  {/* User Items */}
+                  {(activeFilter === 'all' || activeFilter === 'tarefa') &&
+                    selectedDayEvents.userItems.map((item) => {
+                      const isTask = item.type === 'tarefa';
+                      const isChecked = item.completed;
+                      return (
+                        <div
+                          key={item.id}
+                          className={`p-3.5 rounded-[16px] bg-[#1b1e1d] border border-white/[0.08] space-y-2 transition ${
+                            isChecked ? 'opacity-55' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {isTask && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleTaskCompleted(item.id)}
+                                  className="text-[rgba(242,245,244,0.5)] hover:text-[#2ee6c8] transition cursor-pointer shrink-0"
+                                >
+                                  {isChecked ? (
+                                    <CheckSquare className="w-4 h-4 text-[#2ee6c8]" />
+                                  ) : (
+                                    <Square className="w-4 h-4" />
+                                  )}
+                                </button>
+                              )}
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] truncate ${
+                                  isTask ? 'text-amber-300' : 'text-sky-300'
+                                }`}
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isTask ? 'bg-amber-400' : 'bg-sky-400'}`} />
+                                {item.type}{item.subject ? ` · ${item.subject}` : ''}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {item.time && (
+                                <span className="text-[10px] font-mono text-[rgba(242,245,244,0.48)]">
+                                  {item.time}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => requestDeleteUserItem(item)}
+                                className="text-[rgba(242,245,244,0.4)] hover:text-rose-400 p-1 rounded-full hover:bg-white/[0.06] cursor-pointer transition"
+                                title="Excluir"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <h4 className={`text-[13px] font-bold text-[#f2f5f4] leading-snug ${isChecked ? 'line-through text-[rgba(242,245,244,0.45)]' : ''}`}>
+                              {item.title}
+                            </h4>
+                            {item.description && (
+                              <p className="text-[11px] text-[rgba(242,245,244,0.62)] mt-1 leading-relaxed">
+                                {item.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </aside>
+          </div>
+        ) : (
+          /* Agenda / Lista View */
+          <div className="bg-[#121514] border border-white/[0.08] rounded-[24px] p-5 sm:p-6 space-y-6">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+              <div>
+                <h2 className="text-[17px] font-bold text-[#f2f5f4]">Cronograma Completo</h2>
+                <p className="text-[12px] text-[rgba(242,245,244,0.5)] mt-0.5">
+                  Todos os compromissos em ordem cronológica.
+                </p>
+              </div>
+              <span className="h-[26px] px-3 rounded-full bg-white/[0.07] text-[rgba(242,245,244,0.68)] text-[11px] font-mono inline-flex items-center">
+                {allChronologicalItems.length} registros
+              </span>
+            </div>
+
+            {agendaGroupedByDate.length === 0 ? (
+              <div className="py-14 text-center space-y-3 border border-dashed border-white/[0.12] rounded-[20px]">
+                <div className="w-10 h-10 rounded-full bg-[rgba(46,230,200,0.1)] text-[#2ee6c8] flex items-center justify-center mx-auto">
+                  <CalendarIcon className="w-4 h-4" />
+                </div>
+                <p className="text-[13px] font-semibold text-[#f2f5f4]">
+                  Nenhum compromisso encontrado para os filtros atuais.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveFilter('all');
+                    setSearchTerm('');
+                  }}
+                  className="text-[12px] text-[#2ee6c8] hover:underline font-semibold cursor-pointer"
+                >
+                  Limpar filtros e busca
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {agendaGroupedByDate.map(([dateKey, items]) => {
+                  let dateDisplay = dateKey;
+                  try {
+                    const [y, m, d] = dateKey.split('-').map(Number);
+                    dateDisplay = new Intl.DateTimeFormat('pt-BR', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric'
+                    }).format(new Date(y, m - 1, d));
+                  } catch {
+                    // ignore
+                  }
+
+                  const isToday = new Date().toISOString().slice(0, 10) === dateKey;
+
+                  return (
+                    <div key={dateKey} className="space-y-3">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`text-[11px] font-mono font-semibold uppercase tracking-[0.04em] px-2.5 py-1 rounded-full ${
+                            isToday
+                              ? 'bg-[rgba(46,230,200,0.14)] text-[#2ee6c8] border border-[rgba(46,230,200,0.28)]'
+                              : 'text-[rgba(242,245,244,0.52)] bg-white/[0.04]'
+                          }`}
+                        >
+                          {dateDisplay} {isToday && '· Hoje'}
+                        </span>
+                        <div className="flex-1 h-px bg-white/[0.07]" />
+                      </div>
+
+                      <div className="flex flex-col gap-2.5">
+                        {items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="w-full p-4 bg-[#1b1e1d] border border-white/[0.08] rounded-[18px] space-y-2.5 hover:border-white/[0.14] transition-colors"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span
+                                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase ${
+                                  item.category === 'prova'
+                                    ? 'text-rose-300'
+                                    : item.category === 'simulado'
+                                    ? 'text-[#2ee6c8]'
+                                    : 'text-amber-300'
+                                }`}
+                              >
+                                <span
+                                  className={`w-2 h-2 rounded-full ${
+                                    item.category === 'prova'
+                                      ? 'bg-rose-400'
+                                      : item.category === 'simulado'
+                                      ? 'bg-[#2ee6c8]'
+                                      : 'bg-amber-400'
+                                  }`}
+                                />
+                                <span>{item.category} {item.subject ? `· ${item.subject}` : ''}</span>
+                              </span>
+
+                              {item.timeStr && (
+                                <span className="font-mono text-[11px] text-[rgba(242,245,244,0.48)]">
+                                  {item.timeStr}
+                                </span>
+                              )}
+                            </div>
+
+                            <h4 className="text-[15px] font-bold text-[#f2f5f4]">
+                              {item.title}
+                            </h4>
+
+                            {item.description && (
+                              <p className="text-[12px] text-[rgba(242,245,244,0.68)] leading-relaxed">
+                                {item.description}
+                              </p>
+                            )}
+
+                            {item.content && (
+                              <p className="text-[12px] text-[rgba(242,245,244,0.68)] leading-relaxed">
+                                {item.content}
+                              </p>
+                            )}
+
+                            {item.category === 'prova' && onStudyForExam && (
+                              <div className="pt-2.5 flex justify-end border-t border-white/[0.07]">
+                                <button
+                                  type="button"
+                                  onClick={() => onStudyForExam(item.title, item.content || '')}
+                                  className="h-[34px] px-4 bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] font-semibold rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                  <span>Estudar com IA</span>
+                                </button>
+                              </div>
+                            )}
+
+                            {item.category === 'simulado' && userRole === 'student' && onTakeMockExam && (
+                              <div className="pt-2.5 flex justify-end border-t border-white/[0.07]">
+                                <button
+                                  type="button"
+                                  onClick={onTakeMockExam}
+                                  className="h-[34px] px-4 bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] font-semibold rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer transition"
+                                >
+                                  <span>Iniciar Simulado</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+
+                            {item.category === 'tarefa' && (
+                              <div className="pt-2.5 flex items-center justify-between border-t border-white/[0.07]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleTaskCompleted(item.id)}
+                                  className="flex items-center gap-2 text-[12px] font-medium text-[rgba(242,245,244,0.75)] hover:text-[#2ee6c8] cursor-pointer transition"
+                                >
+                                  {item.completed ? (
+                                    <>
+                                      <CheckSquare className="w-4 h-4 text-[#2ee6c8]" />
+                                      <span className="text-[rgba(242,245,244,0.4)] line-through">Concluída</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Square className="w-4 h-4" />
+                                      <span>Concluir tarefa</span>
+                                    </>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => requestDeleteUserItem(item.rawObject)}
+                                  className="text-[rgba(242,245,244,0.4)] hover:text-rose-400 p-1.5 cursor-pointer rounded-full hover:bg-white/[0.06] transition"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4. Modal: Criar Registro */}
+        <AnimatePresence>
+          {isModalOpen && (
+            <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                className="w-full max-w-lg bg-[#121514] border border-white/[0.1] rounded-[24px] p-5 sm:p-6 space-y-4 shadow-2xl relative"
+              >
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-[10px] bg-[rgba(46,230,200,0.12)] text-[#2ee6c8] flex items-center justify-center">
+                      <Plus className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-[15px] font-bold text-[#f2f5f4]">
                       Novo Registro na Agenda
                     </h3>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="p-1 rounded-lg text-neutral-400 hover:text-white transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateItem} className="space-y-3.5">
-                <div>
-                  <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                    Tipo de Registro
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNewItemType('tarefa')}
-                      className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        newItemType === 'tarefa'
-                          ? 'bg-amber-500/20 border-amber-500/60 text-white font-bold'
-                          : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      <span className="text-xs">Tarefa</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewItemType('estudo')}
-                      className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        newItemType === 'estudo'
-                          ? 'bg-emerald-500/20 border-emerald-500/60 text-white font-bold'
-                          : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      <span className="text-xs">Estudo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewItemType('evento')}
-                      className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        newItemType === 'evento'
-                          ? 'bg-sky-500/20 border-sky-500/60 text-white font-bold'
-                          : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      <span className="text-xs">Evento</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewItemType('lembrete')}
-                      className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        newItemType === 'lembrete'
-                          ? 'bg-purple-500/20 border-purple-500/60 text-white font-bold'
-                          : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-white'
-                      }`}
-                    >
-                      <span className="text-xs">Lembrete</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                    Título *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Revisar Bioquímica, Entregar lista..."
-                    value={newItemTitle}
-                    onChange={(e) => setNewItemTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80 transition-colors"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                      Data *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={newItemDate}
-                      onChange={(e) => setNewItemDate(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                      Horário
-                    </label>
-                    <input
-                      type="time"
-                      value={newItemTime}
-                      onChange={(e) => setNewItemTime(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80 font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                      Prioridade
-                    </label>
-                    <select
-                      value={newItemPriority}
-                      onChange={(e) => setNewItemPriority(e.target.value as any)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80"
-                    >
-                      <option value="baixa">Baixa</option>
-                      <option value="media">Média</option>
-                      <option value="alta">Alta</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                      Disciplina / Matéria
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: Biologia..."
-                      value={newItemSubject}
-                      onChange={(e) => setNewItemSubject(e.target.value)}
-                      className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                    Observações / Anotações
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Detalhes adicionais..."
-                    value={newItemDescription}
-                    onChange={(e) => setNewItemDescription(e.target.value)}
-                    className="w-full px-3 py-2 bg-neutral-950 border border-neutral-800 rounded-xl text-xs text-white outline-none focus:border-emerald-500/80 resize-none leading-relaxed"
-                  />
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-neutral-800">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 bg-neutral-800 hover:bg-neutral-750 text-neutral-300 text-xs font-medium rounded-xl transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(242,245,244,0.6)] hover:text-white flex items-center justify-center transition cursor-pointer"
                   >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!newItemTitle.trim() || !newItemDate.trim()}
-                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-neutral-950 text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer"
-                  >
-                    Salvar Registro
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
-      {/* 4. Modal Confirmar Exclusão */}
-      <AnimatePresence>
-        {itemToDelete && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl"
-              role="alertdialog"
-            >
-              <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mx-auto">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <div className="text-center space-y-1">
-                <h3 className="text-sm font-bold text-neutral-100">
-                  Remover compromisso?
-                </h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
-                  Confirma a exclusão de <strong className="text-neutral-200">"{itemToDelete.title}"</strong> da sua agenda?
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setItemToDelete(null)}
-                  className="py-2 px-3 rounded-xl bg-neutral-800 hover:bg-neutral-750 text-neutral-300 text-xs font-medium cursor-pointer"
-                >
-                  Voltar
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmDeleteUserItem}
-                  className="py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Remover
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                <form onSubmit={handleCreateItem} className="space-y-3.5">
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                      Tipo de Registro
+                    </label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {([
+                        { id: 'tarefa', label: 'Tarefa', activeClass: 'bg-amber-500/20 border-amber-400/60 text-amber-200' },
+                        { id: 'estudo', label: 'Estudo', activeClass: 'bg-[rgba(46,230,200,0.18)] border-[#2ee6c8]/60 text-[#2ee6c8]' },
+                        { id: 'evento', label: 'Evento', activeClass: 'bg-sky-500/20 border-sky-400/60 text-sky-200' },
+                        { id: 'lembrete', label: 'Lembrete', activeClass: 'bg-purple-500/20 border-purple-400/60 text-purple-200' }
+                      ] as const).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setNewItemType(opt.id)}
+                          className={`h-[36px] rounded-full border text-[12px] font-semibold transition cursor-pointer ${
+                            newItemType === opt.id
+                              ? opt.activeClass
+                              : 'bg-[#1b1e1d] border-white/[0.08] text-[rgba(242,245,244,0.6)] hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-      {/* 5. Toast Feedback com Desfazer (Undo) */}
-      <AnimatePresence>
-        {toastFeedback && (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 15 }}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-2.5 rounded-xl border border-neutral-800 bg-neutral-900/95 text-neutral-200 shadow-2xl text-xs backdrop-blur-md"
-          >
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>{toastFeedback.message}</span>
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                      Título *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ex: Revisar Bioquímica, Entregar lista..."
+                      value={newItemTitle}
+                      onChange={(e) => setNewItemTitle(e.target.value)}
+                      className="w-full h-[40px] px-3.5 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[13px] text-[#f2f5f4] placeholder:text-[rgba(242,245,244,0.32)] outline-none focus:border-[rgba(46,230,200,0.5)] transition-colors"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                        Data *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={newItemDate}
+                        onChange={(e) => setNewItemDate(e.target.value)}
+                        className="w-full h-[40px] px-3 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[12px] text-[#f2f5f4] outline-none focus:border-[rgba(46,230,200,0.5)] font-mono"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                        Horário
+                      </label>
+                      <input
+                        type="time"
+                        value={newItemTime}
+                        onChange={(e) => setNewItemTime(e.target.value)}
+                        className="w-full h-[40px] px-3 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[12px] text-[#f2f5f4] outline-none focus:border-[rgba(46,230,200,0.5)] font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                        Prioridade
+                      </label>
+                      <select
+                        value={newItemPriority}
+                        onChange={(e) => setNewItemPriority(e.target.value as any)}
+                        className="w-full h-[40px] px-3 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[12px] text-[#f2f5f4] outline-none focus:border-[rgba(46,230,200,0.5)]"
+                      >
+                        <option value="baixa">Baixa</option>
+                        <option value="media">Média</option>
+                        <option value="alta">Alta</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                        Disciplina / Matéria
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: Biologia..."
+                        value={newItemSubject}
+                        onChange={(e) => setNewItemSubject(e.target.value)}
+                        className="w-full h-[40px] px-3 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[12px] text-[#f2f5f4] placeholder:text-[rgba(242,245,244,0.32)] outline-none focus:border-[rgba(46,230,200,0.5)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[rgba(242,245,244,0.5)] block mb-1.5">
+                      Observações / Anotações
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Detalhes adicionais..."
+                      value={newItemDescription}
+                      onChange={(e) => setNewItemDescription(e.target.value)}
+                      className="w-full p-3 bg-[#1b1e1d] border border-white/[0.08] rounded-[14px] text-[12px] text-[#f2f5f4] placeholder:text-[rgba(242,245,244,0.32)] outline-none focus:border-[rgba(46,230,200,0.5)] resize-none leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/[0.08]">
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="h-[38px] px-5 bg-white/[0.07] hover:bg-white/[0.12] text-[#f2f5f4] text-[13px] font-semibold rounded-full transition-colors cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!newItemTitle.trim() || !newItemDate.trim()}
+                      className="h-[38px] px-5 bg-[#2ee6c8] hover:bg-[#49eed3] disabled:opacity-50 text-[#03231b] text-[13px] font-bold rounded-full transition cursor-pointer"
+                    >
+                      Salvar Registro
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
             </div>
+          )}
+        </AnimatePresence>
 
-            {undoItem && (
+        {/* 5. Modal Confirmar Exclusão */}
+        <AnimatePresence>
+          {itemToDelete && (
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                className="bg-[#121514] border border-white/[0.1] rounded-[24px] p-6 max-w-sm w-full space-y-4 shadow-2xl"
+                role="alertdialog"
+              >
+                <div className="w-11 h-11 rounded-full bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400 mx-auto">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div className="text-center space-y-1">
+                  <h3 className="text-[15px] font-bold text-[#f2f5f4]">
+                    Remover compromisso?
+                  </h3>
+                  <p className="text-[12px] text-[rgba(242,245,244,0.58)] leading-relaxed">
+                    Confirma a exclusão de <strong className="text-[#f2f5f4]">"{itemToDelete.title}"</strong> da sua agenda?
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setItemToDelete(null)}
+                    className="h-[38px] rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-[#f2f5f4] text-[13px] font-semibold cursor-pointer transition"
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmDeleteUserItem}
+                    className="h-[38px] rounded-full bg-rose-500 hover:bg-rose-400 text-white text-[13px] font-bold cursor-pointer transition"
+                  >
+                    Remover
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* 6. Toast Feedback com Desfazer (Undo) */}
+        <AnimatePresence>
+          {toastFeedback && (
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 15 }}
+              className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full border border-white/[0.1] bg-[#121514]/95 text-[#f2f5f4] shadow-2xl text-xs backdrop-blur-xl"
+            >
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[#2ee6c8]" />
+                <span>{toastFeedback.message}</span>
+              </div>
+
+              {undoItem && (
+                <button
+                  type="button"
+                  onClick={handleUndoDelete}
+                  className="ml-1 px-3 py-1 bg-[#2ee6c8] hover:bg-[#49eed3] text-[#03231b] font-bold rounded-full text-xs flex items-center gap-1 cursor-pointer transition"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span>Desfazer</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={handleUndoDelete}
-                className="ml-2 px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer transition-colors"
+                onClick={() => setToastFeedback(null)}
+                className="text-[rgba(242,245,244,0.45)] hover:text-white p-0.5 cursor-pointer"
               >
-                <Undo2 className="w-3.5 h-3.5" />
-                <span>Desfazer</span>
+                <X className="w-3.5 h-3.5" />
               </button>
-            )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-            <button
-              type="button"
-              onClick={() => setToastFeedback(null)}
-              className="text-neutral-500 hover:text-neutral-200 p-0.5 cursor-pointer ml-1"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+      </div>
     </div>
   );
 }

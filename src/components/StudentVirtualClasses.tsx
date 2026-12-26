@@ -311,14 +311,14 @@ export default function StudentVirtualClasses({
   }
 
   return (
-    <div className="max-w-6xl mx-auto w-full space-y-6 animate-fadeIn pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-900 pb-4">
+    <div className="w-full space-y-4 animate-fadeIn">
+      {/* Section Head */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-0.5">
         <div>
-          <h2 className="text-xl font-bold text-neutral-100 font-display">
+          <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#f2f7f4]">
             Minhas Salas
           </h2>
-          <p className="text-neutral-500 text-xs mt-1">
+          <p className="text-[13px] text-[rgba(235,245,240,0.5)] mt-0.5">
             Suas turmas oficiais e virtuais
           </p>
         </div>
@@ -327,24 +327,24 @@ export default function StudentVirtualClasses({
           <button
             type="button"
             onClick={() => setIsJoinModalOpen(true)}
-            className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-[rgba(52,211,153,0.4)] bg-[rgba(52,211,153,0.07)] hover:bg-[rgba(52,211,153,0.14)] text-[#34d399] text-[13px] font-semibold transition-colors cursor-pointer self-start sm:self-auto shrink-0"
           >
-            <Key className="w-4 h-4 text-emerald-400" />
+            <Key className="w-3.5 h-3.5" />
             <span>Entrar em uma sala</span>
           </button>
         )}
       </div>
 
       {joinError && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center justify-between gap-2 animate-fadeIn font-sans">
+        <div className="p-4 rounded-[18px] bg-[rgba(255,69,58,0.1)] border border-[rgba(255,69,58,0.25)] text-[#ff6961] text-[13px] flex items-center justify-between gap-2 animate-fadeIn">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+            <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="font-medium">{joinError}</span>
           </div>
           <button
             type="button"
             onClick={() => setJoinError(null)}
-            className="text-neutral-400 hover:text-neutral-200 text-xs font-bold"
+            className="text-white/60 hover:text-white text-xs font-bold cursor-pointer"
           >
             ✕
           </button>
@@ -352,15 +352,15 @@ export default function StudentVirtualClasses({
       )}
 
       {joinSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center justify-between gap-2 animate-fadeIn font-sans">
+        <div className="p-4 rounded-[18px] bg-[rgba(52,211,153,0.1)] border border-[rgba(52,211,153,0.25)] text-[#34d399] text-[13px] flex items-center justify-between gap-2 animate-fadeIn">
           <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+            <CheckCircle className="w-4 h-4 shrink-0" />
             <span className="font-medium">{joinSuccess}</span>
           </div>
           <button
             type="button"
             onClick={() => setJoinSuccess(null)}
-            className="text-neutral-400 hover:text-neutral-200 text-xs font-bold"
+            className="text-white/60 hover:text-white text-xs font-bold cursor-pointer"
           >
             ✕
           </button>
@@ -368,110 +368,104 @@ export default function StudentVirtualClasses({
       )}
 
       {!selectedClass ? (
-        <div className="space-y-4">
+        <div className="space-y-3.5">
           {/* Cards de aviso para salas com novas notificações */}
           {uniqueClasses.filter((cls) => hasNotificationForRoom(cls)).map((clsName) => (
             <motion.div
               key={`notif-banner-${clsName}`}
               onClick={() => handleOpenRoom(clsName)}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="p-4 rounded-2xl bg-red-950/40 border border-red-500/40 text-red-200 flex items-center justify-between gap-4 cursor-pointer hover:bg-red-900/50 transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)] animate-pulse"
+              className="p-4 rounded-[20px] bg-[rgba(255,69,58,0.1)] border border-[rgba(255,69,58,0.28)] text-[#ffd7d4] flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-[rgba(255,69,58,0.15)] transition-colors backdrop-blur-[16px]"
             >
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 shrink-0">
-                  <Bell className="w-5 h-5 animate-bounce" />
+                <div className="w-10 h-10 rounded-[12px] bg-[rgba(255,69,58,0.18)] text-[#ff6961] border border-[rgba(255,69,58,0.3)] flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-white font-display">
-                    Na sala <span className="text-red-400 underline decoration-red-400/50">{clsName}</span> tem novas notificações!
+                  <h4 className="text-[14px] font-bold text-[#f2f7f4]">
+                    Novas notificações na sala <span className="text-[#ff857d]">{clsName}</span>
                   </h4>
-                  <p className="text-xs text-red-300/80 mt-0.5">
-                    Clique aqui para entrar na sala e conferir os novos avisos e recados do seu professor.
+                  <p className="text-[12.5px] text-[rgba(255,215,212,0.75)] mt-0.5">
+                    Clique para entrar e conferir os novos avisos e recados do professor.
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-extrabold bg-red-600 hover:bg-red-500 text-white px-3.5 py-2 rounded-xl shrink-0 shadow-md transition-colors">
+              <div className="inline-flex items-center justify-center gap-1 text-[13px] font-semibold bg-[#ff453a] hover:bg-[#ff5a50] text-white px-4 h-9 rounded-full shrink-0 transition-colors">
                 <span>Abrir Sala</span>
                 <ChevronRight className="w-4 h-4" />
               </div>
             </motion.div>
           ))}
 
-          {/* Grid de Salas */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Grid 2 colunas de Salas */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {uniqueClasses.map((clsName) => {
-              const isOfficial = clsName === officialTurma;
               const isActive = clsName === activeTurma;
               const vc = virtualClasses.find((v) => v.name === clsName);
               const hasNotif = hasNotificationForRoom(clsName);
-              
+
               return (
                 <div
                   key={clsName}
-                  className={`p-5 rounded-2xl bg-neutral-900/40 border transition-all flex flex-col justify-between space-y-4 group hover:bg-neutral-900/70 relative ${
+                  className={`p-[18px] rounded-[20px] bg-white/[0.045] backdrop-blur-[16px] border transition-colors flex flex-col justify-between relative ${
                     isActive
-                      ? "border-emerald-500/50 ring-1 ring-emerald-500/30 bg-emerald-950/10 shadow-[0_0_15px_rgba(30, 185, 150,0.1)]"
-                      : hasNotif 
-                      ? "border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.15)]"
-                      : "border-neutral-855 hover:border-emerald-500/25"
+                      ? "border-[rgba(52,211,153,0.32)]"
+                      : hasNotif
+                      ? "border-[rgba(255,69,58,0.4)]"
+                      : "border-white/[0.08] hover:border-white/[0.15]"
                   }`}
                 >
-                  <div className="flex justify-between items-start gap-2">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2.5 rounded-xl border flex items-center justify-center ${
-                        isActive
-                          ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
-                          : hasNotif
-                          ? "bg-red-500/10 border-red-500/20 text-red-400"
-                          : "bg-neutral-800/80 border-neutral-700 text-neutral-300"
-                      }`}>
+                  <div>
+                    <div className="flex justify-between items-start gap-2">
+                      <div
+                        className={`w-[42px] h-[42px] rounded-[12px] border flex items-center justify-center shrink-0 ${
+                          isActive
+                            ? "bg-[rgba(52,211,153,0.12)] border-[rgba(52,211,153,0.26)] text-[#34d399]"
+                            : hasNotif
+                            ? "bg-[rgba(255,69,58,0.14)] border-[rgba(255,69,58,0.28)] text-[#ff6961]"
+                            : "bg-white/[0.06] border-white/[0.12] text-[rgba(235,245,240,0.75)]"
+                        }`}
+                      >
                         <ClassIconDisplay icon={vc?.room_icon} className="w-5 h-5" />
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
                       {hasNotif && (
-                        <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-red-600 text-white border border-red-500 px-2.5 py-0.5 rounded-full shadow-[0_0_10px_rgba(239,68,68,0.5)] animate-pulse">
-                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                          Notificação
+                        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold bg-[rgba(255,69,58,0.18)] text-[#ff857d] border border-[rgba(255,69,58,0.32)] px-2.5 py-0.5 rounded-full">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#ff453a] animate-pulse" />
+                          Nova
                         </span>
                       )}
                     </div>
-                  </div>
 
-                  <div>
-                    <h4 className="text-lg font-bold text-neutral-200 font-display group-hover:text-emerald-400 transition-colors">
+                    <h3 className="mt-3.5 text-[16px] font-bold tracking-[-0.015em] leading-[1.35] text-[#f2f7f4]">
                       {clsName}
-                    </h4>
+                    </h3>
                     {vc && vc.teacher_email && (
-                      <p className="text-[10px] text-neutral-500 font-mono mt-1">
+                      <p className="mt-1 text-[12.5px] text-[rgba(235,245,240,0.5)] break-all">
                         Prof: {vc.teacher_email}
                       </p>
                     )}
                   </div>
 
-                  {/* Actions for this room */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-neutral-800/60">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenRoom(clsName)}
-                      className="w-full py-2 px-3 bg-neutral-800 hover:bg-neutral-750 text-neutral-200 text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-                    >
-                      <span>Abrir Sala</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenRoom(clsName)}
+                    className="mt-[18px] w-full h-[38px] px-4 rounded-full bg-white/[0.09] hover:bg-[#34d399] text-[#f2f7f4] hover:text-[#04241a] text-[13.5px] font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>Abrir Sala</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               );
             })}
 
             {uniqueClasses.length === 0 && (
-              <div className="col-span-full p-8 rounded-2xl border border-dashed border-neutral-800 bg-neutral-900/20 text-center">
-                <BookOpen className="w-8 h-8 text-neutral-600 mx-auto mb-3" />
-                <p className="text-neutral-400 text-sm font-semibold">
+              <div className="col-span-full p-8 rounded-[20px] border border-dashed border-white/[0.12] bg-white/[0.03] text-center">
+                <BookOpen className="w-7 h-7 text-[rgba(235,245,240,0.4)] mx-auto mb-2.5" />
+                <p className="text-[#f2f7f4] text-[14px] font-semibold">
                   Você ainda não está em nenhuma sala
                 </p>
-                <p className="text-neutral-500 text-xs mt-1">
+                <p className="text-[rgba(235,245,240,0.5)] text-[12.5px] mt-1">
                   Insira o código fornecido pelo seu professor para entrar.
                 </p>
               </div>
@@ -479,54 +473,52 @@ export default function StudentVirtualClasses({
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Room Header */}
           {!isExamActive && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-neutral-900/40 border border-neutral-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[16px]">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => {
                     setSelectedClass(null);
                     setActiveSubTab("simulados");
                   }}
-                  className="p-2 hover:bg-neutral-800 rounded-xl text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(235,245,240,0.75)] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-xl font-bold text-neutral-100 font-display">
-                      {selectedClass}
-                    </h3>
-                    <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
-                      {selectedClass === officialTurma ? "Oficial" : "Virtual"}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-[18px] font-bold text-[#f2f7f4] tracking-[-0.015em]">
+                    {selectedClass}
+                  </h3>
+                  <span className="text-[10.5px] uppercase bg-[rgba(52,211,153,0.12)] text-[#34d399] border border-[rgba(52,211,153,0.26)] px-2.5 py-0.5 rounded-full font-semibold">
+                    {selectedClass === officialTurma ? "Oficial" : "Virtual"}
+                  </span>
+                  {selectedClass === activeTurma ? (
+                    <span className="text-[10.5px] uppercase bg-[rgba(52,211,153,0.18)] text-[#6ee7b7] border border-[rgba(52,211,153,0.34)] px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1">
+                      <Star className="w-2.5 h-2.5 fill-current" />
+                      Turma Ativa
                     </span>
-                    {selectedClass === activeTurma ? (
-                      <span className="text-[9px] font-mono uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
-                        <Star className="w-2.5 h-2.5 fill-current" />
-                        Turma Ativa
-                      </span>
-                    ) : onSelectActiveTurma && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectActiveTurma(selectedClass)}
-                        className="text-[9px] font-mono uppercase bg-neutral-800 hover:bg-emerald-500/20 text-neutral-300 hover:text-emerald-300 border border-neutral-700 hover:border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1 cursor-pointer transition"
-                      >
-                        <Star className="w-2.5 h-2.5" />
-                        Definir como Ativa
-                      </button>
-                    )}
-                  </div>
+                  ) : onSelectActiveTurma && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectActiveTurma(selectedClass)}
+                      className="text-[10.5px] uppercase bg-white/[0.06] hover:bg-[rgba(52,211,153,0.16)] text-[rgba(235,245,240,0.75)] hover:text-[#34d399] border border-white/[0.1] hover:border-[rgba(52,211,153,0.3)] px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <Star className="w-2.5 h-2.5" />
+                      Definir como Ativa
+                    </button>
+                  )}
                 </div>
               </div>
-              
-              <div className="flex items-center gap-2 bg-neutral-950 p-1 rounded-xl border border-neutral-850">
+
+              <div className="inline-flex items-center gap-0.5 bg-white/[0.06] p-[3px] rounded-full border border-white/[0.07] self-start sm:self-auto">
                 <button
                   onClick={() => setActiveSubTab("simulados")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3.5 h-[32px] rounded-full text-[12.5px] font-medium transition-all cursor-pointer ${
                     activeSubTab === "simulados"
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : "text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900"
+                      ? "bg-white/[0.14] text-[#f2f7f4]"
+                      : "text-[rgba(235,245,240,0.58)] hover:text-[#f2f7f4]"
                   }`}
                 >
                   <ClipboardList className="w-3.5 h-3.5" />
@@ -534,10 +526,10 @@ export default function StudentVirtualClasses({
                 </button>
                 <button
                   onClick={() => setActiveSubTab("provas")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3.5 h-[32px] rounded-full text-[12.5px] font-medium transition-all cursor-pointer ${
                     activeSubTab === "provas"
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : "text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900"
+                      ? "bg-white/[0.14] text-[#f2f7f4]"
+                      : "text-[rgba(235,245,240,0.58)] hover:text-[#f2f7f4]"
                   }`}
                 >
                   <Megaphone className="w-3.5 h-3.5" />
@@ -545,10 +537,10 @@ export default function StudentVirtualClasses({
                 </button>
                 <button
                   onClick={() => setActiveSubTab("alunos")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3.5 h-[32px] rounded-full text-[12.5px] font-medium transition-all cursor-pointer ${
                     activeSubTab === "alunos"
-                      ? "bg-emerald-500/10 text-emerald-400"
-                      : "text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900"
+                      ? "bg-white/[0.14] text-[#f2f7f4]"
+                      : "text-[rgba(235,245,240,0.58)] hover:text-[#f2f7f4]"
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
@@ -559,7 +551,7 @@ export default function StudentVirtualClasses({
           )}
 
           {/* Room Content */}
-          <div className={isExamActive ? "mt-0" : "mt-6"}>
+          <div className={isExamActive ? "mt-0" : "mt-5"}>
             {activeSubTab === "simulados" ? (
               <StudentSimulados
                 email={email}
@@ -576,27 +568,30 @@ export default function StudentVirtualClasses({
                 teachers={teachers}
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {classmates.map((student) => (
-                  <div key={student.id} className="flex items-center gap-3 p-4 rounded-xl border border-neutral-850 bg-neutral-900/30">
-                    <div className="w-10 h-10 rounded-full bg-neutral-800 flex items-center justify-center font-bold text-neutral-300">
+                  <div
+                    key={student.id}
+                    className="flex items-center gap-3 p-4 rounded-[18px] border border-white/[0.08] bg-white/[0.045]"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.24)] flex items-center justify-center font-bold text-[#34d399] shrink-0">
                       {student.nome_completo?.charAt(0).toUpperCase()}
                     </div>
-                    <div>
-                      <p className="text-sm font-semibold text-neutral-200">
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold text-[#f2f7f4] truncate">
                         {student.nome_completo}
                       </p>
                       {student.numero_chamada && (
-                        <p className="text-[10px] text-neutral-500 font-mono">
+                        <p className="text-[11px] text-[rgba(235,245,240,0.5)]">
                           Nº Chamada: {student.numero_chamada}
                         </p>
                       )}
                     </div>
                   </div>
                 ))}
-                
+
                 {classmates.length === 0 && (
-                  <div className="col-span-full text-center py-8 text-neutral-500 text-sm">
+                  <div className="col-span-full text-center py-8 text-[rgba(235,245,240,0.5)] text-[13px]">
                     Nenhum aluno encontrado nesta turma.
                   </div>
                 )}
@@ -606,34 +601,40 @@ export default function StudentVirtualClasses({
         </div>
       )}
 
-      {/* Modal / Card to Join Class */}
+      {/* Modal to Join Class */}
       {isJoinModalOpen && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fadeIn">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 15 }}
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-md bg-neutral-950 border border-neutral-900 rounded-3xl p-6 shadow-2xl relative space-y-5"
+            className="w-full max-w-md bg-[#121614]/95 border border-white/[0.1] rounded-[24px] p-6 shadow-2xl relative space-y-5"
           >
             <div>
-              <h3 className="text-lg font-black text-neutral-100 font-display flex items-center gap-2">
-                <Key className="w-5 h-5 text-emerald-400" />
+              <h3 className="text-[18px] font-bold text-[#f2f7f4] flex items-center gap-2">
+                <Key className="w-5 h-5 text-[#34d399]" />
                 <span>Entrar em uma sala</span>
               </h3>
-              <p className="text-neutral-400 text-xs mt-1.5 leading-relaxed font-sans">
+              <p className="text-[rgba(235,245,240,0.58)] text-[13px] mt-1.5 leading-relaxed">
                 Digite o código de 4 dígitos gerado pelo seu professor para se conectar instantaneamente à sala virtual.
               </p>
             </div>
 
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              await handleJoinClass(e);
-            }} className="space-y-4">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await handleJoinClass(e);
+              }}
+              className="space-y-4"
+            >
               <div className="space-y-1.5">
-                <label htmlFor="modal-join-code" className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest font-mono">
+                <label
+                  htmlFor="modal-join-code"
+                  className="text-[11px] font-semibold text-[rgba(235,245,240,0.55)] uppercase tracking-[0.08em]"
+                >
                   Código de Acesso
                 </label>
                 <div className="relative">
-                  <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
+                  <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgba(235,245,240,0.4)]" />
                   <input
                     id="modal-join-code"
                     type="text"
@@ -644,7 +645,7 @@ export default function StudentVirtualClasses({
                       setJoinCode(e.target.value.replace(/\D/g, ''));
                       if (joinError) setJoinError(null);
                     }}
-                    className="w-full bg-neutral-900 border border-neutral-800 text-neutral-100 text-sm font-bold rounded-2xl pl-10 pr-4 py-3 focus:outline-none focus:border-emerald-500/50 transition-colors uppercase font-mono tracking-widest text-center"
+                    className="w-full bg-white/[0.05] border border-white/[0.1] text-[#f2f7f4] text-[15px] font-bold rounded-[14px] pl-10 pr-4 py-3 focus:outline-none focus:border-[#34d399]/60 transition-colors tracking-[0.25em] text-center"
                     required
                     autoFocus
                   />
@@ -652,20 +653,20 @@ export default function StudentVirtualClasses({
               </div>
 
               {joinError && (
-                <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-start gap-2.5 animate-fadeIn font-sans">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-                  <span className="font-semibold leading-relaxed">{joinError}</span>
+                <div className="p-3.5 rounded-[14px] bg-[rgba(255,69,58,0.1)] border border-[rgba(255,69,58,0.25)] text-[#ff6961] text-[12.5px] flex items-start gap-2.5 animate-fadeIn">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="font-medium leading-relaxed">{joinError}</span>
                 </div>
               )}
 
               {joinSuccess && (
-                <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-start gap-2.5 animate-fadeIn font-sans">
-                  <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
-                  <span className="font-semibold leading-relaxed">{joinSuccess}</span>
+                <div className="p-3.5 rounded-[14px] bg-[rgba(52,211,153,0.1)] border border-[rgba(52,211,153,0.25)] text-[#34d399] text-[12.5px] flex items-start gap-2.5 animate-fadeIn">
+                  <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="font-medium leading-relaxed">{joinSuccess}</span>
                 </div>
               )}
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -674,14 +675,14 @@ export default function StudentVirtualClasses({
                     setJoinError(null);
                     setJoinSuccess(null);
                   }}
-                  className="flex-1 bg-neutral-900 hover:bg-neutral-850 text-neutral-300 font-bold py-3 rounded-2xl text-xs transition-colors cursor-pointer border border-neutral-850"
+                  className="flex-1 bg-white/[0.07] hover:bg-white/[0.12] text-[rgba(235,245,240,0.85)] font-semibold h-10 rounded-full text-[13px] transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={joining || joinCode.length !== 4}
-                  className="flex-1 bg-emerald-500 disabled:bg-neutral-800 text-neutral-950 disabled:text-neutral-500 font-extrabold py-3 rounded-2xl text-xs hover:bg-emerald-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 bg-[#34d399] disabled:bg-white/[0.08] text-[#04241a] disabled:text-white/35 font-bold h-10 rounded-full text-[13px] hover:brightness-105 transition-all disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   {joining ? "Entrando..." : "Entrar na Sala"}
                 </button>

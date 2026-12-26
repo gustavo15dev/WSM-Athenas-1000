@@ -26,7 +26,8 @@ import {
   CloudOff,
   Loader2,
   HardDrive,
-  Check
+  Check,
+  ChevronRight
 } from 'lucide-react';
 import {
   NotebookPage,
@@ -1221,38 +1222,44 @@ export default function VirtualNotebook({
   };
 
   return (
-    <div className="w-full flex flex-col items-center font-sans-clean text-neutral-100 pb-24 relative">
-      
-      {/* Top Floating / Sticky Header Bar */}
-      <header className="sticky top-4 z-40 w-full max-w-4xl bg-neutral-950/90 backdrop-blur-md border border-neutral-800 rounded-2xl p-3 sm:p-4 mb-8 flex flex-wrap items-center justify-between gap-3 shadow-2xl">
-        
-        {/* Left: Info */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-base font-bold text-neutral-100">
-                Caderno de Biologia
-              </h1>
-              <span className="text-[10px] bg-neutral-850 text-neutral-300 border border-neutral-750 px-2 py-0.5 rounded-full font-medium">
+    <div className="w-full min-h-full bg-black text-[#f5f5f7] font-sans-clean pb-24 relative">
+      <div className="max-w-[1180px] mx-auto w-full flex flex-col gap-6">
+
+        {/* Top Header */}
+        <header className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] text-[#f5f5f7] leading-tight">
+              Caderno de Biologia
+            </h1>
+            <p className="text-[13px] text-[#98989f] mt-1">
+              {inspectStudentEmail
+                ? `Inspecionando caderno de ${inspectStudentName || inspectStudentEmail}`
+                : userTurma
+                ? `Biologia · ${userTurma} · Salvamento automático na nuvem`
+                : 'Biologia · Salvamento automático na nuvem'}
+            </p>
+
+            {/* Status Pills Row */}
+            <div className="flex items-center gap-2 flex-wrap mt-3">
+              <span className="h-[26px] px-2.5 rounded-full bg-white/[0.07] border border-white/[0.06] text-[#98989f] text-[11px] font-medium inline-flex items-center gap-1.5">
+                <FileText className="w-3 h-3 text-[#98989f]" />
                 {pages.length} {pages.length === 1 ? 'Folha A4' : 'Folhas A4'}
               </span>
 
-              {/* Live Autosave / Cloud Sync Badge */}
               {!isReadOnly && (
-                <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all ${
-                  saveStatus === 'saving'
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 animate-pulse'
-                    : saveStatus === 'unsaved'
-                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                    : saveStatus === 'local_only'
-                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
-                    : saveStatus === 'error'
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                }`}>
+                <span
+                  className={`h-[26px] px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-all ${
+                    saveStatus === 'saving'
+                      ? 'bg-[rgba(255,214,10,0.13)] text-[#ffd60a] border-[rgba(255,214,10,0.22)] animate-pulse'
+                      : saveStatus === 'unsaved'
+                      ? 'bg-[rgba(255,214,10,0.10)] text-[#ffd60a] border-[rgba(255,214,10,0.18)]'
+                      : saveStatus === 'local_only'
+                      ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/25'
+                      : saveStatus === 'error'
+                      ? 'bg-rose-500/15 text-rose-300 border-rose-500/25'
+                      : 'bg-[rgba(46,230,168,0.14)] text-[#2ee6a8] border-[rgba(46,230,168,0.2)]'
+                  }`}
+                >
                   {saveStatus === 'saving' && (
                     <>
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -1274,7 +1281,9 @@ export default function VirtualNotebook({
                   {saveStatus === 'saved' && (
                     <>
                       <Cloud className="w-3 h-3" />
-                      <span>Salvo na nuvem {lastSavedAt ? `às ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+                      <span>
+                        Salvo {lastSavedAt ? `às ${lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'na nuvem'}
+                      </span>
                     </>
                   )}
                   {saveStatus === 'error' && (
@@ -1286,12 +1295,12 @@ export default function VirtualNotebook({
                 </span>
               )}
 
-              {/* Status */}
               {notebookStatus === 'pending_review' && (
-                <span className="text-[10px] bg-yellow-500/15 text-yellow-300 border border-yellow-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                <span className="h-[26px] px-2.5 rounded-full bg-[rgba(255,214,10,0.13)] text-[#ffd60a] border border-[rgba(255,214,10,0.22)] text-[11px] font-semibold inline-flex items-center gap-1.5">
                   <Clock className="w-3 h-3" /> Aguardando Visto {pages.some(p => p.stamp) ? '(Nova Folha)' : ''}
                 </span>
               )}
+
               {pages.some(p => p.stamp) && (
                 <button
                   type="button"
@@ -1299,700 +1308,788 @@ export default function VirtualNotebook({
                     const firstStampedIdx = pages.findIndex(p => p.stamp);
                     if (firstStampedIdx !== -1) scrollToPage(firstStampedIdx);
                   }}
-                  className="text-[10px] bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 cursor-pointer transition"
+                  className="h-[26px] px-2.5 rounded-full bg-[rgba(46,230,168,0.14)] hover:bg-[rgba(46,230,168,0.22)] text-[#2ee6a8] border border-[rgba(46,230,168,0.28)] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
                   title="Rolar direto para a folha com o carimbo"
                 >
                   <CheckCheck className="w-3 h-3" /> {pages.filter(p => p.stamp).length} folha(s) vistada(s)
                 </button>
               )}
             </div>
-
-            <p className="text-[11px] text-neutral-400 mt-0.5">
-              {inspectStudentEmail
-                ? `Inspecionando caderno do aluno: ${inspectStudentEmail}`
-                : userTurma
-                ? `Contexto: ${userTurma} • Clique em 'Salvar Caderno' para registrar suas alterações`
-                : "Clique em 'Salvar Caderno' para registrar suas alterações"}
-            </p>
           </div>
-        </div>
 
-        {/* Right: Actions (Prominent Save Button, Pedir Visto, Add Page) */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          
-          {/* Add Page Button */}
-          {!isReadOnly && (
-            <button
-              onClick={handleAddNewPage}
-              className="bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-750 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer hover:border-emerald-500/40"
-              title="Adicionar nova folha A4 embaixo"
-            >
-              <Plus className="w-4 h-4 text-emerald-400" />
-              <span>+ Folha A4</span>
-            </button>
-          )}
-
-          {/* Student: Pedir Visto Button */}
-          {!isReadOnly && userRole === 'student' && (
-            <button
-              onClick={handleOpenRequestReview}
-              className="bg-neutral-850 hover:bg-neutral-800 text-emerald-300 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Award className="w-4 h-4 text-emerald-400" />
-              <span>Pedir Visto</span>
-            </button>
-          )}
-
-          {/* BIG PROMINENT SAVE BUTTON */}
-          {!isReadOnly && (
-            <button
-              id="btn-salvar-caderno"
-              onClick={handleManualSave}
-              disabled={isSaving}
-              className={`px-5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-lg transition-all cursor-pointer ${
-                hasUnsavedChanges
-                  ? 'bg-emerald-500 hover:bg-emerald-400 text-neutral-950 ring-2 ring-emerald-400/40 shadow-emerald-950/50 scale-105'
-                  : 'bg-neutral-800 hover:bg-neutral-750 text-neutral-200 border border-neutral-700'
-              }`}
-            >
-              <Save className="w-4 h-4" />
-              <span>{isSaving ? 'Salvando...' : hasUnsavedChanges ? 'Salvar Caderno' : 'Salvo'}</span>
-            </button>
-          )}
-
-          {/* Teacher Close Inspect */}
-          {inspectStudentEmail && onCloseInspect && (
-            <button
-              onClick={onCloseInspect}
-              className="bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/50 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
-            >
-              <X className="w-4 h-4" /> Fechar
-            </button>
-          )}
-
-        </div>
-      </header>
-
-      {/* Save / Delete Notification Toasts */}
-      <AnimatePresence>
-        {deleteErrorMsg && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 z-50 bg-red-950 border border-red-800 text-red-200 font-bold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs"
-          >
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-            <span>{deleteErrorMsg}</span>
-            <button onClick={() => setDeleteErrorMsg('')} className="ml-2 text-red-400 hover:text-white">✕</button>
-          </motion.div>
-        )}
-
-        {saveToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 z-50 bg-emerald-500 text-neutral-950 font-bold px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Caderno de Biologia salvo com sucesso!</span>
-          </motion.div>
-        )}
-
-        {restoredFromDraft && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 z-50 bg-cyan-950 border border-cyan-700 text-cyan-200 font-bold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs"
-          >
-            <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Rascunho recuperado do seu dispositivo com sucesso!</span>
-            <button onClick={() => setRestoredFromDraft(false)} className="ml-2 text-cyan-400 hover:text-white">✕</button>
-          </motion.div>
-        )}
-
-        {stampedSuccessPage !== null && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: -20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: -20 }}
-            className="fixed top-20 z-50 bg-neutral-900 border-2 border-emerald-500 text-emerald-300 font-bold px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs backdrop-blur-md"
-          >
-            <Award className="w-5 h-5 text-emerald-400 animate-bounce" />
-            <div>
-              <p className="font-extrabold text-white text-xs">Visto aplicado com sucesso!</p>
-              <p className="text-[11px] text-emerald-400 font-normal">Rolando e destacando a Página {stampedSuccessPage + 1}...</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* DELETE CONFIRMATION MODAL */}
-      {deleteConfirmIndex !== null && (
-        <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 max-w-sm w-full space-y-4 text-center shadow-2xl">
-            <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 text-red-400 rounded-full flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-neutral-100">Excluir Folha {deleteConfirmIndex + 1}?</h3>
-              <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
-                Esta ação apagará permanentemente todo o conteúdo desta página do seu caderno de Biologia.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 pt-2">
+          {/* Right Pill Action Buttons */}
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            {!isReadOnly && (
               <button
                 type="button"
-                onClick={() => setDeleteConfirmIndex(null)}
-                disabled={isDeletingPage}
-                className="flex-1 py-2 bg-neutral-800 hover:bg-neutral-750 text-neutral-300 font-bold text-xs rounded-xl cursor-pointer"
+                onClick={handleAddNewPage}
+                className="h-[40px] px-4 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.08] text-[#f5f5f7] text-[13px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                title="Adicionar nova folha A4 embaixo"
               >
-                Cancelar
+                <Plus className="w-4 h-4 text-[#2ee6a8]" />
+                <span>Folha A4</span>
               </button>
+            )}
+
+            {!isReadOnly && userRole === 'student' && (
               <button
                 type="button"
-                onClick={() => executeDeletePage(deleteConfirmIndex)}
-                disabled={isDeletingPage}
-                className="flex-1 py-2 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+                onClick={handleOpenRequestReview}
+                className="h-[40px] px-4 rounded-full bg-[rgba(46,230,168,0.08)] hover:bg-[rgba(46,230,168,0.16)] border border-[rgba(46,230,168,0.45)] text-[#2ee6a8] text-[13px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
               >
-                {isDeletingPage ? 'Excluindo...' : 'Sim, Excluir'}
+                <Award className="w-4 h-4" />
+                <span>Pedir Visto</span>
               </button>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
 
-      {/* STACK OF A4 PAGES (Displayed vertically one below the other like Word) */}
-      {isLoadingNotebook ? (
-        <div className="w-full max-w-[800px] h-[450px] bg-neutral-900/60 border border-neutral-800 rounded-2xl flex flex-col items-center justify-center gap-3 text-neutral-400">
-          <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
-          <p className="text-sm font-semibold text-neutral-200">Carregando folhas do caderno de Biologia...</p>
-          <span className="text-xs text-neutral-500">Sincronizando notas com o servidor seguro</span>
-        </div>
-      ) : (
-        <main className="w-full flex flex-col items-center gap-8">
-          {pages.map((page, index) => {
-            const isJustStamped = stampedSuccessPage === index;
-            const isTargetPageForTeacher = targetPageIndexToStamp === index && (userRole === 'teacher' || Boolean(inspectStudentEmail));
-            return (
-              <article
-                key={page.id || index}
-                id={`a4-page-${index}`}
-                onClick={() => {
-                  if (userRole === 'teacher' || inspectStudentEmail) {
-                    setTargetPageIndexToStamp(index);
-                  }
-                }}
-                className={`w-full max-w-[800px] h-[1130px] a4-sheet rounded-sm p-10 sm:p-14 text-neutral-900 flex flex-col justify-between relative overflow-hidden border shadow-2xl mx-auto transition-all duration-700 ${
-                  isJustStamped
-                    ? 'ring-8 ring-emerald-500/80 border-emerald-500 shadow-emerald-950/60 scale-[1.01]'
-                    : isTargetPageForTeacher
-                    ? 'ring-4 ring-emerald-500/50 border-emerald-400'
-                    : 'border-neutral-300'
+            {!isReadOnly && (
+              <button
+                type="button"
+                id="btn-salvar-caderno"
+                onClick={handleManualSave}
+                disabled={isSaving}
+                className={`h-[40px] px-5 rounded-full text-[13px] font-bold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-60 ${
+                  hasUnsavedChanges
+                    ? 'bg-[#2ee6a8] hover:bg-[#49eab4] text-[#04241a] shadow-[0_6px_22px_rgba(46,230,168,0.28)]'
+                    : 'bg-[#2ee6a8]/90 hover:bg-[#2ee6a8] text-[#04241a]'
                 }`}
               >
-                {/* Top / Content Area */}
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  
-                  {/* Rubber Stamp (If this page was stamped by teacher) */}
-                  {page.stamp && (
-                    <div
-                      onClick={(e) => {
-                        if (userRole === 'teacher' || inspectStudentEmail) {
-                          e.stopPropagation();
-                          setTargetPageIndexToStamp(index);
-                        }
-                      }}
-                      className="mb-4 p-3 rounded-xl bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-3 animate-stamp-slam shrink-0 cursor-pointer"
-                      title={userRole === 'teacher' || inspectStudentEmail ? 'Clique para selecionar esta folha na mesa de avaliação' : undefined}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="rubber-stamp"
-                          style={{ color: page.stamp.color }}
-                        >
-                          <span className="text-xs font-black">{page.stamp.label}</span>
-                          <span className="text-[9px] lowercase font-normal opacity-90">Prof(a). {page.stamp.teacherName}</span>
-                        </div>
-                        <div className="space-y-1">
-                          {page.reviewNotes && (
-                            <div className="text-xs text-neutral-700">
-                              <span className="font-bold text-neutral-900 flex items-center gap-1">
-                                <StickyNote className="w-3 h-3 text-amber-600" /> Observação da Professora:
-                              </span>
-                              <p className="italic text-neutral-800 mt-0.5">"{page.reviewNotes}"</p>
-                            </div>
-                          )}
-                          {page.stampHistory && page.stampHistory.length > 0 && (
-                            <div className="text-[10px] text-neutral-500 flex items-center gap-1.5 pt-0.5">
-                              <span className="font-semibold text-neutral-600">Histórico de vistos:</span>
-                              {page.stampHistory.map((h, hIdx) => (
-                                <span key={hIdx} className="bg-neutral-200/80 text-neutral-700 px-1.5 py-0.5 rounded text-[9px] font-medium">
-                                  {h.label} ({h.date})
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-                        Avaliado
-                      </span>
-                    </div>
-                  )}
+                <Save className="w-4 h-4" />
+                <span>{isSaving ? 'Salvando...' : hasUnsavedChanges ? 'Salvar Caderno' : 'Salvo'}</span>
+              </button>
+            )}
 
-                  {/* Page Title (Editable) */}
-                  <input
-                    type="text"
-                    value={page.title || ''}
-                    onFocus={() => setActivePageIndex(index)}
-                    onChange={(e) => {
-                      setActivePageIndex(index);
-                      handleTitleChange(index, e.target.value);
-                    }}
-                    disabled={isReadOnly}
-                    placeholder="Título da anotação..."
-                    className="w-full text-xl sm:text-2xl font-bold text-neutral-900 bg-transparent outline-none placeholder-neutral-300 border-b border-transparent focus:border-neutral-200 pb-1 mb-4 font-sans-clean shrink-0"
-                  />
-
-                  {/* Page Textarea (Fixed A4 height, without internal scrollbar, auto-splits when full) */}
-                  <textarea
-                    id={`page-textarea-${index}`}
-                    ref={(el) => {
-                      textareaRefs.current[index] = el;
-                    }}
-                    value={page.content || ''}
-                    onFocus={() => setActivePageIndex(index)}
-                    onChange={(e) => {
-                      setActivePageIndex(index);
-                      handleContentChange(index, e.target.value);
-                    }}
-                    disabled={isReadOnly}
-                    placeholder="Escreva suas anotações de Biologia nesta folha A4..."
-                    className="w-full flex-1 text-neutral-850 text-base leading-relaxed bg-transparent outline-none resize-none font-sans-clean placeholder-neutral-300 overflow-hidden"
-                  />
-                </div>
-
-                {/* Page Footer (Page Numbering) */}
-                <footer className="pt-3 border-t border-neutral-200 flex items-center justify-between text-xs text-neutral-400 font-sans-clean shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-neutral-600">Biologia</span>
-                    {!isReadOnly && pages.length > 1 && (
-                      <button
-                        onClick={() => handleDeletePage(index)}
-                        className="text-neutral-400 hover:text-red-500 transition ml-2 p-1 cursor-pointer"
-                        title="Excluir esta folha"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  <span className="font-mono font-medium text-neutral-500">
-                    Página {index + 1} de {pages.length}
-                  </span>
-                </footer>
-
-              </article>
-            );
-          })}
-        </main>
-      )}
-
-      {/* Button to Insert Another A4 Page at the Bottom */}
-      {!isReadOnly && (
-        <div className="w-full max-w-[800px] mt-6 flex justify-center">
-          <button
-            onClick={handleAddNewPage}
-            className="w-full py-4 border-2 border-dashed border-neutral-800 hover:border-emerald-500/50 bg-neutral-950/60 hover:bg-neutral-900 text-neutral-400 hover:text-emerald-300 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-          >
-            <Plus className="w-4 h-4 text-emerald-400" />
-            <span>Adicionar Nova Folha A4 Embaixo</span>
-          </button>
-        </div>
-      )}
-
-      {/* TEACHER EVALUATION & STAMP PANEL (When teacher opens student's notebook) */}
-      {(userRole === 'teacher' || inspectStudentEmail) && (
-        <section className="w-full max-w-4xl bg-neutral-950 border border-emerald-500/30 rounded-3xl p-5 sm:p-6 mt-8 shadow-2xl">
-          <div className="flex items-center gap-2 mb-4">
-            <Award className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-sm font-bold text-neutral-100 uppercase tracking-wide">
-              Mesa de Avaliação & Carimbo Virtual da Professora
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-            
-            {/* 1. Stamp Picker */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                Escolha o Carimbo Digital:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {AVAILABLE_STAMPS.map((stamp) => {
-                  const isSelected = selectedStampType === stamp.type;
-                  return (
-                    <button
-                      key={stamp.type}
-                      type="button"
-                      onClick={() => setSelectedStampType(stamp.type)}
-                      className={`p-2 rounded-xl text-left border text-xs transition cursor-pointer flex flex-col justify-between ${
-                        isSelected
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400'
-                          : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-neutral-200'
-                      }`}
-                    >
-                      <span className="font-bold text-[11px]" style={{ color: isSelected ? undefined : stamp.color }}>
-                        {stamp.label}
-                      </span>
-                      <span className="text-[9px] opacity-75">{stamp.subLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. Teacher Feedback Comment */}
-            <div>
-              <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-                Observação para o Aluno (Opcional):
-              </label>
-              <textarea
-                value={teacherComment}
-                onChange={(e) => setTeacherComment(e.target.value)}
-                placeholder="Ex: Excelente resumo das organelas celulares!"
-                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl p-2.5 text-xs text-neutral-200 placeholder-neutral-500 outline-none focus:border-emerald-500 resize-none h-[88px]"
-              />
-            </div>
-
-            {/* 3. Action Button: Stamp Page */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-neutral-300">
-                  Aplicar na Página:
-                </label>
-                <select
-                  value={targetPageIndexToStamp}
-                  onChange={(e) => setTargetPageIndexToStamp(Number(e.target.value))}
-                  className="bg-neutral-900 border border-neutral-800 text-xs text-neutral-200 rounded-lg px-2 py-1 outline-none cursor-pointer"
-                >
-                  {pages.map((p, idx) => {
-                    const pageStamp = p.stamp || (idx === 0 ? lastStamp : null);
-                    return (
-                      <option key={idx} value={idx}>
-                        Página {idx + 1} {pageStamp ? `[Já Vistada: ${pageStamp.label}]` : '[Pendente de Visto]'}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              {(() => {
-                const pageStamp = pages[targetPageIndexToStamp]?.stamp || (targetPageIndexToStamp === 0 ? lastStamp : null);
-                if (!pageStamp) return null;
-                return (
-                  <div className="mb-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                    <span>Esta folha já tem visto ({pageStamp.label}). Será solicitada confirmação antes de substituir.</span>
-                  </div>
-                );
-              })()}
-
+            {inspectStudentEmail && onCloseInspect && (
               <button
                 type="button"
-                onClick={handleApplyTeacherStamp}
-                disabled={isStamping || isLoadingNotebook}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40 transition cursor-pointer hover:scale-105 active:scale-95 disabled:opacity-50"
+                onClick={onCloseInspect}
+                className="h-[40px] px-4 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
               >
-                {isLoadingNotebook ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-200" />
-                    <span>Carregando notas do aluno...</span>
-                  </>
-                ) : isStamping ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-200" />
-                    <span>Salvando visto no banco...</span>
-                  </>
-                ) : (
-                  <>
-                    <Award className="w-4 h-4 text-emerald-200" />
-                    <span>Carimbar e Devolver Vistado</span>
-                  </>
-                )}
+                <X className="w-4 h-4" /> Fechar
               </button>
-
-              {notebookStatus === 'reviewed' && (
-                <div className="mt-2.5 p-2.5 bg-emerald-950/50 border border-emerald-500/40 rounded-xl flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-emerald-300 font-semibold flex items-center gap-1.5">
-                    <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    Caderno Vistado ({lastStamp?.label || 'VISTO REGULAR'})
-                  </span>
-                  {onCloseInspect && (
-                    <button
-                      type="button"
-                      onClick={onCloseInspect}
-                      className="text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold transition cursor-pointer"
-                    >
-                      Voltar à Fila
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
+            )}
           </div>
-        </section>
-      )}
+        </header>
 
-      {/* Modal: Pedir Visto à Professora */}
-      <AnimatePresence>
-        {requestReviewModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        {/* Save / Delete Notification Toasts */}
+        <AnimatePresence>
+          {deleteErrorMsg && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 max-w-md w-full shadow-2xl text-neutral-100"
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1e]/95 backdrop-blur-xl border border-rose-500/40 text-rose-200 font-semibold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-neutral-800 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                    <Award className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-neutral-100">Pedir Visto à Professora</h3>
-                    <p className="text-xs text-neutral-400">Envie seu caderno de Biologia</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setRequestReviewModalOpen(false)}
-                  className="p-1 text-neutral-400 hover:text-white rounded-lg cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{deleteErrorMsg}</span>
+              <button onClick={() => setDeleteErrorMsg('')} className="ml-1 text-rose-300 hover:text-white cursor-pointer">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          )}
 
-              <div className="space-y-4">
-                {pages.length > 1 && (
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-300 mb-1">
-                      Folha a ser enviada para visto:
-                    </label>
-                    <select
-                      value={requestReviewPageIndex}
-                      onChange={(e) => setRequestReviewPageIndex(Number(e.target.value))}
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-xs text-neutral-200 outline-none focus:border-emerald-500 cursor-pointer"
-                    >
-                      {pages.map((p, idx) => {
-                        const filled = isPageFilled(p);
-                        return (
-                          <option key={idx} value={idx}>
-                            Página {idx + 1}: {p.title?.trim() || '(Sem título)'} {p.stamp ? `[Já Vistada: ${p.stamp.label}]` : filled ? '[Pronta para Visto]' : '[Em branco]'}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                )}
+          {saveToast && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#2ee6a8] text-[#04241a] font-bold px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Caderno de Biologia salvo com sucesso!</span>
+            </motion.div>
+          )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-300 mb-1">
-                    Selecione a Professora / Professor:
-                  </label>
-                  {teachersList.length > 0 ? (
-                    <select
-                      value={selectedTeacherEmail}
-                      onChange={(e) => setSelectedTeacherEmail(e.target.value)}
-                      className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-2.5 text-xs text-neutral-200 outline-none focus:border-emerald-500 cursor-pointer"
-                    >
-                      {teachersList.map((t: any) => (
-                        <option key={t.email} value={t.email}>
-                          {t.nome_completo || t.email} {t.materia ? `(${t.materia})` : ''} - {t.email}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="p-3 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs text-amber-300 flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-semibold text-amber-200">Nenhum professor vinculado à sua turma</p>
-                        <p className="text-[11px] text-amber-300/80 mt-0.5">
-                          Não há professores associados à turma {userTurma ? `"${userTurma}"` : 'atual'}. Verifique com o professor o código de acesso da sala virtual.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
+          {restoredFromDraft && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1e]/95 backdrop-blur-xl border border-cyan-500/40 text-cyan-200 font-semibold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs"
+            >
+              <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Rascunho recuperado do seu dispositivo!</span>
+              <button onClick={() => setRestoredFromDraft(false)} className="ml-1 text-cyan-300 hover:text-white cursor-pointer">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-300 mb-1">
-                    Recado para a Professora (Opcional):
-                  </label>
-                  <textarea
-                    value={reviewMessage}
-                    onChange={(e) => setReviewMessage(e.target.value)}
-                    placeholder="Ex: Professora, finalizei as anotações do caderno de Biologia para o visto!"
-                    className="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-xs text-neutral-200 placeholder-neutral-500 outline-none focus:border-emerald-500 resize-none h-24"
-                  />
-                </div>
-
-                {!isPageFilled(pages[requestReviewPageIndex]) ? (
-                  <div className="p-3 bg-amber-500/15 border border-amber-500/30 rounded-xl text-xs text-amber-200 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-semibold text-amber-100">Folha em branco</p>
-                      <p className="text-[11px] text-amber-200/90 mt-0.5">
-                        Você não pode pedir visto de uma folha em branco. Escreva suas anotações e título primeiro.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-xs text-emerald-300 flex items-start gap-2">
-                    <FileText className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>
-                      A <strong>Folha {requestReviewPageIndex + 1} ({pages[requestReviewPageIndex]?.title || 'Anotações'})</strong> será enviada para a mesa da professora.
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setRequestReviewModalOpen(false)}
-                    className="flex-1 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold rounded-xl transition cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSubmitForReview}
-                    disabled={isSubmittingReview || !selectedTeacherEmail || teachersList.length === 0 || !isPageFilled(pages[requestReviewPageIndex])}
-                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-1.5 disabled:cursor-not-allowed"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSubmittingReview ? 'Enviando...' : 'Enviar para Visto'}</span>
-                  </button>
-                </div>
+          {stampedSuccessPage !== null && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: -20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: -20 }}
+              className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#1c1c1e]/95 border border-[rgba(46,230,168,0.45)] text-[#2ee6a8] font-semibold px-5 py-3 rounded-[20px] shadow-2xl flex items-center gap-3 text-xs backdrop-blur-xl"
+            >
+              <Award className="w-5 h-5 text-[#2ee6a8]" />
+              <div>
+                <p className="font-bold text-[#f5f5f7] text-xs">Visto aplicado com sucesso!</p>
+                <p className="text-[11px] text-[#2ee6a8] font-normal">Rolando para a Página {stampedSuccessPage + 1}...</p>
               </div>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
 
-      {/* OVERWRITE STAMP CONFIRMATION MODAL */}
-      <AnimatePresence>
-        {confirmOverwriteStampOpen && (
+        {/* DELETE CONFIRMATION MODAL */}
+        {deleteConfirmIndex !== null && (
           <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-neutral-900 border border-amber-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl text-neutral-100 space-y-4"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                  <AlertCircle className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-neutral-100">Substituir Visto Anterior?</h3>
-                  <p className="text-xs text-neutral-400">Página {targetPageIndexToStamp + 1}</p>
-                </div>
+            <div className="bg-[#1c1c1e] border border-white/[0.1] rounded-[24px] p-6 max-w-sm w-full space-y-4 text-center shadow-2xl">
+              <div className="w-12 h-12 bg-rose-500/15 border border-rose-500/25 text-rose-400 rounded-full flex items-center justify-center mx-auto">
+                <Trash2 className="w-5 h-5" />
               </div>
-
-              {(() => {
-                const currentStamp = pages[targetPageIndexToStamp]?.stamp || (targetPageIndexToStamp === 0 ? lastStamp : null);
-                const nextStamp = AVAILABLE_STAMPS.find((s) => s.type === selectedStampType) || AVAILABLE_STAMPS[0];
-                return (
-                  <>
-                    <div className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-2xl space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-neutral-400 font-medium">Selo Anterior:</span>
-                        <span
-                          className="font-bold px-2 py-0.5 rounded-lg bg-neutral-800"
-                          style={{ color: currentStamp?.color || '#3b82f6' }}
-                        >
-                          {currentStamp?.label || 'VISTO'}
-                        </span>
-                      </div>
-                      {currentStamp?.teacherName && (
-                        <div className="text-[11px] text-neutral-500">
-                          Aplicado por: Prof(a). {currentStamp.teacherName} em {currentStamp.date}
-                        </div>
-                      )}
-                      {pages[targetPageIndexToStamp]?.reviewNotes && (
-                        <div className="text-[11px] text-neutral-300 italic bg-neutral-900/80 p-2 rounded-lg border border-neutral-850">
-                          "{pages[targetPageIndexToStamp]?.reviewNotes}"
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between pt-2 border-t border-neutral-850">
-                        <span className="text-neutral-400 font-medium">Novo Carimbo:</span>
-                        <span className="font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                          {nextStamp.label}
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-neutral-200 leading-relaxed font-medium">
-                      Deseja substituir o visto <strong className="text-amber-300">'{currentStamp?.label || 'Visto'}'</strong> pelo novo <strong className="text-emerald-300">'{nextStamp.label}'</strong>? Esta ação não pode ser desfeita.
-                    </p>
-                  </>
-                );
-              })()}
-
-              <div className="flex gap-2.5 pt-2">
+              <div>
+                <h3 className="text-[16px] font-bold text-[#f5f5f7]">Excluir Folha {deleteConfirmIndex + 1}?</h3>
+                <p className="text-[13px] text-[#98989f] mt-1 leading-relaxed">
+                  Esta ação apagará permanentemente todo o conteúdo desta página do seu caderno de Biologia.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setConfirmOverwriteStampOpen(false)}
-                  disabled={isStamping}
-                  className="flex-1 py-2.5 bg-neutral-800 hover:bg-neutral-750 text-neutral-300 text-xs font-semibold rounded-xl transition cursor-pointer"
+                  onClick={() => setDeleteConfirmIndex(null)}
+                  disabled={isDeletingPage}
+                  className="flex-1 h-[40px] bg-white/[0.08] hover:bg-white/[0.13] text-[#f5f5f7] font-semibold text-[13px] rounded-full cursor-pointer transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  onClick={executeApplyTeacherStamp}
-                  disabled={isStamping}
-                  className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-1.5"
+                  onClick={() => executeDeletePage(deleteConfirmIndex)}
+                  disabled={isDeletingPage}
+                  className="flex-1 h-[40px] bg-rose-500 hover:bg-rose-400 text-white font-bold text-[13px] rounded-full cursor-pointer flex items-center justify-center gap-1.5 transition"
                 >
-                  {isStamping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                  <span>Sim, substituir</span>
+                  {isDeletingPage ? 'Excluindo...' : 'Sim, Excluir'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2-COLUMN WORKSPACE: Folhas List + Dark Ruled A4 Sheets */}
+        {isLoadingNotebook ? (
+          <div className="w-full h-[460px] bg-[#1c1c1e]/70 border border-white/[0.08] rounded-[22px] flex flex-col items-center justify-center gap-3 text-[#98989f]">
+            <Loader2 className="w-7 h-7 animate-spin text-[#2ee6a8]" />
+            <p className="text-sm font-semibold text-[#f5f5f7]">Carregando folhas do caderno...</p>
+            <span className="text-xs text-[#6e6e73]">Sincronizando anotações de Biologia</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-[22px] items-start w-full">
+
+            {/* Left Column: Sticky Grouped Folhas Sidebar */}
+            <aside className="lg:sticky lg:top-6 bg-[#1c1c1e] border border-white/[0.08] rounded-[18px] overflow-hidden">
+              <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#98989f]">
+                  Folhas
+                </span>
+                <span className="text-[11px] font-mono text-[#6e6e73]">
+                  {pages.length}
+                </span>
+              </div>
+
+              <div className="flex lg:flex-col overflow-x-auto lg:overflow-x-visible divide-x lg:divide-x-0 lg:divide-y divide-white/[0.06]">
+                {pages.map((p, idx) => {
+                  const isActive = activePageIndex === idx;
+                  const snippet = (p.content || '').trim().slice(0, 28);
+                  return (
+                    <button
+                      key={p.id || idx}
+                      type="button"
+                      onClick={() => {
+                        setActivePageIndex(idx);
+                        if (userRole === 'teacher' || inspectStudentEmail) {
+                          setTargetPageIndexToStamp(idx);
+                        }
+                        scrollToPage(idx);
+                      }}
+                      className={`shrink-0 lg:shrink w-[190px] lg:w-full px-3.5 py-2.5 flex items-center gap-3 text-left transition cursor-pointer ${
+                        isActive
+                          ? 'bg-[rgba(46,230,168,0.14)] text-[#f5f5f7]'
+                          : 'hover:bg-white/[0.04] text-[#d1d1d6]'
+                      }`}
+                    >
+                      {/* Mini dark paper thumbnail */}
+                      <span
+                        className={`w-[32px] h-[42px] rounded-[6px] shrink-0 border flex flex-col justify-start p-1.5 gap-1 ${
+                          isActive
+                            ? 'bg-[#17211d] border-[rgba(46,230,168,0.45)]'
+                            : 'bg-[#141618] border-white/[0.1]'
+                        }`}
+                      >
+                        <span className={`block h-[2px] w-3/4 rounded-full ${isActive ? 'bg-[#2ee6a8]' : 'bg-white/30'}`} />
+                        <span className="block h-[2px] w-full rounded-full bg-white/15" />
+                        <span className="block h-[2px] w-5/6 rounded-full bg-white/15" />
+                        <span className="block h-[2px] w-2/3 rounded-full bg-white/10" />
+                      </span>
+
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-semibold truncate">
+                          {p.title?.trim() || `Folha ${idx + 1}`}
+                        </span>
+                        <span className="block text-[11px] text-[#8e8e93] truncate mt-0.5">
+                          {p.stamp ? `Vistada · ${p.stamp.label}` : snippet || `Página ${idx + 1}`}
+                        </span>
+                      </span>
+
+                      {p.stamp ? (
+                        <CheckCheck className="w-3.5 h-3.5 text-[#2ee6a8] shrink-0" />
+                      ) : (
+                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 hidden lg:block ${isActive ? 'text-[#2ee6a8]' : 'text-[#55555a]'}`} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!isReadOnly && (
+                <div className="p-2.5 border-t border-white/[0.07]">
+                  <button
+                    type="button"
+                    onClick={handleAddNewPage}
+                    className="w-full h-[38px] rounded-[12px] border border-dashed border-[rgba(46,230,168,0.35)] hover:border-[rgba(46,230,168,0.65)] bg-[rgba(46,230,168,0.05)] hover:bg-[rgba(46,230,168,0.1)] text-[#2ee6a8] text-[12px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Nova Página</span>
+                  </button>
+                </div>
+              )}
+            </aside>
+
+            {/* Right Column: Stacked Dark Ruled A4 Sheets */}
+            <main className="w-full min-w-0 flex flex-col items-center gap-7">
+              {pages.map((page, index) => {
+                const isJustStamped = stampedSuccessPage === index;
+                const isTargetPageForTeacher = targetPageIndexToStamp === index && (userRole === 'teacher' || Boolean(inspectStudentEmail));
+                return (
+                  <article
+                    key={page.id || index}
+                    id={`a4-page-${index}`}
+                    onClick={() => {
+                      setActivePageIndex(index);
+                      if (userRole === 'teacher' || inspectStudentEmail) {
+                        setTargetPageIndexToStamp(index);
+                      }
+                    }}
+                    style={{
+                      backgroundImage:
+                        'repeating-linear-gradient(to bottom, transparent 0 31px, rgba(255,255,255,0.028) 31px 32px), linear-gradient(180deg, #1a1c1e, #141618)'
+                    }}
+                    className={`w-full max-w-[820px] h-[1130px] rounded-[22px] px-7 sm:px-14 py-9 sm:py-12 text-[#f5f5f7] flex flex-col justify-between relative overflow-hidden border shadow-[0_24px_60px_rgba(0,0,0,0.55)] transition-all duration-500 ${
+                      isJustStamped
+                        ? 'ring-4 ring-[#2ee6a8]/70 border-[#2ee6a8] scale-[1.005]'
+                        : isTargetPageForTeacher
+                        ? 'ring-2 ring-[#2ee6a8]/50 border-[#2ee6a8]/70'
+                        : 'border-white/[0.08]'
+                    }`}
+                  >
+                    {/* Top / Content Area */}
+                    <div className="flex-1 flex flex-col overflow-hidden">
+
+                      {/* Rubber Stamp (If this page was stamped by teacher) */}
+                      {page.stamp && (
+                        <div
+                          onClick={(e) => {
+                            if (userRole === 'teacher' || inspectStudentEmail) {
+                              e.stopPropagation();
+                              setTargetPageIndexToStamp(index);
+                            }
+                          }}
+                          className="mb-5 p-3.5 rounded-[16px] bg-white/[0.045] border border-white/[0.1] flex flex-wrap items-center justify-between gap-3 animate-stamp-slam shrink-0 cursor-pointer"
+                          title={userRole === 'teacher' || inspectStudentEmail ? 'Clique para selecionar esta folha na mesa de avaliação' : undefined}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="rubber-stamp bg-white/[0.92]"
+                              style={{ color: page.stamp.color }}
+                            >
+                              <span className="text-xs font-black">{page.stamp.label}</span>
+                              <span className="text-[9px] lowercase font-normal opacity-90">Prof(a). {page.stamp.teacherName}</span>
+                            </div>
+                            <div className="space-y-1">
+                              {page.reviewNotes && (
+                                <div className="text-xs text-[#d1d1d6]">
+                                  <span className="font-semibold text-[#f5f5f7] flex items-center gap-1">
+                                    <StickyNote className="w-3 h-3 text-[#ffd60a]" /> Observação da Professora:
+                                  </span>
+                                  <p className="italic text-[#e8e8ea] mt-0.5">"{page.reviewNotes}"</p>
+                                </div>
+                              )}
+                              {page.stampHistory && page.stampHistory.length > 0 && (
+                                <div className="text-[10px] text-[#8e8e93] flex items-center gap-1.5 flex-wrap pt-0.5">
+                                  <span className="font-semibold text-[#98989f]">Histórico:</span>
+                                  {page.stampHistory.map((h, hIdx) => (
+                                    <span key={hIdx} className="bg-white/[0.08] text-[#d1d1d6] px-2 py-0.5 rounded-full text-[9px] font-medium">
+                                      {h.label} ({h.date})
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <span className="text-[10px] bg-[rgba(46,230,168,0.16)] text-[#2ee6a8] border border-[rgba(46,230,168,0.28)] px-2.5 py-0.5 rounded-full font-semibold">
+                            Avaliado
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Page Title (Editable) */}
+                      <input
+                        type="text"
+                        value={page.title || ''}
+                        onFocus={() => setActivePageIndex(index)}
+                        onChange={(e) => {
+                          setActivePageIndex(index);
+                          handleTitleChange(index, e.target.value);
+                        }}
+                        disabled={isReadOnly}
+                        placeholder="Título da anotação..."
+                        className="w-full text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#f5f5f7] bg-transparent outline-none placeholder-[#55555a] border-b border-white/[0.07] focus:border-[rgba(46,230,168,0.45)] pb-2.5 mb-5 font-sans-clean shrink-0 transition"
+                      />
+
+                      {/* Page Textarea (Fixed A4 height, without internal scrollbar, auto-splits when full) */}
+                      <textarea
+                        id={`page-textarea-${index}`}
+                        ref={(el) => {
+                          textareaRefs.current[index] = el;
+                        }}
+                        value={page.content || ''}
+                        onFocus={() => setActivePageIndex(index)}
+                        onChange={(e) => {
+                          setActivePageIndex(index);
+                          handleContentChange(index, e.target.value);
+                        }}
+                        disabled={isReadOnly}
+                        placeholder="Escreva suas anotações de Biologia nesta folha A4..."
+                        className="w-full flex-1 text-[#e8e8ea] text-base leading-relaxed bg-transparent outline-none resize-none font-sans-clean placeholder-[#55555a] overflow-hidden"
+                      />
+                    </div>
+
+                    {/* Page Footer */}
+                    <footer className="pt-3.5 border-t border-white/[0.07] flex items-center justify-between text-xs text-[#8e8e93] font-sans-clean shrink-0">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#98989f]">
+                          <BookOpen className="w-3.5 h-3.5 text-[#2ee6a8]" />
+                          Biologia
+                        </span>
+                        {!isReadOnly && pages.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeletePage(index);
+                            }}
+                            className="text-[#6e6e73] hover:text-rose-400 transition ml-2 p-1 rounded-lg hover:bg-white/[0.05] cursor-pointer"
+                            title="Excluir esta folha"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <span className="font-mono text-[11px] text-[#8e8e93]">
+                        Página {index + 1} de {pages.length}
+                      </span>
+                    </footer>
+                  </article>
+                );
+              })}
+
+              {/* Add Another A4 Page at Bottom */}
+              {!isReadOnly && (
+                <button
+                  type="button"
+                  onClick={handleAddNewPage}
+                  className="w-full max-w-[820px] py-4 border border-dashed border-white/[0.15] hover:border-[rgba(46,230,168,0.5)] bg-[#1c1c1e]/50 hover:bg-[rgba(46,230,168,0.06)] text-[#98989f] hover:text-[#2ee6a8] rounded-[18px] text-[13px] font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 text-[#2ee6a8]" />
+                  <span>Adicionar Nova Folha A4 Embaixo</span>
+                </button>
+              )}
+
+              {/* TEACHER EVALUATION & STAMP PANEL */}
+              {(userRole === 'teacher' || inspectStudentEmail) && (
+                <section className="w-full max-w-[820px] bg-[#1c1c1e] border border-[rgba(46,230,168,0.28)] rounded-[22px] p-5 sm:p-6 shadow-2xl">
+                  <div className="flex items-center gap-2.5 mb-4">
+                    <div className="w-8 h-8 rounded-[10px] bg-[rgba(46,230,168,0.14)] text-[#2ee6a8] flex items-center justify-center">
+                      <Award className="w-4 h-4" />
+                    </div>
+                    <h2 className="text-[14px] font-bold text-[#f5f5f7]">
+                      Mesa de Avaliação & Carimbo Virtual
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    {/* 1. Stamp Picker */}
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f] mb-2">
+                        Carimbo Digital
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {AVAILABLE_STAMPS.map((stamp) => {
+                          const isSelected = selectedStampType === stamp.type;
+                          return (
+                            <button
+                              key={stamp.type}
+                              type="button"
+                              onClick={() => setSelectedStampType(stamp.type)}
+                              className={`p-2.5 rounded-[12px] text-left border text-xs transition cursor-pointer flex flex-col justify-between ${
+                                isSelected
+                                  ? 'bg-[rgba(46,230,168,0.16)] border-[#2ee6a8] text-[#f5f5f7]'
+                                  : 'bg-[#141618] border-white/[0.08] text-[#98989f] hover:text-[#f5f5f7]'
+                              }`}
+                            >
+                              <span className="font-bold text-[11px]" style={{ color: isSelected ? '#2ee6a8' : stamp.color }}>
+                                {stamp.label}
+                              </span>
+                              <span className="text-[10px] opacity-75">{stamp.subLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 2. Teacher Feedback Comment */}
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f] mb-2">
+                        Observação (Opcional)
+                      </label>
+                      <textarea
+                        value={teacherComment}
+                        onChange={(e) => setTeacherComment(e.target.value)}
+                        placeholder="Ex: Excelente resumo das organelas celulares!"
+                        className="w-full bg-[#141618] border border-white/[0.08] rounded-[14px] p-3 text-xs text-[#f5f5f7] placeholder-[#6e6e73] outline-none focus:border-[rgba(46,230,168,0.5)] resize-none h-[92px]"
+                      />
+                    </div>
+
+                    {/* 3. Action Button: Stamp Page */}
+                    <div>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f]">
+                          Página
+                        </label>
+                        <select
+                          value={targetPageIndexToStamp}
+                          onChange={(e) => setTargetPageIndexToStamp(Number(e.target.value))}
+                          className="bg-[#141618] border border-white/[0.08] text-xs text-[#f5f5f7] rounded-[10px] px-2.5 py-1.5 outline-none cursor-pointer"
+                        >
+                          {pages.map((p, idx) => {
+                            const pageStamp = p.stamp || (idx === 0 ? lastStamp : null);
+                            return (
+                              <option key={idx} value={idx}>
+                                Página {idx + 1} {pageStamp ? `[${pageStamp.label}]` : '[Pendente]'}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+
+                      {(() => {
+                        const pageStamp = pages[targetPageIndexToStamp]?.stamp || (targetPageIndexToStamp === 0 ? lastStamp : null);
+                        if (!pageStamp) return null;
+                        return (
+                          <div className="mb-2.5 p-2.5 rounded-[12px] bg-[rgba(255,214,10,0.1)] border border-[rgba(255,214,10,0.25)] text-[11px] text-[#ffd60a] flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>Já vistada ({pageStamp.label}). Confirmação será pedida.</span>
+                          </div>
+                        );
+                      })()}
+
+                      <button
+                        type="button"
+                        onClick={handleApplyTeacherStamp}
+                        disabled={isStamping || isLoadingNotebook}
+                        className="w-full h-[42px] bg-[#2ee6a8] hover:bg-[#49eab4] text-[#04241a] font-bold px-4 rounded-full text-[13px] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                      >
+                        {isLoadingNotebook ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Carregando notas...</span>
+                          </>
+                        ) : isStamping ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Salvando visto...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Award className="w-4 h-4" />
+                            <span>Carimbar e Devolver</span>
+                          </>
+                        )}
+                      </button>
+
+                      {notebookStatus === 'reviewed' && (
+                        <div className="mt-2.5 p-2.5 bg-[rgba(46,230,168,0.12)] border border-[rgba(46,230,168,0.28)] rounded-[14px] flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#2ee6a8] font-semibold flex items-center gap-1.5">
+                            <CheckCheck className="w-3.5 h-3.5" />
+                            Vistado ({lastStamp?.label || 'VISTO'})
+                          </span>
+                          {onCloseInspect && (
+                            <button
+                              type="button"
+                              onClick={onCloseInspect}
+                              className="text-[11px] bg-[#2ee6a8] hover:bg-[#49eab4] text-[#04241a] px-3 py-1 rounded-full font-bold transition cursor-pointer"
+                            >
+                              Voltar à Fila
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              )}
+            </main>
+          </div>
+        )}
+
+        {/* Modal: Pedir Visto à Professora */}
+        <AnimatePresence>
+          {requestReviewModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-[#1c1c1e] border border-white/[0.1] rounded-[24px] p-6 max-w-md w-full shadow-2xl text-[#f5f5f7]"
+              >
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-[12px] bg-[rgba(46,230,168,0.14)] text-[#2ee6a8] flex items-center justify-center">
+                      <Award className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-[15px] text-[#f5f5f7]">Pedir Visto à Professora</h3>
+                      <p className="text-[12px] text-[#98989f]">Envie seu caderno de Biologia</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRequestReviewModalOpen(false)}
+                    className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[#98989f] hover:text-white flex items-center justify-center cursor-pointer transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {pages.length > 1 && (
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f] mb-1.5">
+                        Folha a ser enviada
+                      </label>
+                      <select
+                        value={requestReviewPageIndex}
+                        onChange={(e) => setRequestReviewPageIndex(Number(e.target.value))}
+                        className="w-full bg-[#141618] border border-white/[0.08] rounded-[14px] p-2.5 text-xs text-[#f5f5f7] outline-none focus:border-[rgba(46,230,168,0.5)] cursor-pointer"
+                      >
+                        {pages.map((p, idx) => {
+                          const filled = isPageFilled(p);
+                          return (
+                            <option key={idx} value={idx}>
+                              Página {idx + 1}: {p.title?.trim() || '(Sem título)'} {p.stamp ? `[Já Vistada: ${p.stamp.label}]` : filled ? '[Pronta para Visto]' : '[Em branco]'}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f] mb-1.5">
+                      Professora / Professor
+                    </label>
+                    {teachersList.length > 0 ? (
+                      <select
+                        value={selectedTeacherEmail}
+                        onChange={(e) => setSelectedTeacherEmail(e.target.value)}
+                        className="w-full bg-[#141618] border border-white/[0.08] rounded-[14px] p-2.5 text-xs text-[#f5f5f7] outline-none focus:border-[rgba(46,230,168,0.5)] cursor-pointer"
+                      >
+                        {teachersList.map((t: any) => (
+                          <option key={t.email} value={t.email}>
+                            {t.nome_completo || t.email} {t.materia ? `(${t.materia})` : ''} - {t.email}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="p-3 bg-[rgba(255,214,10,0.1)] border border-[rgba(255,214,10,0.22)] rounded-[14px] text-xs text-[#ffd60a] flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold">Nenhum professor vinculado à sua turma</p>
+                          <p className="text-[11px] opacity-85 mt-0.5">
+                            Não há professores associados à turma {userTurma ? `"${userTurma}"` : 'atual'}. Verifique o código de acesso da sala virtual.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.04em] text-[#98989f] mb-1.5">
+                      Recado para a Professora (Opcional)
+                    </label>
+                    <textarea
+                      value={reviewMessage}
+                      onChange={(e) => setReviewMessage(e.target.value)}
+                      placeholder="Ex: Professora, finalizei as anotações do caderno de Biologia para o visto!"
+                      className="w-full bg-[#141618] border border-white/[0.08] rounded-[14px] p-3 text-xs text-[#f5f5f7] placeholder-[#6e6e73] outline-none focus:border-[rgba(46,230,168,0.5)] resize-none h-24"
+                    />
+                  </div>
+
+                  {!isPageFilled(pages[requestReviewPageIndex]) ? (
+                    <div className="p-3 bg-[rgba(255,214,10,0.1)] border border-[rgba(255,214,10,0.25)] rounded-[14px] text-xs text-[#ffd60a] flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-semibold">Folha em branco</p>
+                        <p className="text-[11px] opacity-85 mt-0.5">
+                          Você não pode pedir visto de uma folha em branco. Escreva suas anotações e título primeiro.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-[14px] bg-[rgba(46,230,168,0.1)] border border-[rgba(46,230,168,0.22)] text-xs text-[#2ee6a8] flex items-start gap-2">
+                      <FileText className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        A <strong>Folha {requestReviewPageIndex + 1} ({pages[requestReviewPageIndex]?.title || 'Anotações'})</strong> será enviada para a mesa da professora.
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setRequestReviewModalOpen(false)}
+                      className="flex-1 h-[40px] bg-white/[0.07] hover:bg-white/[0.12] text-[#f5f5f7] text-[13px] font-semibold rounded-full transition cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSubmitForReview}
+                      disabled={isSubmittingReview || !selectedTeacherEmail || teachersList.length === 0 || !isPageFilled(pages[requestReviewPageIndex])}
+                      className="flex-1 h-[40px] bg-[#2ee6a8] hover:bg-[#49eab4] disabled:bg-white/[0.07] disabled:text-[#6e6e73] text-[#04241a] text-[13px] font-bold rounded-full transition cursor-pointer flex items-center justify-center gap-1.5 disabled:cursor-not-allowed"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isSubmittingReview ? 'Enviando...' : 'Enviar para Visto'}</span>
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* OVERWRITE STAMP CONFIRMATION MODAL */}
+        <AnimatePresence>
+          {confirmOverwriteStampOpen && (
+            <div className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-[#1c1c1e] border border-[rgba(255,214,10,0.3)] rounded-[24px] p-6 max-w-md w-full shadow-2xl text-[#f5f5f7] space-y-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(255,214,10,0.14)] text-[#ffd60a] flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-[16px] text-[#f5f5f7]">Substituir Visto Anterior?</h3>
+                    <p className="text-[12px] text-[#98989f]">Página {targetPageIndexToStamp + 1}</p>
+                  </div>
+                </div>
+
+                {(() => {
+                  const currentStamp = pages[targetPageIndexToStamp]?.stamp || (targetPageIndexToStamp === 0 ? lastStamp : null);
+                  const nextStamp = AVAILABLE_STAMPS.find((s) => s.type === selectedStampType) || AVAILABLE_STAMPS[0];
+                  return (
+                    <>
+                      <div className="p-3.5 bg-[#141618] border border-white/[0.08] rounded-[16px] space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#98989f]">Selo Anterior:</span>
+                          <span
+                            className="font-bold px-2.5 py-0.5 rounded-full bg-white/[0.07]"
+                            style={{ color: currentStamp?.color || '#3b82f6' }}
+                          >
+                            {currentStamp?.label || 'VISTO'}
+                          </span>
+                        </div>
+                        {currentStamp?.teacherName && (
+                          <div className="text-[11px] text-[#6e6e73]">
+                            Prof(a). {currentStamp.teacherName} em {currentStamp.date}
+                          </div>
+                        )}
+                        {pages[targetPageIndexToStamp]?.reviewNotes && (
+                          <div className="text-[11px] text-[#d1d1d6] italic bg-white/[0.04] p-2 rounded-[10px]">
+                            "{pages[targetPageIndexToStamp]?.reviewNotes}"
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+                          <span className="text-[#98989f]">Novo Carimbo:</span>
+                          <span className="font-bold px-2.5 py-0.5 rounded-full bg-[rgba(46,230,168,0.14)] text-[#2ee6a8]">
+                            {nextStamp.label}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-[13px] text-[#d1d1d6] leading-relaxed">
+                        Deseja substituir o visto <strong className="text-[#ffd60a]">'{currentStamp?.label || 'Visto'}'</strong> pelo novo <strong className="text-[#2ee6a8]">'{nextStamp.label}'</strong>?
+                      </p>
+                    </>
+                  );
+                })()}
+
+                <div className="flex gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOverwriteStampOpen(false)}
+                    disabled={isStamping}
+                    className="flex-1 h-[40px] bg-white/[0.07] hover:bg-white/[0.12] text-[#f5f5f7] text-[13px] font-semibold rounded-full transition cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={executeApplyTeacherStamp}
+                    disabled={isStamping}
+                    className="flex-1 h-[40px] bg-[#ffd60a] hover:bg-[#ffe033] text-[#1c1a05] text-[13px] font-bold rounded-full transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    {isStamping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>Sim, substituir</span>
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* VALIDATION ERROR TOAST */}
+        <AnimatePresence>
+          {validationErrorToast && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-6 left-1/2 -translate-x-1/2 z-[10000] max-w-md w-full px-4"
+            >
+              <div className="p-4 rounded-[20px] bg-[#1c1c1e]/95 border border-[rgba(255,214,10,0.4)] text-[#f5f5f7] shadow-2xl backdrop-blur-xl flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-[#ffd60a] shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-bold text-xs text-[#ffd60a]">Atenção ao pedir visto</p>
+                  <p className="text-xs text-[#d1d1d6] mt-0.5">{validationErrorToast}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValidationErrorToast(null)}
+                  className="text-[#98989f] hover:text-white p-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
 
-      {/* VALIDATION ERROR TOAST (For empty pages, etc.) */}
-      <AnimatePresence>
-        {validationErrorToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-[10000] max-w-md w-full px-4"
-          >
-            <div className="p-4 rounded-2xl bg-amber-950/95 border border-amber-500/60 text-amber-100 shadow-2xl backdrop-blur-md flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-bold text-xs text-amber-100">Atenção ao pedir visto</p>
-                <p className="text-xs text-amber-200/90 mt-0.5">{validationErrorToast}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setValidationErrorToast(null)}
-                className="text-amber-400 hover:text-amber-100 p-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+      </div>
     </div>
   );
 }

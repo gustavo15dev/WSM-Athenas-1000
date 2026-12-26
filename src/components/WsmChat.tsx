@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import AthenasMarkdownRenderer from './AthenasMarkdownRenderer';
+import AthenasAnimatedMarkdown from './AthenasAnimatedMarkdown';
 import { motion, AnimatePresence } from 'motion/react';
 import { checkFastSafetyViolation } from '../utils/safetyCheck';
 import { WebSource, extractSourcesFromContent } from '../utils/tavilyAgent';
@@ -44,6 +45,7 @@ interface ChatMessage {
   startTime?: number;
   thinkingTimeSeconds?: number;
   reasoning?: string;
+  shouldAnimate?: boolean;
 }
 
 const extractThinkingTimeFromContent = (rawText: string): { cleanText: string; thinkingSeconds?: number; reasoning?: string } => {
@@ -328,19 +330,37 @@ const ChatMessageItem = React.memo(({
   msg,
   onOpenSources,
   onStartQuiz,
+  onAnimationComplete,
+  onAnimationTick,
   isBlinking = false,
   knownExamTitles = []
 }: { 
   msg: ChatMessage;
   onOpenSources?: (sources: WebSource[], targetUrl?: string) => void;
   onStartQuiz?: (quiz: QuizData) => void;
+  onAnimationComplete?: (msgId: string) => void;
+  onAnimationTick?: () => void;
   isBlinking?: boolean;
   knownExamTitles?: string[];
 }) => {
   const [copied, setCopied] = useState(false);
   const isAssistant = msg.role === 'assistant';
+  const isAnimating = Boolean(msg.shouldAnimate && !msg.isGenerating);
   const quizData = React.useMemo(() => isAssistant ? extractQuizData(msg.content) : null, [isAssistant, msg.content]);
   const cleanedContent = React.useMemo(() => isAssistant ? stripQuizDataTag(msg.content) : msg.content, [isAssistant, msg.content]);
+  const normalizedContent = React.useMemo(() => sanitizeAndNormalizeContent(cleanedContent), [cleanedContent]);
+
+  const handleSelectSource = React.useCallback((source: WebSource) => {
+    if (onOpenSources) {
+      onOpenSources(msg.sources || [source], source.url);
+    }
+  }, [onOpenSources, msg.sources]);
+
+  const handleAnimDone = React.useCallback(() => {
+    if (onAnimationComplete) {
+      onAnimationComplete(msg.id);
+    }
+  }, [onAnimationComplete, msg.id]);
 
   const handleCopy = async () => {
     try {
@@ -438,24 +458,25 @@ const ChatMessageItem = React.memo(({
 
             {/* Message Body (Transparent background, no card borders) */}
             <div className="text-neutral-200 text-[14px] md:text-[14.5px] leading-relaxed antialiased select-text pl-0.5 w-full">
-              {cleanedContent ? (
-                <AthenasMarkdownRenderer 
-                  content={sanitizeAndNormalizeContent(cleanedContent)} 
+              {normalizedContent ? (
+                <AthenasAnimatedMarkdown
+                  content={normalizedContent}
                   sources={msg.sources}
-                  onSelectSource={(source) => {
-                    if (onOpenSources) {
-                      onOpenSources(msg.sources || [source], source.url);
-                    }
-                  }}
+                  onSelectSource={handleSelectSource}
+                  animate={isAnimating && !msg.isGenerating}
+                  onComplete={handleAnimDone}
+                  onTick={onAnimationTick}
                 />
               ) : null}
 
               {/* Card interativo largo do Quiz quando gerado pela IA */}
-              {quizData && (
-                <QuizLauncherCard 
-                  quiz={quizData} 
-                  onStart={() => onStartQuiz && onStartQuiz(quizData)} 
-                />
+              {quizData && !isAnimating && !msg.isGenerating && (
+                <div className="athenas-anim-actions-in">
+                  <QuizLauncherCard 
+                    quiz={quizData} 
+                    onStart={() => onStartQuiz && onStartQuiz(quizData)} 
+                  />
+                </div>
               )}
 
               {/* Real-time generating indicator with 3x3 animated grid + live timer */}
@@ -464,9 +485,9 @@ const ChatMessageItem = React.memo(({
               )}
             </div>
 
-            {/* Action Bar Beneath AI Message: Sources Button (if available) + Copy Button (Only shown when generation completed) */}
-            {!msg.isGenerating && msg.content && (
-              <div className="flex items-center gap-2 pt-1 text-neutral-500 pl-0.5">
+            {/* Action Bar Beneath AI Message: Sources Button (if available) + Copy Button (Only shown when generation and typing animation completed) */}
+            {!msg.isGenerating && !isAnimating && msg.content && (
+              <div className="flex items-center gap-2 pt-1 text-neutral-500 pl-0.5 athenas-anim-actions-in">
                 {msg.sources && msg.sources.length > 0 && (
                   <button
                     type="button"
@@ -1254,6 +1275,19 @@ export default function WsmChat({
     }
   }, [messages, isLoading, isTyping]);
 
+  const handleAnimationComplete = React.useCallback((msgId: string) => {
+    setMessages(prev => prev.map(m => (m.id === msgId && m.shouldAnimate) ? { ...m, shouldAnimate: false } : m));
+  }, []);
+
+  const handleAnimationTick = React.useCallback(() => {
+    const el = chatContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom < 260) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     const cleanAssistiveMml = () => {
@@ -1391,7 +1425,8 @@ export default function WsmChat({
           id: `msg-${Date.now() + 1}`,
           role: 'assistant',
           content: safetyViolationMsg,
-          timestamp: new Date()
+          timestamp: new Date(),
+          shouldAnimate: true
         };
 
         setMessages(prev => [...prev, botResponse]);
@@ -1651,7 +1686,8 @@ export default function WsmChat({
                   sources: finalSources.length > 0 ? finalSources : undefined,
                   isGenerating: false,
                   isDelayed: false,
-                  thinkingTimeSeconds: durationSec
+                  thinkingTimeSeconds: durationSec,
+                  shouldAnimate: true
                 } : m));
               } else if (eventData.type === "error") {
                 const errStr = String(eventData.error || "");
@@ -1701,7 +1737,8 @@ export default function WsmChat({
           reasoning: finalReasoning,
           sources: finalSources.length > 0 ? finalSources : undefined,
           isGenerating: false,
-          thinkingTimeSeconds: durationSec
+          thinkingTimeSeconds: durationSec,
+          shouldAnimate: true
         } : m));
       }
 
@@ -2106,6 +2143,8 @@ export default function WsmChat({
                   msg={msg} 
                   onOpenSources={handleOpenSources}
                   onStartQuiz={(quiz) => setActiveQuiz(quiz)}
+                  onAnimationComplete={handleAnimationComplete}
+                  onAnimationTick={handleAnimationTick}
                   isBlinking={isBlinking}
                   knownExamTitles={allExamTitles}
                 />

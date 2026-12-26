@@ -18,7 +18,8 @@ import {
   Monitor,
   Loader2,
   Flag,
-  AlertTriangle
+  AlertTriangle,
+  ChevronRight
 } from 'lucide-react';
 import { supabase } from '../supabase';
 import { MockExam, MockExamQuestion, MockSubmission } from '../types';
@@ -1986,423 +1987,591 @@ export default function StudentSimulados({
   };
 
   return (
-    <div id="student-simulados-root" className="space-y-8 animate-fadeIn">
+    <div id="student-simulados-root" className="w-full relative">
       {successMsg && (
-        <div className="p-4 bg-emerald-950/20 border border-emerald-500/30 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-400 animate-slideUp">
-          <CheckCircle className="w-5 h-5 shrink-0" />
+        <div className="max-w-[880px] mx-auto mb-5 p-3.5 bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.28)] rounded-2xl flex items-center gap-2.5 text-[13px] text-[#6ee7b7] animate-slideUp">
+          <CheckCircle className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-4 bg-rose-950/20 border border-rose-500/25 rounded-2xl flex items-center gap-2.5 text-xs text-rose-400 animate-slideUp">
-          <AlertCircle className="w-5 h-5 shrink-0" />
+        <div className="max-w-[880px] mx-auto mb-5 p-3.5 bg-rose-500/10 border border-rose-500/25 rounded-2xl flex items-center gap-2.5 text-[13px] text-rose-300 animate-slideUp">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {!activeExam && !reviewSubmission ? (
         /* LIST VIEW MODE */
-        <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-neutral-950/20 border border-emerald-950/10 backdrop-blur-md">
-            <h2 className="text-xl font-bold text-neutral-100 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-emerald-400" />
-              Simulados e Provas Virtuais Disponíveis
-            </h2>
-            <p className="text-neutral-400 text-xs mt-1">
-              Faça simulados elaborados por seus professores de forma online. Obtenha nota em tempo real e verifique o gabarito comentado imediatamente ao submeter.
-            </p>
-          </div>
+        <div className="relative max-w-[880px] mx-auto w-full pb-16 font-sans text-[#f5f5f7]">
+          {/* Subtle top-right ambient mint glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 -right-12 w-[560px] h-[320px] rounded-full opacity-100"
+            style={{
+              background:
+                'radial-gradient(closest-side, rgba(52,211,153,0.085), transparent 72%)',
+            }}
+          />
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-5">
-              {/* Tabs header */}
-              <div className="flex border-b border-neutral-900 pb-1 gap-6 mb-4">
-                <button
-                  onClick={() => setSimuladosSubTab('pendentes')}
-                  className={`pb-2 text-xs font-bold uppercase tracking-wider transition-all relative cursor-pointer flex items-center gap-1.5 ${
-                    simuladosSubTab === 'pendentes'
-                      ? 'text-emerald-400 font-extrabold'
-                      : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  <span>Disponíveis para Realizar</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold min-w-[20px] text-center ${
-                    simuladosSubTab === 'pendentes' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-neutral-900 text-neutral-500'
-                  }`}>
-                    {isLoading && availableExams.length === 0 ? (
-                      <Loader2 className="w-2.5 h-2.5 animate-spin inline-block" />
-                    ) : (
-                      availableExams.filter(isExamPending).length
-                    )}
-                  </span>
-                  {simuladosSubTab === 'pendentes' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-500 rounded-full animate-fadeIn" />
-                  )}
-                </button>
-                <button
-                  onClick={() => setSimuladosSubTab('realizados')}
-                  className={`pb-2 text-xs font-bold uppercase tracking-wider transition-all relative cursor-pointer flex items-center gap-1.5 ${
-                    simuladosSubTab === 'realizados'
-                      ? 'text-emerald-400 font-extrabold'
-                      : 'text-neutral-500 hover:text-neutral-300'
-                  }`}
-                >
-                  <span>Meus Simulados Concluídos</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold min-w-[20px] text-center ${
-                    simuladosSubTab === 'realizados' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-neutral-900 text-neutral-500'
-                  }`}>
-                    {isLoading && availableExams.length === 0 ? (
-                      <Loader2 className="w-2.5 h-2.5 animate-spin inline-block" />
-                    ) : (
-                      availableExams.filter(isExamCompleted).length
-                    )}
-                  </span>
-                  {simuladosSubTab === 'realizados' && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-500 rounded-full animate-fadeIn" />
-                  )}
-                </button>
-              </div>
+          <div className="relative z-10">
+            {/* Header */}
+            <header className="pt-1">
+              <p className="text-[13px] font-semibold text-[#34d399]">
+                Simulados e Provas Virtuais Disponíveis
+              </p>
+              <h1 className="text-[28px] sm:text-[30px] font-bold tracking-[-0.025em] leading-[1.15] text-[#f5f5f7] mt-1">
+                Simulados
+              </h1>
+              <p className="text-[14.5px] text-[rgba(235,235,245,0.6)] mt-1.5 leading-relaxed max-w-[680px]">
+                Faça simulados elaborados por seus professores de forma online. Obtenha nota em tempo real e verifique o gabarito comentado imediatamente ao submeter.
+              </p>
+            </header>
 
-              {simuladosSubTab === 'pendentes' ? (
-                (() => {
-                  if (isLoading && availableExams.length === 0) {
-                    return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {[1, 2].map(n => (
-                          <div key={n} className="p-5 rounded-2xl bg-neutral-950/40 border border-neutral-900 animate-pulse space-y-4">
-                            <div className="h-4 bg-neutral-900 rounded w-1/3" />
-                            <div className="h-5 bg-neutral-850 rounded w-3/4" />
-                            <div className="h-3 bg-neutral-900 rounded w-1/2" />
-                            <div className="h-9 bg-neutral-900/60 rounded-xl mt-4" />
+            {(() => {
+              const pendingExams = availableExams.filter(isExamPending);
+              const completedExams = availableExams.filter(isExamCompleted);
+
+              const gradedSubmissions = mySubmissions.filter((sub) => {
+                const exam = availableExams.find((ex) => ex.id === sub.mock_exam_id);
+                const status = getExamSubmissionStatus(exam, sub);
+                return !status.hasPendingWritten;
+              });
+
+              const avgNumeric =
+                gradedSubmissions.length > 0
+                  ? gradedSubmissions.reduce((a, b) => a + b.score, 0) / gradedSubmissions.length
+                  : null;
+              const avgDisplay =
+                avgNumeric !== null
+                  ? avgNumeric.toFixed(1)
+                  : mySubmissions.length > 0
+                    ? '—'
+                    : '0.0';
+              const avgPct =
+                avgNumeric !== null ? Math.min(100, Math.max(0, (avgNumeric / 10) * 100)) : 0;
+
+              return (
+                <>
+                  {/* 2 Quick Stat Cards (also switch tabs cleanly) */}
+                  <div className="grid grid-cols-2 gap-3 mt-6">
+                    <button
+                      type="button"
+                      onClick={() => setSimuladosSubTab('pendentes')}
+                      className={`text-left p-4 sm:p-[18px] rounded-[20px] backdrop-blur-[14px] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                        simuladosSubTab === 'pendentes'
+                          ? 'bg-white/[0.065] border-[rgba(52,211,153,0.34)]'
+                          : 'bg-white/[0.045] hover:bg-white/[0.06] border-white/[0.08]'
+                      }`}
+                    >
+                      <div className="w-[38px] h-[38px] rounded-full bg-[rgba(52,211,153,0.14)] text-[#34d399] flex items-center justify-center shrink-0">
+                        <ClipboardList className="w-[18px] h-[18px] stroke-[2]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[24px] font-bold tracking-[-0.02em] leading-none text-[#f5f5f7] tabular-nums">
+                          {isLoading && availableExams.length === 0 ? (
+                            <Loader2 className="w-5 h-5 animate-spin text-[#34d399]" />
+                          ) : (
+                            pendingExams.length
+                          )}
+                        </div>
+                        <div className="text-[12.5px] text-[rgba(235,235,245,0.6)] mt-1 truncate">
+                          Disponíveis para realizar
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSimuladosSubTab('realizados')}
+                      className={`text-left p-4 sm:p-[18px] rounded-[20px] backdrop-blur-[14px] border transition-all cursor-pointer flex items-center gap-3.5 ${
+                        simuladosSubTab === 'realizados'
+                          ? 'bg-white/[0.065] border-[rgba(52,211,153,0.34)]'
+                          : 'bg-white/[0.045] hover:bg-white/[0.06] border-white/[0.08]'
+                      }`}
+                    >
+                      <div
+                        className={`w-[38px] h-[38px] rounded-full flex items-center justify-center shrink-0 ${
+                          simuladosSubTab === 'realizados'
+                            ? 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                            : 'bg-white/[0.07] text-[rgba(235,235,245,0.75)]'
+                        }`}
+                      >
+                        <Check className="w-[18px] h-[18px] stroke-[2.2]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[24px] font-bold tracking-[-0.02em] leading-none text-[#f5f5f7] tabular-nums">
+                          {isLoading && availableExams.length === 0 ? (
+                            <Loader2 className="w-5 h-5 animate-spin text-[#34d399]" />
+                          ) : (
+                            completedExams.length
+                          )}
+                        </div>
+                        <div className="text-[12.5px] text-[rgba(235,235,245,0.6)] mt-1 truncate">
+                          Meus simulados concluídos
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Active Tab Section */}
+                  <div className="flex items-center justify-between mt-7 mb-2.5 px-1">
+                    <h2 className="text-[13px] font-semibold text-[rgba(235,235,245,0.6)]">
+                      {simuladosSubTab === 'pendentes'
+                        ? 'Disponíveis para realizar'
+                        : 'Meus simulados concluídos'}
+                    </h2>
+                    <div className="inline-flex items-center p-[2.5px] bg-white/[0.055] rounded-full gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setSimuladosSubTab('pendentes')}
+                        className={`px-3 py-1 text-[11.5px] rounded-full transition-all cursor-pointer ${
+                          simuladosSubTab === 'pendentes'
+                            ? 'bg-white/[0.14] text-white font-semibold'
+                            : 'text-[rgba(235,235,245,0.55)] hover:text-[#f5f5f7] font-medium'
+                        }`}
+                      >
+                        Pendentes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSimuladosSubTab('realizados')}
+                        className={`px-3 py-1 text-[11.5px] rounded-full transition-all cursor-pointer ${
+                          simuladosSubTab === 'realizados'
+                            ? 'bg-white/[0.14] text-white font-semibold'
+                            : 'text-[rgba(235,235,245,0.55)] hover:text-[#f5f5f7] font-medium'
+                        }`}
+                      >
+                        Concluídos
+                      </button>
+                    </div>
+                  </div>
+
+                  {simuladosSubTab === 'pendentes' ? (
+                    isLoading && availableExams.length === 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {[1, 2].map((n) => (
+                          <div
+                            key={n}
+                            className="p-5 rounded-[20px] bg-white/[0.045] border border-white/[0.08] animate-pulse space-y-3.5"
+                          >
+                            <div className="h-4 bg-white/[0.08] rounded-full w-1/3" />
+                            <div className="h-5 bg-white/[0.09] rounded-lg w-3/4" />
+                            <div className="h-3 bg-white/[0.06] rounded-lg w-1/2" />
+                            <div className="h-9 bg-white/[0.07] rounded-full mt-3" />
                           </div>
                         ))}
                       </div>
-                    );
-                  }
-
-                  const pendingExams = availableExams.filter(isExamPending);
-                  if (pendingExams.length === 0) {
-                    return (
-                      <div className="py-16 text-center border border-dashed border-neutral-900 rounded-3xl bg-neutral-950/20">
-                        <BookOpen className="w-9 h-9 text-neutral-700 mx-auto mb-2" />
-                        <p className="text-sm font-semibold text-neutral-400">Nenhum simulado pendente.</p>
-                        <p className="text-xs text-neutral-550 mt-1">Nenhum simulado pendente de resposta neste momento. Excelente trabalho!</p>
+                    ) : pendingExams.length === 0 ? (
+                      <div className="rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[14px] py-12 px-6 text-center">
+                        <div className="w-[52px] h-[52px] rounded-full bg-[rgba(52,211,153,0.14)] text-[#34d399] flex items-center justify-center mx-auto mb-3.5">
+                          <Check className="w-6 h-6 stroke-[2.2]" />
+                        </div>
+                        <p className="text-[16px] font-semibold text-[#f5f5f7]">
+                          Nenhum simulado pendente
+                        </p>
+                        <p className="text-[13.5px] text-[rgba(235,235,245,0.6)] mt-1 max-w-[360px] mx-auto leading-relaxed">
+                          Nenhum simulado pendente de resposta neste momento. Excelente trabalho!
+                        </p>
+                        {completedExams.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSimuladosSubTab('realizados')}
+                            className="mt-4 h-[36px] px-4 rounded-full bg-[rgba(52,211,153,0.14)] hover:bg-[rgba(52,211,153,0.22)] text-[#3ee6a8] text-[13px] font-semibold transition-colors cursor-pointer"
+                          >
+                            Ver simulados concluídos
+                          </button>
+                        )}
                       </div>
-                    );
-                  }
-                  return (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {pendingExams.map((exam) => {
-                        const isDeadlinePassed = exam.deadline ? new Date(exam.deadline) < new Date() : false;
-                        const subForExam = mySubmissions.find(s => s.mock_exam_id === exam.id);
-                        const isResuming = subForExam?.telemetry?.is_unfinished === true;
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {pendingExams.map((exam) => {
+                          const isDeadlinePassed = exam.deadline
+                            ? new Date(exam.deadline) < new Date()
+                            : false;
+                          const subForExam = mySubmissions.find((s) => s.mock_exam_id === exam.id);
+                          const isResuming = subForExam?.telemetry?.is_unfinished === true;
+                          const { settings, cleanDescription } = parseExamSettings(exam.description);
+                          const isCont =
+                            settings.mode === 'controlled' || settings.is_controlled === true;
+
+                          return (
+                            <article
+                              key={exam.id}
+                              className="p-5 rounded-[20px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] hover:border-[rgba(52,211,153,0.28)] backdrop-blur-[14px] transition-all flex flex-col justify-between gap-4"
+                            >
+                              <div className="space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-full text-[11px] font-semibold ${
+                                      isResuming
+                                        ? 'bg-amber-500/15 text-amber-300'
+                                        : 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        isResuming ? 'bg-amber-400' : 'bg-[#34d399]'
+                                      }`}
+                                    />
+                                    {isResuming ? 'Em andamento' : 'Disponível'}
+                                  </span>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`text-[11px] font-medium px-2.5 h-[22px] inline-flex items-center rounded-full ${
+                                        isCont
+                                          ? 'bg-rose-500/15 text-rose-300'
+                                          : 'bg-white/[0.07] text-[rgba(235,235,245,0.75)]'
+                                      }`}
+                                    >
+                                      {isCont ? 'Controlado' : 'Ritmo Livre'}
+                                    </span>
+                                    {exam.subject && (
+                                      <span className="text-[11px] font-semibold text-[#3ee6a8] bg-[rgba(52,211,153,0.12)] px-2.5 h-[22px] inline-flex items-center rounded-full">
+                                        {exam.subject}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[#f5f5f7] leading-snug">
+                                    {exam.title}
+                                  </h3>
+                                  <p className="text-[13px] text-[rgba(235,235,245,0.6)] mt-1 line-clamp-2 leading-relaxed">
+                                    {cleanDescription || 'Sem instruções específicas.'}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.07] text-[12px] text-[rgba(235,235,245,0.5)]">
+                                  {exam.deadline ? (
+                                    <span className="inline-flex items-center gap-1.5 text-[rgba(235,235,245,0.72)]">
+                                      <Clock className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+                                      Prazo: {new Date(exam.deadline).toLocaleString('pt-BR')}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                                      Sem prazo limite
+                                    </span>
+                                  )}
+                                  <span>
+                                    {exam.questions?.length || 0} questões · Prof.{' '}
+                                    {exam.teacher_name || 'Docente'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                {isDeadlinePassed && !isResuming ? (
+                                  <>
+                                    <span className="text-[12px] font-medium text-rose-300 bg-rose-500/12 px-3 h-[28px] inline-flex items-center rounded-full">
+                                      Prazo expirado
+                                    </span>
+                                    <button
+                                      disabled
+                                      className="h-[36px] px-4 bg-white/[0.05] text-[rgba(235,235,245,0.35)] rounded-full text-[13px] font-semibold cursor-not-allowed"
+                                    >
+                                      Fechado
+                                    </button>
+                                  </>
+                                ) : (
+                                  <div className="flex items-center justify-end gap-2 w-full">
+                                    {onStudyForExam && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          onStudyForExam(
+                                            exam.title,
+                                            cleanDescription ||
+                                              exam.description ||
+                                              'Assuntos do simulado'
+                                          );
+                                        }}
+                                        className="h-[36px] px-3.5 rounded-full text-[12.5px] font-medium flex items-center gap-1.5 bg-white/[0.06] hover:bg-white/[0.1] text-[rgba(235,235,245,0.88)] transition-colors cursor-pointer"
+                                        title="Estudar e revisar este conteúdo com o tutor IA"
+                                      >
+                                        <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
+                                        <span>Estudar com IA</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartExam(exam)}
+                                      className={`h-[36px] px-4 rounded-full text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.98] ${
+                                        isResuming
+                                          ? 'bg-amber-400 hover:bg-amber-300 text-neutral-950'
+                                          : 'bg-[#34d399] hover:bg-[#3ee6a8] text-[#051a12]'
+                                      }`}
+                                    >
+                                      <span>{isResuming ? 'Retomar' : 'Iniciar simulado'}</span>
+                                      <ArrowRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )
+                  ) : isLoading && availableExams.length === 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {[1, 2].map((n) => (
+                        <div
+                          key={n}
+                          className="p-5 rounded-[20px] bg-white/[0.045] border border-white/[0.08] animate-pulse space-y-3.5"
+                        >
+                          <div className="h-4 bg-white/[0.08] rounded-full w-1/3" />
+                          <div className="h-5 bg-white/[0.09] rounded-lg w-3/4" />
+                          <div className="h-3 bg-white/[0.06] rounded-lg w-1/2" />
+                          <div className="h-9 bg-white/[0.07] rounded-full mt-3" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : completedExams.length === 0 ? (
+                    <div className="rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[14px] py-12 px-6 text-center">
+                      <div className="w-[52px] h-[52px] rounded-full bg-white/[0.07] text-[rgba(235,235,245,0.65)] flex items-center justify-center mx-auto mb-3.5">
+                        <Trophy className="w-6 h-6" />
+                      </div>
+                      <p className="text-[16px] font-semibold text-[#f5f5f7]">
+                        Nenhum simulado concluído ainda
+                      </p>
+                      <p className="text-[13.5px] text-[rgba(235,235,245,0.6)] mt-1 max-w-[360px] mx-auto leading-relaxed">
+                        Os simulados que você realizar aparecerão aqui com suas notas e gabaritos.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {completedExams.map((exam) => {
+                        const submission = mySubmissions.find(
+                          (sub) => sub.mock_exam_id === exam.id
+                        )!;
+                        const status = getExamSubmissionStatus(exam, submission);
+                        const { settings, cleanDescription } = parseExamSettings(exam.description);
 
                         return (
-                          <div key={exam.id} className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 via-neutral-950/90 to-neutral-950 border border-emerald-500/50 hover:border-emerald-400 transition-all flex flex-col justify-between space-y-4 shadow-[0_0_25px_rgba(30, 185, 150,0.18)] hover:shadow-[0_0_35px_rgba(30, 185, 150,0.3)] relative overflow-hidden group">
-                            {/* Glowing radial background highlight */}
-                            <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-emerald-500/25 transition-all" />
-
-                            <div className="relative z-10 space-y-3">
-                              {/* Top Active Badge & Deadline */}
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-wider animate-pulse">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                                  SIMULADO DISPONÍVEL
+                          <article
+                            key={exam.id}
+                            className="p-5 rounded-[20px] bg-white/[0.045] hover:bg-white/[0.06] border border-white/[0.08] backdrop-blur-[14px] transition-all flex flex-col justify-between gap-4"
+                          >
+                            <div className="space-y-2.5">
+                              <div className="flex items-start justify-between gap-3">
+                                <span
+                                  className={`text-[11px] font-semibold px-2.5 h-[22px] inline-flex items-center rounded-full ${
+                                    status.hasPendingWritten
+                                      ? 'bg-amber-500/15 text-amber-300'
+                                      : 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                                  }`}
+                                >
+                                  {status.hasPendingWritten ? 'Correção pendente' : 'Concluído'}
                                 </span>
 
-                                <div className="flex items-center gap-1.5">
-                                  {(() => {
-                                    const { settings } = parseExamSettings(exam.description);
-                                    const isCont = settings.mode === 'controlled' || settings.is_controlled === true;
-                                    return (
-                                      <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                                        isCont 
-                                          ? 'bg-red-500/10 text-red-400 border-red-500/20' 
-                                          : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                      }`}>
-                                        {isCont ? 'Controlado' : 'Ritmo Livre'}
-                                      </span>
-                                    );
-                                  })()}
-                                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full font-sans uppercase">
-                                    {exam.subject}
+                                <div className="text-right shrink-0">
+                                  <div
+                                    className={`text-[18px] font-bold leading-none tabular-nums ${
+                                      status.hasPendingWritten
+                                        ? 'text-amber-300'
+                                        : submission.score >= 7
+                                          ? 'text-[#34d399]'
+                                          : 'text-amber-300'
+                                    }`}
+                                  >
+                                    {status.hasPendingWritten
+                                      ? status.isPurelyWritten
+                                        ? '—'
+                                        : `${status.objectiveEarned.toFixed(1)}*`
+                                      : submission.score.toFixed(1)}
+                                    <span className="text-[12px] font-medium text-[rgba(235,235,245,0.45)]">
+                                      {' '}
+                                      / {status.totalExamPoints.toFixed(1)}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10.5px] text-[rgba(235,235,245,0.45)] block mt-0.5">
+                                    {status.hasPendingWritten
+                                      ? status.isPurelyWritten
+                                        ? 'Aguardando nota'
+                                        : 'Nota parcial'
+                                      : 'Nota final'}
                                   </span>
                                 </div>
                               </div>
 
                               <div>
-                                <h4 className="text-sm font-extrabold text-neutral-100 group-hover:text-emerald-200 transition-colors">{exam.title}</h4>
-                                <p className="text-xs text-neutral-400 mt-1 line-clamp-2 leading-relaxed">{parseExamSettings(exam.description).cleanDescription || "Sem instruções específicas."}</p>
+                                <h3 className="text-[15.5px] font-semibold text-[#f5f5f7] leading-snug">
+                                  {exam.title}
+                                </h3>
+                                <p className="text-[12.5px] text-[rgba(235,235,245,0.55)] mt-1 line-clamp-1">
+                                  {cleanDescription || 'Sem instruções específicas.'}
+                                </p>
                               </div>
 
-                              {isResuming && (
-                                <p className="text-[10px] text-amber-300 font-mono font-extrabold flex items-center gap-1 bg-amber-500/20 border border-amber-500/30 w-fit px-2.5 py-1 rounded-lg animate-pulse">
-                                  Tentativa em Andamento (Clique para Retomar)
-                                </p>
-                              )}
-
-                              <div className="flex flex-wrap items-center justify-between text-[10px] font-mono text-neutral-400 pt-2 border-t border-emerald-900/40 gap-2">
-                                {exam.deadline ? (
-                                  <span className="flex items-center gap-1 text-emerald-300 font-bold bg-neutral-900/80 px-2 py-0.5 rounded border border-emerald-900/50">
-                                    <Clock className="w-3 h-3 text-emerald-400 shrink-0 animate-spin" style={{ animationDuration: '6s' }} />
-                                    Prazo: {new Date(exam.deadline).toLocaleString('pt-BR')}
+                              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06] text-[12px] text-[rgba(235,235,245,0.5)]">
+                                {status.hasPendingWritten ? (
+                                  <span className="text-amber-300/90 font-medium truncate">
+                                    {status.isPurelyWritten
+                                      ? 'Aguardando correção manual'
+                                      : `${status.objectiveCorrectCount} obj. · ${status.pendingWrittenCount} disc. pendente(s)`}
                                   </span>
                                 ) : (
-                                  <span className="flex items-center gap-1 text-neutral-400 font-semibold">
-                                    <Clock className="w-3 h-3 text-neutral-500 shrink-0" />
-                                    Sem prazo limite
+                                  <span className="tabular-nums">
+                                    {submission.correct_count} de {submission.total_questions} acertos
                                   </span>
                                 )}
-                                <span className="text-neutral-500">
-                                  {exam.questions?.length || 0} Questões • Prof. {exam.teacher_name || "Docente"}
+                                <span className="tabular-nums shrink-0">
+                                  {new Date(submission.submitted_at).toLocaleDateString('pt-BR')}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="pt-2 border-t border-emerald-900/30 flex items-center justify-between relative z-10">
-                              {isDeadlinePassed && !isResuming ? (
-                                <>
-                                  <span className="text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">Prazo Expirado</span>
-                                  <button disabled className="px-3 py-1.5 bg-neutral-950 text-neutral-600 rounded-lg text-xs font-semibold cursor-not-allowed border border-neutral-900">
-                                    Fechado
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${isResuming ? 'text-amber-300 bg-amber-500/15 border-amber-500/30' : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'}`}>
-                                    {isResuming ? 'Em Andamento' : 'Ação Requerida'}
-                                  </span>
-                                  <div className="flex items-center gap-2">
-                                    {onStudyForExam && (
-                                      <button
-                                        onClick={() => {
-                                          const { cleanDescription } = parseExamSettings(exam.description || '');
-                                          onStudyForExam(exam.title, cleanDescription || exam.description || 'Assuntos do simulado');
-                                        }}
-                                        className="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-850 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400 transition-all cursor-pointer shadow"
-                                        title="Estudar e revisar este conteúdo com o tutor IA"
-                                      >
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Estudar com IA</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={() => handleStartExam(exam)}
-                                      className={`px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all shadow-md active:scale-98 ${
-                                        isResuming 
-                                          ? 'bg-amber-400 hover:bg-amber-300 text-neutral-950 shadow-amber-400/20'
-                                          : 'bg-emerald-400 hover:bg-emerald-300 text-neutral-950 shadow-emerald-400/25 border border-emerald-300/40'
-                                      }`}
-                                    >
-                                      <span>{isResuming ? 'Retomar Simulado' : 'Iniciar Simulado Agora'}</span>
-                                      <ArrowRight className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </>
+                            <div className="flex items-center justify-end gap-2">
+                              {settings.is_controlled === false && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartExam(exam)}
+                                  className="h-[34px] px-3.5 bg-white/[0.06] hover:bg-white/[0.11] text-[#f5f5f7] rounded-full text-[12.5px] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                                >
+                                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                                  <span>Refazer</span>
+                                </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSubmissionReview(exam, submission)}
+                                className="h-[34px] px-4 bg-[rgba(52,211,153,0.14)] hover:bg-[rgba(52,211,153,0.22)] text-[#3ee6a8] rounded-full text-[12.5px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Ver gabarito</span>
+                              </button>
                             </div>
-                          </div>
+                          </article>
                         );
                       })}
                     </div>
-                  );
-                })()
-              ) : (
-                (() => {
-                  if (isLoading && availableExams.length === 0) {
-                    return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {[1, 2].map(n => (
-                          <div key={n} className="p-5 rounded-2xl bg-neutral-950/40 border border-neutral-900 animate-pulse space-y-4">
-                            <div className="h-4 bg-neutral-900 rounded w-1/3" />
-                            <div className="h-5 bg-neutral-850 rounded w-3/4" />
-                            <div className="h-3 bg-neutral-900 rounded w-1/2" />
-                            <div className="h-9 bg-neutral-900/60 rounded-xl mt-4" />
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  }
+                  )}
 
-                  const completedExams = availableExams.filter(isExamCompleted);
-                  if (completedExams.length === 0) {
-                    return (
-                      <div className="py-16 text-center border border-dashed border-neutral-900 rounded-3xl bg-neutral-950/20">
-                        <Trophy className="w-9 h-9 text-neutral-700 mx-auto mb-2 animate-bounce" />
-                        <p className="text-sm font-semibold text-neutral-400">Nenhum simulado concluído ainda.</p>
-                        <p className="text-xs text-neutral-550 mt-1">Os simulados que você realizar e enviar aparecerão aqui com as suas notas e gabaritos!</p>
+                  {/* Section: Sua performance geral */}
+                  <h2 className="text-[13px] font-semibold text-[rgba(235,235,245,0.6)] mt-7 mb-2.5 ml-1">
+                    Sua performance geral
+                  </h2>
+                  <section className="rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[14px] p-5">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="text-[12.5px] text-[rgba(235,235,245,0.6)] block">
+                          Simulados feitos
+                        </span>
+                        <div className="text-[28px] font-bold tracking-[-0.025em] leading-[1.15] text-[#f5f5f7] mt-1 tabular-nums">
+                          {mySubmissions.length}
+                        </div>
                       </div>
-                    );
-                  }
-                  return (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {completedExams.map((exam) => {
-                        const submission = mySubmissions.find(sub => sub.mock_exam_id === exam.id)!;
-                        const status = getExamSubmissionStatus(exam, submission);
-                        
-                        const scoreColor = status.hasPendingWritten
-                          ? 'text-amber-400 border-amber-500/30 bg-amber-500/10'
-                          : submission.score >= 7.0 
-                          ? 'text-emerald-450 border-emerald-500/20 bg-emerald-500/10' 
-                          : 'text-amber-400 border-amber-500/20 bg-amber-500/10';
+                      <div>
+                        <span className="text-[12.5px] text-[rgba(235,235,245,0.6)] block">
+                          Média de nota
+                        </span>
+                        <div className="text-[28px] font-bold tracking-[-0.025em] leading-[1.15] text-[#f5f5f7] mt-1 tabular-nums">
+                          {avgDisplay}
+                          <span className="text-[14px] font-medium text-[rgba(235,235,245,0.42)] ml-1">
+                            de 10
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="w-full h-[6px] rounded-full bg-white/[0.09] overflow-hidden mt-4">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#25b84e] to-[#34d399] transition-all duration-500"
+                        style={{ width: `${avgPct}%` }}
+                      />
+                    </div>
+
+                    <p className="text-[12.5px] text-[rgba(235,235,245,0.45)] mt-2.5">
+                      {gradedSubmissions.length > 0
+                        ? `Baseado em ${gradedSubmissions.length} ${
+                            gradedSubmissions.length === 1
+                              ? 'simulado corrigido'
+                              : 'simulados corrigidos'
+                          }.`
+                        : 'Continue realizando simulados para acompanhar sua evolução.'}
+                    </p>
+                  </section>
+
+                  {/* Section: Histórico (iOS grouped list) */}
+                  <h2 className="text-[13px] font-semibold text-[rgba(235,235,245,0.6)] mt-7 mb-2.5 ml-1">
+                    Histórico
+                  </h2>
+                  <section className="rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[14px] overflow-hidden">
+                    {mySubmissions.length === 0 ? (
+                      <div className="py-8 px-5 text-center text-[13.5px] text-[rgba(235,235,245,0.5)]">
+                        Nenhuma atividade de simulado submetida ainda.
+                      </div>
+                    ) : (
+                      mySubmissions.map((sub) => {
+                        const exam = availableExams.find((ex) => ex.id === sub.mock_exam_id);
+                        const examName = exam?.title || 'Simulado';
+                        const status = getExamSubmissionStatus(exam, sub);
+                        const canOpen = Boolean(exam);
 
                         return (
-                          <div key={exam.id} className="p-5 rounded-2xl bg-neutral-950/40 border border-neutral-900 hover:border-emerald-500/20 transition-all flex flex-col justify-between space-y-4">
-                            <div>
-                              <div className="flex justify-between items-start gap-2 mb-2">
-                                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full font-sans uppercase">
-                                  {exam.subject}
-                                </span>
-                                
-                                {/* HIGHLY PROMINENT SCORE DISPLAY AT FIRST GLANCE */}
-                                <div className={`text-xs font-mono font-extrabold px-2.5 py-1 rounded-lg border ${scoreColor} shadow-sm animate-fadeIn flex flex-col items-center shrink-0`}>
-                                  <span className="text-[7px] text-neutral-400 uppercase tracking-wider font-semibold">
-                                    {status.hasPendingWritten ? (status.isPurelyWritten ? 'Status' : 'Nota Parcial') : 'Nota'}
-                                  </span>
-                                  <span className="text-xs font-black flex items-center gap-1">
-                                    {status.hasPendingWritten ? (
-                                      status.isPurelyWritten ? (
-                                        <span>— <span className="text-[10px] text-neutral-400 font-normal">/ {status.totalExamPoints.toFixed(1)}</span></span>
-                                      ) : (
-                                        <span>{status.objectiveEarned.toFixed(1)}* <span className="text-[10px] text-neutral-400 font-normal">/ {status.totalExamPoints.toFixed(1)}</span></span>
-                                      )
-                                    ) : (
-                                      <span>{submission.score.toFixed(1)} <span className="text-[10px] text-neutral-400 font-normal">/ {status.totalExamPoints.toFixed(1)}</span></span>
-                                    )}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <h4 className="text-sm font-bold text-neutral-200">{exam.title}</h4>
-                              <p className="text-xs text-neutral-500 mt-1 line-clamp-1">{parseExamSettings(exam.description).cleanDescription || "Sem instruções específicas."}</p>
-                              
-                              <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-neutral-500">
-                                {status.hasPendingWritten ? (
-                                  status.isPurelyWritten ? (
-                                    <span className="text-amber-400 font-semibold flex items-center gap-1">
-                                      ⏳ Aguardando correção manual
-                                    </span>
-                                  ) : (
-                                    <span className="text-amber-400 font-medium">
-                                      {status.objectiveCorrectCount} acerto(s) obj. • ⏳ {status.pendingWrittenCount} discursiva(s) pendente(s)
-                                    </span>
-                                  )
-                                ) : (
-                                  <span>{submission.correct_count} de {submission.total_questions} acertos</span>
-                                )}
-                                <span>Concluído em: {new Date(submission.submitted_at).toLocaleDateString('pt-BR')}</span>
-                              </div>
-                            </div>
-
-                            <div className="pt-3 border-t border-neutral-900/65 flex items-center justify-between gap-2">
+                          <button
+                            key={sub.id}
+                            type="button"
+                            disabled={!canOpen}
+                            onClick={() => exam && handleOpenSubmissionReview(exam, sub)}
+                            className="w-full relative flex items-center gap-3.5 px-4 py-3.5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer disabled:cursor-default disabled:hover:bg-transparent before:content-[''] before:absolute before:top-0 before:left-[65px] before:right-0 before:h-px before:bg-white/[0.07] first:before:hidden"
+                          >
+                            <div
+                              className={`w-[36px] h-[36px] rounded-full flex items-center justify-center shrink-0 ${
+                                status.hasPendingWritten
+                                  ? 'bg-amber-500/15 text-amber-300'
+                                  : 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                              }`}
+                            >
                               {status.hasPendingWritten ? (
-                                <span className="text-[10px] text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded flex items-center gap-1">
-                                  ⏳ Pendente
-                                </span>
+                                <Clock className="w-[17px] h-[17px] stroke-[2]" />
                               ) : (
-                                <span className="text-[10px] text-emerald-500 font-bold bg-emerald-500/5 border border-emerald-500/10 px-2 py-0.5 rounded">
-                                  Corrigido
-                                </span>
+                                <Check className="w-[17px] h-[17px] stroke-[2.2]" />
                               )}
-                              
-                              <div className="flex gap-2">
-                                {parseExamSettings(exam.description).settings.is_controlled === false && (
-                                  <button
-                                    onClick={() => handleStartExam(exam)}
-                                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-all active:scale-95 shadow-md"
-                                  >
-                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                    <span>Refazer</span>
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleOpenSubmissionReview(exam, submission)}
-                                  className="px-3.5 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-emerald-500/30 text-emerald-400 hover:text-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md active:scale-95"
-                                >
-                                  <Eye className="w-4 h-4 text-emerald-400" />
-                                  <span>Ver Gabarito</span>
-                                </button>
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="text-[14.5px] font-medium text-[#f5f5f7] truncate">
+                                {examName}
+                              </div>
+                              <div className="text-[12.5px] text-[rgba(235,235,245,0.5)] mt-0.5 truncate tabular-nums">
+                                {status.hasPendingWritten
+                                  ? 'Aguardando correção manual'
+                                  : 'Gabarito comentado disponível'}{' '}
+                                · {new Date(sub.submitted_at).toLocaleDateString('pt-BR')}
                               </div>
                             </div>
-                          </div>
+
+                            <span
+                              className={`px-2.5 h-[24px] inline-flex items-center rounded-full text-[11.5px] font-semibold shrink-0 tabular-nums ${
+                                status.hasPendingWritten
+                                  ? 'bg-amber-500/15 text-amber-300'
+                                  : 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                              }`}
+                            >
+                              {status.hasPendingWritten
+                                ? status.isPurelyWritten
+                                  ? 'Pendente'
+                                  : `${status.objectiveEarned.toFixed(1)}*`
+                                : `Nota ${sub.score.toFixed(1)}`}
+                            </span>
+
+                            {canOpen && (
+                              <ChevronRight className="w-4 h-4 text-[rgba(235,235,245,0.3)] shrink-0" />
+                            )}
+                          </button>
                         );
-                      })}
-                    </div>
-                  );
-                })()
-              )}
-            </div>
-
-            {/* Side column: Achievements review card */}
-            <div className="space-y-6">
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-500/5 to-emerald-600/5 border border-emerald-500/15">
-                <h4 className="text-xs uppercase font-extrabold tracking-wider text-emerald-400 flex items-center gap-1">
-                  <Trophy className="w-4 h-4 text-emerald-400" />
-                  <span>Sua Performance Geral</span>
-                </h4>
-                <div className="grid grid-cols-2 gap-4 mt-4">
-                  <div className="text-center p-3 bg-neutral-950/40 rounded-xl border border-neutral-900">
-                    <span className="text-[10px] text-neutral-500 uppercase block mb-1">Simulados Feitos</span>
-                    <span className="text-xl font-mono font-bold text-neutral-200">{mySubmissions.length}</span>
-                  </div>
-                  <div className="text-center p-3 bg-neutral-950/40 rounded-xl border border-neutral-900">
-                    <span className="text-[10px] text-neutral-500 uppercase block mb-1">Média de nota</span>
-                    {(() => {
-                      // Filter only submissions that are fully graded or have no pending written questions
-                      const gradedSubmissions = mySubmissions.filter(sub => {
-                        const exam = availableExams.find(ex => ex.id === sub.mock_exam_id);
-                        const status = getExamSubmissionStatus(exam, sub);
-                        return !status.hasPendingWritten;
-                      });
-
-                      const avg = gradedSubmissions.length > 0 
-                        ? (gradedSubmissions.reduce((a, b) => a + b.score, 0) / gradedSubmissions.length).toFixed(1)
-                        : mySubmissions.length > 0 ? "—" : "0.0";
-
-                      return (
-                        <span className="text-xl font-mono font-extrabold text-emerald-400">
-                          {avg}
-                        </span>
-                      );
-                    })()}
-                  </div>
-                </div>
-              </div>
-
-              {/* Recent activity timeline */}
-              <div className="p-5 rounded-2xl bg-neutral-950/50 border border-neutral-900">
-                <h4 className="text-xs font-bold text-neutral-300 mb-3">Histórico de Envios Recentes</h4>
-                {mySubmissions.length === 0 ? (
-                  <p className="text-[11px] text-neutral-550 leading-relaxed font-sans">Nenhuma atividade de simulado submetida ainda. Realize seus compromissos no painel principal.</p>
-                ) : (
-                  <div className="space-y-2 max-h-[160px] overflow-y-auto pr-1">
-                    {mySubmissions.map((sub, sIdx) => {
-                      const exam = availableExams.find(ex => ex.id === sub.mock_exam_id);
-                      const examName = exam?.title || "Simulado";
-                      const status = getExamSubmissionStatus(exam, sub);
-                      return (
-                        <div key={sub.id} className="p-2.5 bg-neutral-950 border border-neutral-900 rounded-lg text-[11px] flex justify-between items-center gap-2">
-                          <div className="truncate max-w-[120px]">
-                            <p className="font-bold text-neutral-350 truncate">{examName}</p>
-                            <span className="text-[9px] text-neutral-550 font-mono">{new Date(sub.submitted_at).toLocaleDateString('pt-BR')}</span>
-                          </div>
-                          {status.hasPendingWritten ? (
-                            <span className="font-mono font-bold px-1.5 py-0.5 rounded text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20">
-                              {status.isPurelyWritten ? '⏳ Pendente' : `⏳ ${status.objectiveEarned.toFixed(1)}*`}
-                            </span>
-                          ) : (
-                            <span className={`font-mono font-bold px-1.5 py-0.5 rounded text-[10px] ${sub.score >= 7 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                              {sub.score.toFixed(1)}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+                      })
+                    )}
+                  </section>
+                </>
+              );
+            })()}
           </div>
         </div>
       ) : activeExam ? (

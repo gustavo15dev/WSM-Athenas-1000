@@ -3019,12 +3019,14 @@ export default function StudentDashboard({
       {/* Main View Area */}
       <div className={`flex-1 h-full overflow-y-auto flex flex-col ${
         isExamActive 
-          ? 'p-2 sm:p-4 max-w-none' 
+          ? 'p-2 sm:p-4 max-w-none bg-black' 
           : activeTab === 'wsm_athenas'
             ? 'p-2 md:p-4 max-w-none relative z-50'
             : activeTab === 'conversas'
               ? 'p-0 max-w-none h-full overflow-hidden bg-black'
-              : 'p-4 md:p-8 max-w-7xl'
+              : activeTab === 'progresso' || activeTab === 'simulados' || activeTab === 'caderno' || activeTab === 'calendario' || activeTab === 'inicio' || activeTab === 'mural' || activeTab === 'conquistas'
+                ? 'px-4 sm:px-7 py-5 md:py-7 max-w-none bg-black'
+                : 'p-4 md:p-8 max-w-7xl'
       } w-full ${activeTab === 'wsm_athenas' ? 'relative z-50' : 'z-10'}`}>
         
         {localStorage.getItem('wsm_sys_maintenance_mode') === 'true' && (
@@ -3040,25 +3042,30 @@ export default function StudentDashboard({
         {/* Navigation header (responsive) & Welcome Area Combined */}
         {!isExamActive && (
         <header className={
-          activeTab === 'inicio' 
-            ? "shrink-0 p-6 sm:p-8 rounded-3xl bg-neutral-950/40 border border-neutral-900/80 backdrop-blur-md relative mb-6 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 min-h-fit overflow-visible"
-            : "shrink-0 flex flex-col md:hidden items-start gap-4 pb-4 mb-6 border-b border-emerald-950/20"
+          activeTab === 'inicio'
+            ? "shrink-0 max-w-[920px] mx-auto w-full relative mb-6 pt-1 sm:pt-2 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 min-h-fit overflow-visible"
+            : "shrink-0 flex flex-col md:hidden items-start gap-4 pb-4 mb-6 border-b border-white/[0.08]"
         }>
           
           
           {activeTab === 'inicio' ? (
-            <div className="flex items-start sm:items-center gap-4 animate-fadeIn relative z-10 w-full xl:w-auto min-h-fit">
-              <div className="p-3 md:hidden bg-emerald-500/10 border border-emerald-500/20 rounded-2xl shrink-0 mt-1 sm:mt-0">
-                <GraduationCap className="w-8 h-8 text-emerald-400" />
+            <div className="flex items-start sm:items-center gap-3.5 animate-fadeIn relative z-10 w-full xl:w-auto min-h-fit">
+              <div className="w-11 h-11 md:hidden rounded-[14px] bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.28)] flex items-center justify-center shrink-0 mt-0.5">
+                <GraduationCap className="w-6 h-6 text-[#34d399]" />
               </div>
               <div className="w-full">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <h1 className="text-xl md:text-2xl font-black text-neutral-100 font-display tracking-tight">Athenas</h1>
-                  <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-mono uppercase font-bold">Portal do Aluno</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[14px] font-bold tracking-[-0.01em] text-[#f2f7f4]">Athenas</span>
+                  <span className="text-[10px] font-bold tracking-[0.1em] uppercase text-[#34d399] bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.3)] px-2 py-[3px] rounded-full">
+                    Portal do Aluno
+                  </span>
                 </div>
-                <h2 className="text-2xl md:text-3xl font-black text-[#F1F5F3] tracking-tight">
+                <h1 className="mt-1.5 text-[26px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-tight text-[#f2f7f4]">
                   Olá, {profile ? profile.nome_completo : email}!
-                </h2>
+                </h1>
+                <p className="mt-1 text-[13.5px] font-medium text-[rgba(235,245,240,0.5)]">
+                  {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                </p>
               </div>
             </div>
           ) : (
@@ -3332,28 +3339,25 @@ export default function StudentDashboard({
           />
         ) : (
           /* Main Dashboard Content Layout (Início) */
-          <div className="max-w-4xl mx-auto w-full space-y-10 animate-fadeIn pb-12">
-            
+          <div className="max-w-[920px] mx-auto w-full space-y-8 animate-fadeIn pb-14">
+
             {/* Banner Mostrador de Anúncios / Destaques Rotativo (Troca a cada 5 segundos) */}
             <StudentAnnouncementBanner onNavigate={handleTabClick} userEmail={email} />
 
-            {/* CARDS VERMELHOS DE NOTIFICAÇÕES (Simulados, Provas e Avisos Pendentes) */}
+            {/* Alertas e Notificações Importantes (Simulados, Provas e Avisos Pendentes) */}
             {(() => {
-              // Pending simulados (assigned to student, not submitted yet, and deadline not passed)
               const pendingMockExams = mockExams.filter(mock => {
                 const hasSubmitted = studentSubmissions.some(s => s.mock_exam_id === mock.id && !s.telemetry?.is_unfinished);
                 const isDeadlinePassed = mock.deadline ? new Date(mock.deadline).getTime() < new Date().getTime() : false;
                 return !hasSubmitted && !isDeadlinePassed;
               });
 
-              // Upcoming physical exams
               const upcomingExamsList = exams.filter(ex => {
                 if (!ex.exam_date) return false;
                 const dateObj = ex.exam_date.includes('T') ? new Date(ex.exam_date) : new Date(`${ex.exam_date}T23:59:59`);
                 return dateObj.getTime() >= new Date().getTime();
               });
 
-              // Unread system notifications
               const unreadNotifs = notifications.filter(n => !n.is_read);
 
               const totalPending = pendingMockExams.length + upcomingExamsList.length + unreadNotifs.length + dbAnnouncements.length;
@@ -3361,59 +3365,53 @@ export default function StudentDashboard({
               if (totalPending === 0) return null;
 
               return (
-                <div className="space-y-4 animate-fadeIn">
-                  <div className="flex items-center justify-between border-l-4 border-red-500 pl-3.5 py-1">
-                    <div className="flex items-center gap-2.5">
-                      <div className="p-1.5 bg-red-500/20 text-red-400 rounded-xl border border-red-500/30 animate-pulse">
-                        <Bell className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm sm:text-base font-black text-neutral-100 font-display uppercase tracking-wider flex items-center gap-2">
-                          Alertas e Notificações Importantes
-                        </h3>
-                        <p className="text-xs text-red-300/80 font-mono">
-                          Você possui <strong className="text-red-400 underline">{totalPending}</strong> pendência(s) ativa(s) precisando da sua atenção
-                        </p>
-                      </div>
+                <div className="space-y-3.5 animate-fadeIn">
+                  <div className="flex items-end justify-between gap-4 px-0.5 flex-wrap">
+                    <div>
+                      <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#f2f7f4]">
+                        Alertas e Notificações
+                      </h2>
+                      <p className="text-[13px] text-[rgba(235,245,240,0.5)] mt-0.5">
+                        Você possui <strong className="text-[#ff857d] font-semibold">{totalPending}</strong> pendência(s) ativa(s) precisando da sua atenção
+                      </p>
                     </div>
-                    <span className="text-[10px] bg-red-500/20 text-red-300 border border-red-500/40 px-3 py-1 rounded-full font-mono font-extrabold uppercase tracking-widest animate-pulse">
-                      Notificações
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#ff857d] bg-[rgba(255,69,58,0.14)] border border-[rgba(255,69,58,0.28)] px-3 py-1 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#ff453a] animate-pulse" />
+                      {totalPending} {totalPending === 1 ? 'Pendente' : 'Pendentes'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     {/* Avisos do Mural Publicados pelos Professores */}
                     {dbAnnouncements.map((ann) => (
                       <motion.div
                         key={`notif-ann-${ann.id}`}
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-5 rounded-2xl bg-gradient-to-br from-amber-950/50 via-neutral-950/90 to-neutral-950/90 border border-amber-500/40 hover:border-amber-500/70 transition-all shadow-xl shadow-amber-950/20 relative overflow-hidden flex flex-col justify-between space-y-4 group"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="p-[18px] rounded-[20px] bg-white/[0.045] border border-[rgba(242,205,126,0.26)] hover:border-[rgba(242,205,126,0.42)] backdrop-blur-[16px] transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
-
-                        <div className="space-y-3 relative z-10">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-mono font-black bg-amber-500/20 border border-amber-500/40 text-amber-300 uppercase tracking-wider animate-pulse">
-                              <Megaphone className="w-3 h-3 text-amber-400" />
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(242,205,126,0.13)] border border-[rgba(242,205,126,0.28)] text-[#f2cd7e]">
+                              <Megaphone className="w-3 h-3" />
                               {ann.category === 'urgente' ? 'Aviso Urgente' : ann.category === 'prova' ? 'Prova / Conteúdo' : ann.category === 'evento' ? 'Evento Escolar' : 'Aviso do Professor'}
                             </span>
-                            <span className="text-[10px] text-amber-300/90 font-mono font-bold bg-neutral-950/80 px-2 py-0.5 rounded border border-amber-900/40">
+                            <span className="text-[11px] text-[rgba(235,245,240,0.5)]">
                               {ann.class_name ? formatTargetDisplayName(ann.class_name, virtualClasses) : 'Geral'}
                             </span>
                           </div>
 
                           <div>
-                            <h4 className="text-sm font-extrabold text-neutral-100 group-hover:text-amber-200 transition-colors leading-snug">
+                            <h4 className="text-[15.5px] font-bold text-[#f2f7f4] leading-snug">
                               {ann.title}
                             </h4>
-                            <p className="text-xs text-neutral-300 mt-1.5 leading-relaxed whitespace-pre-wrap line-clamp-3">
+                            <p className="text-[13px] text-[rgba(235,245,240,0.62)] mt-1 leading-relaxed whitespace-pre-wrap line-clamp-3">
                               {ann.message || ann.content}
                             </p>
                           </div>
 
                           {ann.image_url && (
-                            <div className="rounded-xl overflow-hidden border border-neutral-800/80 max-h-36">
+                            <div className="rounded-[12px] overflow-hidden border border-white/[0.08] max-h-36">
                               <img
                                 src={ann.image_url}
                                 alt="Anexo"
@@ -3423,61 +3421,56 @@ export default function StudentDashboard({
                             </div>
                           )}
 
-                          <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-neutral-400 pt-2 border-t border-amber-900/30 gap-2">
-                            <span className="flex items-center gap-1 text-amber-300/80 font-semibold">
-                              <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <div className="flex flex-wrap items-center justify-between text-[11.5px] text-[rgba(235,245,240,0.5)] pt-2.5 border-t border-white/[0.06] gap-2">
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#f2cd7e] shrink-0" />
                               {new Date(ann.created_at).toLocaleDateString('pt-BR')} {new Date(ann.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                             </span>
-                            <span className="text-[10px] text-neutral-400">
-                              Prof(a):{' '}
-                              <strong className={ann.is_teacher_removed ? 'text-neutral-400 italic' : 'text-neutral-200'}>
-                                {ann.teacher_name || 'Docente'}
-                              </strong>
+                            <span>
+                              Prof(a): <strong className={ann.is_teacher_removed ? 'text-[rgba(235,245,240,0.45)] italic' : 'text-[#f2f7f4]/85'}>{ann.teacher_name || 'Docente'}</strong>
                             </span>
                           </div>
                         </div>
 
                         <button
                           onClick={() => setActiveTab('mural')}
-                          className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 active:scale-98 text-neutral-950 font-black rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer border border-amber-400/50 relative z-10"
+                          className="w-full h-[38px] bg-[#f2cd7e] hover:brightness-105 text-[#241a05] font-bold rounded-full text-[13px] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Megaphone className="w-4 h-4" />
+                          <Megaphone className="w-3.5 h-3.5" />
                           <span>Ver no Mural de Avisos</span>
                         </button>
                       </motion.div>
                     ))}
 
-                    {/* Pending Simulados (Cards Vermelhos) */}
+                    {/* Pending Simulados */}
                     {pendingMockExams.map((mock) => (
                       <motion.div
                         key={`notif-sim-${mock.id}`}
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-5 rounded-2xl bg-gradient-to-br from-red-950/60 via-red-900/30 to-neutral-950/90 border border-red-500/50 hover:border-red-500/80 transition-all shadow-xl shadow-red-950/30 relative overflow-hidden flex flex-col justify-between space-y-4 group"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="p-[18px] rounded-[20px] bg-white/[0.045] border border-[rgba(255,69,58,0.3)] hover:border-[rgba(255,69,58,0.48)] backdrop-blur-[16px] transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-red-500/20 transition-all" />
-                        
-                        <div className="space-y-3 relative z-10">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-mono font-black bg-red-500/20 border border-red-500/40 text-red-300 uppercase tracking-wider animate-pulse">
-                              <AlertCircle className="w-3 h-3 text-red-400" />
-                              Novo Simulado Disponível
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(255,69,58,0.16)] border border-[rgba(255,69,58,0.3)] text-[#ff857d]">
+                              <AlertCircle className="w-3 h-3" />
+                              Simulado Pendente
                             </span>
-                            <span className="text-[10px] text-red-300/80 font-mono font-bold bg-neutral-950/80 px-2 py-0.5 rounded border border-red-900/40">
+                            <span className="text-[11px] text-[rgba(235,245,240,0.5)]">
                               {mock.subject || 'Biologia'}
                             </span>
                           </div>
 
                           <div>
-                            <h4 className="text-sm font-extrabold text-neutral-100 group-hover:text-red-200 transition-colors leading-snug">
+                            <h4 className="text-[15.5px] font-bold text-[#f2f7f4] leading-snug">
                               {mock.title}
                             </h4>
                             {(() => {
                               const { cleanDescription } = parseExamSettings(mock.description || '');
                               if (cleanDescription) {
                                 return (
-                                  <p className="text-xs text-neutral-300 mt-1.5 line-clamp-2 leading-relaxed font-normal">
-                                    <strong className="text-red-300 font-bold">Conteúdo:</strong> {cleanDescription}
+                                  <p className="text-[13px] text-[rgba(235,245,240,0.62)] mt-1 line-clamp-2 leading-relaxed">
+                                    {cleanDescription}
                                   </p>
                                 );
                               }
@@ -3485,25 +3478,23 @@ export default function StudentDashboard({
                             })()}
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-neutral-400 pt-2 border-t border-red-900/40 gap-2">
-                            <span className="flex items-center gap-1 text-red-300 font-semibold">
-                              <Clock className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                          <div className="flex flex-wrap items-center justify-between text-[11.5px] text-[rgba(235,245,240,0.5)] pt-2.5 border-t border-white/[0.06] gap-2">
+                            <span className="flex items-center gap-1 text-[#ff9a94]">
+                              <Clock className="w-3.5 h-3.5 shrink-0" />
                               Prazo: {mock.deadline ? new Date(mock.deadline).toLocaleString('pt-BR') : 'Sem prazo'}
                             </span>
                             {mock.class_name && (
-                              <span className="text-[10px] bg-red-950/90 px-2 py-0.5 rounded border border-red-900/60 text-red-300 font-bold">
-                                Turma: {formatTargetDisplayName(mock.class_name, virtualClasses)}
-                              </span>
+                              <span>{formatTargetDisplayName(mock.class_name, virtualClasses)}</span>
                             )}
                           </div>
                         </div>
 
-                        <div className="space-y-2 relative z-10">
+                        <div className="space-y-2">
                           <button
                             onClick={() => setActiveTab('simulados')}
-                            className="w-full py-2.5 bg-red-600 hover:bg-red-500 active:scale-98 text-white font-extrabold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer border border-red-400/40"
+                            className="w-full h-[38px] bg-[#ff453a] hover:bg-[#ff5a50] text-white font-semibold rounded-full text-[13px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <ClipboardList className="w-4 h-4" />
+                            <ClipboardList className="w-3.5 h-3.5" />
                             <span>Responder Simulado Agora</span>
                           </button>
 
@@ -3514,53 +3505,49 @@ export default function StudentDashboard({
                               setStudyExamContent(cleanDescription || mock.description || 'Assuntos do simulado');
                               setActiveTab('wsm_athenas');
                             }}
-                            className="w-full py-2 bg-neutral-900 hover:bg-neutral-850 active:scale-98 text-emerald-300 font-bold rounded-xl text-xs transition-all shadow flex items-center justify-center gap-2 cursor-pointer border border-emerald-500/40 hover:border-emerald-400"
+                            className="w-full h-9 bg-white/[0.07] hover:bg-[rgba(52,211,153,0.14)] text-[#34d399] font-semibold rounded-full text-[12.5px] border border-[rgba(52,211,153,0.28)] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Estudar Conteúdo com Athenas AI</span>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Estudar com Athenas AI</span>
                           </button>
                         </div>
                       </motion.div>
                     ))}
 
-                    {/* Upcoming Physical Exams (Cards Vermelhos) */}
+                    {/* Upcoming Physical Exams */}
                     {upcomingExamsList.map((ex) => (
                       <motion.div
                         key={`notif-exam-${ex.id}`}
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-5 rounded-2xl bg-gradient-to-br from-red-950/60 via-rose-950/30 to-neutral-950/90 border border-red-500/50 hover:border-red-500/80 transition-all shadow-xl shadow-red-950/30 relative overflow-hidden flex flex-col justify-between space-y-4 group"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="p-[18px] rounded-[20px] bg-white/[0.045] border border-[rgba(255,55,95,0.28)] hover:border-[rgba(255,55,95,0.45)] backdrop-blur-[16px] transition-colors flex flex-col justify-between gap-4"
                       >
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-red-500/20 transition-all" />
-
-                        <div className="space-y-3 relative z-10">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-mono font-black bg-rose-500/20 border border-rose-500/40 text-rose-300 uppercase tracking-wider animate-pulse">
-                              <Calendar className="w-3 h-3 text-rose-400" />
-                              Prova Presencial Marcada
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(255,55,95,0.16)] border border-[rgba(255,55,95,0.28)] text-[#ff7d97]">
+                              <Calendar className="w-3 h-3" />
+                              Prova Presencial
                             </span>
-                            <span className="text-[10px] text-rose-300/80 font-mono font-bold bg-neutral-950/80 px-2 py-0.5 rounded border border-rose-900/40">
+                            <span className="text-[11px] text-[rgba(235,245,240,0.5)]">
                               {ex.materia || 'Biologia'}
                             </span>
                           </div>
 
                           <div>
-                            <h4 className="text-sm font-extrabold text-neutral-100 group-hover:text-rose-200 transition-colors leading-snug">
+                            <h4 className="text-[15.5px] font-bold text-[#f2f7f4] leading-snug">
                               {ex.title}
                             </h4>
-                            <p className="text-xs text-neutral-350 mt-1 line-clamp-2">
-                              <strong className="text-neutral-200">Conteúdo:</strong> {cleanExamContent(ex.content)}
+                            <p className="text-[13px] text-[rgba(235,245,240,0.62)] mt-1 line-clamp-2">
+                              {cleanExamContent(ex.content)}
                             </p>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between text-[11px] font-mono text-neutral-400 pt-2 border-t border-rose-900/40 gap-2">
-                            <span className="flex items-center gap-1.5 text-rose-300 font-bold">
-                              <Clock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                              Data: {formatExamDateDisplay(ex, ex.exam_time, notifications).fullFormatted}
+                          <div className="flex flex-wrap items-center justify-between text-[11.5px] text-[rgba(235,245,240,0.5)] pt-2.5 border-t border-white/[0.06] gap-2">
+                            <span className="flex items-center gap-1.5 text-[#ff8da4]">
+                              <Clock className="w-3.5 h-3.5 shrink-0" />
+                              {formatExamDateDisplay(ex, ex.exam_time, notifications).fullFormatted}
                             </span>
-                            <span className="text-[10px] text-neutral-400">
-                              Prof: {ex.teacher_name}
-                            </span>
+                            <span>Prof: {ex.teacher_name}</span>
                           </div>
                         </div>
 
@@ -3570,9 +3557,9 @@ export default function StudentDashboard({
                             setStudyExamContent(cleanExamContent(ex.content));
                             setActiveTab('wsm_athenas');
                           }}
-                          className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 active:scale-98 text-white font-extrabold rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer border border-rose-400/40 relative z-10"
+                          className="w-full h-[38px] bg-[#ff375f] hover:brightness-110 text-white font-semibold rounded-full text-[13px] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Sparkles className="w-4 h-4" />
+                          <Sparkles className="w-3.5 h-3.5" />
                           <span>Estudar com Athenas AI</span>
                         </button>
                       </motion.div>
@@ -3582,23 +3569,25 @@ export default function StudentDashboard({
                     {unreadNotifs.map((n) => (
                       <motion.div
                         key={`notif-unr-${n.id}`}
-                        initial={{ opacity: 0, scale: 0.96 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-5 rounded-2xl bg-gradient-to-br from-red-950/50 via-red-900/20 to-neutral-950/90 border border-red-500/40 hover:border-red-500/70 transition-all shadow-xl relative overflow-hidden flex flex-col justify-between space-y-3"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="p-[18px] rounded-[20px] bg-white/[0.045] border border-white/[0.1] backdrop-blur-[16px] flex flex-col justify-between gap-3"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-mono font-black bg-red-500/20 border border-red-500/30 text-red-300 uppercase tracking-wider">
-                            <Bell className="w-3 h-3 text-red-400" />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.26)] text-[#34d399]">
+                            <Bell className="w-3 h-3" />
                             Comunicado Geral
                           </span>
-                          <span className="text-[9px] text-neutral-500 font-mono">
+                          <span className="text-[11px] text-[rgba(235,245,240,0.45)]">
                             {new Date(n.created_at).toLocaleDateString('pt-BR')}
                           </span>
                         </div>
 
                         <div>
-                          <h4 className="text-xs font-bold text-neutral-100">{n.title}</h4>
-                          <p className="text-xs text-neutral-300 mt-1 leading-relaxed whitespace-pre-wrap">{cleanNotificationMessage(n.message)}</p>
+                          <h4 className="text-[14.5px] font-bold text-[#f2f7f4]">{n.title}</h4>
+                          <p className="text-[13px] text-[rgba(235,245,240,0.62)] mt-1 leading-relaxed whitespace-pre-wrap">
+                            {cleanNotificationMessage(n.message)}
+                          </p>
                         </div>
                       </motion.div>
                     ))}
@@ -3610,67 +3599,45 @@ export default function StudentDashboard({
             {/* Card de Cadastro de Gmail para Notificações */}
             {profile && !profile.notification_gmail && !isGmailCardDismissed && (
               <motion.div
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-6 rounded-3xl bg-neutral-950/40 border border-emerald-500/20 backdrop-blur-md relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+                className="p-5 rounded-[20px] bg-white/[0.045] border border-white/[0.08] backdrop-blur-[16px] relative flex flex-col md:flex-row justify-between items-start md:items-center gap-5"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
-
-                {/* Dismiss Button (X) */}
                 <button
                   type="button"
                   onClick={handleDismissGmailCard}
-                  className="absolute top-3.5 right-3.5 p-2 rounded-xl bg-neutral-900/80 hover:bg-neutral-850 border border-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer z-20"
+                  className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[rgba(235,245,240,0.6)] hover:text-white flex items-center justify-center transition-colors cursor-pointer z-20"
                   title="Fechar aviso de Gmail"
                 >
                   <X className="w-4 h-4" />
                 </button>
-                <div className="flex gap-4 items-start w-full md:w-2/3">
-                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl shrink-0 mt-1">
-                    <Mail className="w-6 h-6" />
+                <div className="flex gap-3.5 items-start w-full md:w-2/3 pr-8 md:pr-0">
+                  <div className="w-11 h-11 rounded-[14px] bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.26)] text-[#34d399] flex items-center justify-center shrink-0">
+                    <Mail className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-black text-neutral-100 font-display tracking-tight">E-mail de Notificações do Gmail</h3>
-                      {profile.notification_gmail ? (
-                        <span className="px-2 py-0.5 text-[9px] font-extrabold font-mono rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 uppercase tracking-wider">
-                          Ativado
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 text-[9px] font-extrabold font-mono rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 uppercase tracking-wider">
-                          Pendente
-                        </span>
-                      )}
+                      <h3 className="text-[15.5px] font-bold text-[#f2f7f4]">E-mail de Notificações do Gmail</h3>
+                      <span className="px-2 py-0.5 text-[10.5px] font-semibold rounded-full bg-[rgba(242,205,126,0.14)] border border-[rgba(242,205,126,0.28)] text-[#f2cd7e]">
+                        Pendente
+                      </span>
                     </div>
-                    {profile.notification_gmail && !isEditingGmail ? (
-                      <div className="mt-2 space-y-1">
-                        <p className="text-neutral-400 text-xs">
-                          Você está cadastrado para receber avisos de novas provas, trabalhos, avisos e simulados no seguinte Gmail:
-                        </p>
-                        <p className="text-emerald-400 text-sm font-bold font-mono bg-emerald-950/20 inline-block px-2.5 py-1 rounded-xl border border-emerald-500/10">
-                          {profile.notification_gmail}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-neutral-400 text-xs mt-1 leading-relaxed">
-                        Cadastre seu e-mail do <strong>Gmail</strong> para receber avisos de novas provas, trabalhos, avisos no mural e simulados diretamente na sua caixa de entrada, com notificações automáticas enviadas por <span className="text-emerald-400 font-mono text-[11px]">wsmathenas@gmail.com</span>.
-                      </p>
-                    )}
+                    <p className="text-[13px] text-[rgba(235,245,240,0.58)] mt-1 leading-relaxed">
+                      Cadastre seu <strong>Gmail</strong> para receber avisos de provas, trabalhos e simulados enviados por <span className="text-[#34d399]">wsmathenas@gmail.com</span>.
+                    </p>
                   </div>
                 </div>
 
                 {(!profile.notification_gmail || isEditingGmail) ? (
-                  <form onSubmit={handleSaveGmail} className="w-full md:w-1/3 space-y-3 relative z-10">
-                    <div>
-                      <input
-                        type="email"
-                        required
-                        placeholder="seu-email@gmail.com"
-                        value={notificationGmailInput}
-                        onChange={(e) => setNotificationGmailInput(e.target.value)}
-                        className="w-full px-4 py-2.5 bg-neutral-900/90 text-neutral-100 placeholder-neutral-500 rounded-xl border border-neutral-800 text-xs focus:ring-1 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all outline-none"
-                      />
-                    </div>
+                  <form onSubmit={handleSaveGmail} className="w-full md:w-1/3 space-y-2.5 relative z-10">
+                    <input
+                      type="email"
+                      required
+                      placeholder="seu-email@gmail.com"
+                      value={notificationGmailInput}
+                      onChange={(e) => setNotificationGmailInput(e.target.value)}
+                      className="w-full h-10 px-4 bg-white/[0.06] text-[#f2f7f4] placeholder-[rgba(235,245,240,0.4)] rounded-full border border-white/[0.1] text-[13px] focus:border-[#34d399]/60 transition-colors outline-none"
+                    />
 
                     <div className="flex gap-2">
                       {isEditingGmail && (
@@ -3681,7 +3648,7 @@ export default function StudentDashboard({
                             setNotificationGmailInput(profile.notification_gmail || '');
                             setGmailStatus(null);
                           }}
-                          className="flex-1 py-2.5 bg-neutral-900 hover:bg-neutral-850 text-neutral-400 font-bold rounded-xl text-xs transition-all cursor-pointer"
+                          className="flex-1 h-9 bg-white/[0.07] hover:bg-white/[0.12] text-[rgba(235,245,240,0.8)] font-semibold rounded-full text-[12.5px] transition-colors cursor-pointer"
                         >
                           Cancelar
                         </button>
@@ -3689,7 +3656,7 @@ export default function StudentDashboard({
                       <button
                         type="submit"
                         disabled={savingGmail}
-                        className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-neutral-800 disabled:text-neutral-500 text-neutral-950 font-bold rounded-xl text-xs transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                        className="flex-1 h-9 bg-[#34d399] hover:brightness-105 disabled:bg-white/[0.08] disabled:text-white/35 text-[#04241a] font-bold rounded-full text-[13px] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {savingGmail ? (
                           <span>Salvando...</span>
@@ -3703,7 +3670,7 @@ export default function StudentDashboard({
                     </div>
 
                     {gmailStatus && (
-                      <p className={`text-[10px] text-center font-semibold mt-1.5 ${gmailStatus.type === 'success' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <p className={`text-[11.5px] text-center font-medium ${gmailStatus.type === 'success' ? 'text-[#34d399]' : 'text-[#ff6961]'}`}>
                         {gmailStatus.msg}
                       </p>
                     )}
@@ -3715,13 +3682,13 @@ export default function StudentDashboard({
                         setIsEditingGmail(true);
                         setGmailStatus(null);
                       }}
-                      className="w-full py-2.5 bg-neutral-900 hover:bg-neutral-850 hover:border-emerald-500/20 text-neutral-300 font-bold rounded-xl text-xs border border-neutral-800 transition-all cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full h-9 bg-white/[0.08] hover:bg-white/[0.14] text-[#f2f7f4] font-semibold rounded-full text-[13px] border border-white/[0.1] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                     >
-                      <Mail className="w-3.5 h-3.5 text-emerald-400" />
+                      <Mail className="w-3.5 h-3.5 text-[#34d399]" />
                       <span>Alterar E-mail</span>
                     </button>
                     {gmailStatus && (
-                      <p className="text-[10px] text-center text-emerald-400 font-semibold">
+                      <p className="text-[11.5px] text-center text-[#34d399] font-medium">
                         {gmailStatus.msg}
                       </p>
                     )}
@@ -3762,90 +3729,94 @@ export default function StudentDashboard({
 
             {/* Provas Marcadas Section (Only Rendered if exams.length > 0) */}
             {exams.length > 0 && (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 border-l-2 border-emerald-500 pl-3">
-                  <h3 className="text-sm font-extrabold text-neutral-200 tracking-wider uppercase font-mono">
-                    Provas Marcadas:
-                  </h3>
-                  <span className="text-[10px] bg-red-500/15 text-red-450 px-2 py-0.5 rounded-full font-mono font-bold animate-pulse">
-                    {exams.length} Ativa(s)
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between px-0.5 flex-wrap gap-2">
+                  <div>
+                    <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#f2f7f4]">
+                      Provas Marcadas
+                    </h2>
+                    <p className="text-[13px] text-[rgba(235,245,240,0.5)] mt-0.5">
+                      Prepare-se com antecedência usando o Athenas AI
+                    </p>
+                  </div>
+                  <span className="text-[11.5px] font-semibold bg-[rgba(255,69,58,0.14)] border border-[rgba(255,69,58,0.28)] text-[#ff857d] px-3 py-1 rounded-full">
+                    {exams.length} ativa(s)
                   </span>
                 </div>
 
-                <div className="flex flex-col space-y-4 w-full">
+                <div className="flex flex-col gap-3.5 w-full">
                   {exams.map((ex) => (
                     <motion.div
                       key={ex.id}
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="p-6 rounded-2xl bg-[#090e0b]/80 border border-emerald-500/15 hover:border-emerald-500/30 transition-all shadow-xl space-y-4 relative flex flex-col justify-between"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="p-5 rounded-[20px] bg-white/[0.045] border border-white/[0.08] hover:border-white/[0.15] backdrop-blur-[16px] transition-colors space-y-4"
                     >
-                      <div className="space-y-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <span className="text-[10px] font-bold font-mono tracking-wider text-emerald-400 uppercase bg-emerald-500/10 border border-emerald-500/15 px-2 py-0.5 rounded-md">
-                              {ex.materia || 'Disciplina Geral'}
-                            </span>
-                            <h4 className="font-extrabold text-[#f3f4f6] text-base mt-2">{ex.title}</h4>
-                          </div>
-                          <div className="flex flex-col items-end gap-1.5 shrink-0">
-                            {(() => {
-                              const dateInfo = formatExamDateDisplay(ex, ex.exam_time, notifications);
-                              return (
-                                <div className="text-right bg-neutral-900/80 px-3.5 py-2 rounded-xl border border-neutral-800 text-emerald-400 font-mono text-center min-w-[105px]">
-                                  <p className="text-[9px] uppercase font-bold text-neutral-500 tracking-wider">Data da Prova</p>
-                                  <p className="text-xs font-black mt-0.5 text-neutral-100">
-                                    {dateInfo.dateFormatted}
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div>
+                          <span className="inline-block text-[10.5px] font-semibold tracking-[0.06em] text-[#34d399] uppercase bg-[rgba(52,211,153,0.12)] border border-[rgba(52,211,153,0.26)] px-2.5 py-0.5 rounded-full">
+                            {ex.materia || 'Disciplina Geral'}
+                          </span>
+                          <h4 className="font-bold text-[#f2f7f4] text-[17px] mt-2">{ex.title}</h4>
+                        </div>
+                        <div className="flex flex-col items-end gap-1.5 shrink-0">
+                          {(() => {
+                            const dateInfo = formatExamDateDisplay(ex, ex.exam_time, notifications);
+                            return (
+                              <div className="bg-white/[0.06] px-3.5 py-2 rounded-[14px] border border-white/[0.08] text-center min-w-[108px]">
+                                <p className="text-[10px] uppercase font-semibold text-[rgba(235,245,240,0.48)] tracking-wider">Data da Prova</p>
+                                <p className="text-[13px] font-bold mt-0.5 text-[#f2f7f4]">
+                                  {dateInfo.dateFormatted}
+                                </p>
+                                {dateInfo.timeFormatted && (
+                                  <p className="text-[11.5px] font-semibold text-[#34d399] mt-0.5 flex items-center justify-center gap-1">
+                                    <Clock className="w-3 h-3 shrink-0" />
+                                    <span>às {dateInfo.timeFormatted}</span>
                                   </p>
-                                  {dateInfo.timeFormatted && (
-                                    <p className="text-[11px] font-extrabold text-emerald-400 mt-0.5 flex items-center justify-center gap-1">
-                                      <Clock className="w-3 h-3 shrink-0" />
-                                      <span>às {dateInfo.timeFormatted}</span>
-                                    </p>
-                                  )}
-                                </div>
-                              );
-                            })()}
-                            {(() => {
-                              const badge = getDaysRemainingText(ex.exam_date);
-                              if (!badge) return null;
-                              return (
-                                <span className={`text-[9px] px-2 py-0.5 rounded-full border font-mono uppercase tracking-wider ${badge.className}`}>
-                                  {badge.text}
-                                </span>
-                              );
-                            })()}
-                          </div>
-                        </div>
-
-                        <div className="space-y-1 pt-1.5 border-t border-neutral-900/60 text-xs">
-                          <p className="text-neutral-500 font-semibold uppercase tracking-wider text-[10px]">Conteúdo cobrado:</p>
-                          <p className="text-[#d1d5db] font-medium leading-relaxed">{cleanExamContent(ex.content)}</p>
-                        </div>
-
-                        {cleanExamObservations(ex.observations) && (
-                          <div className="p-3 bg-neutral-950/60 rounded-xl text-neutral-400 text-xs italic leading-relaxed border border-neutral-900/50">
-                            <span className="block not-italic font-bold text-[10.5px] uppercase tracking-wider text-neutral-500 mb-0.5">Observações do Professor:</span>
-                            "{cleanExamObservations(ex.observations)}"
-                          </div>
-                        )}
-
-                        <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-2 font-mono border-t border-neutral-900/40">
-                          <span>Docente: <strong className="text-neutral-350">{ex.teacher_name}</strong></span>
-                           <span>Agendado em: {new Date(ex.created_at).toLocaleDateString('pt-BR')}</span>
+                                )}
+                              </div>
+                            );
+                          })()}
+                          {(() => {
+                            const badge = getDaysRemainingText(ex.exam_date);
+                            if (!badge) return null;
+                            return (
+                              <span className={`text-[10.5px] px-2.5 py-0.5 rounded-full border font-semibold ${badge.className}`}>
+                                {badge.text}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
 
-                      <div className="pt-3">
+                      <div className="space-y-1 pt-3 border-t border-white/[0.06] text-[13px]">
+                        <p className="text-[rgba(235,245,240,0.48)] font-semibold text-[11px] uppercase tracking-wider">Conteúdo cobrado</p>
+                        <p className="text-[rgba(235,245,240,0.8)] leading-relaxed">{cleanExamContent(ex.content)}</p>
+                      </div>
+
+                      {cleanExamObservations(ex.observations) && (
+                        <div className="p-3.5 bg-white/[0.04] rounded-[14px] text-[rgba(235,245,240,0.68)] text-[12.5px] italic leading-relaxed border border-white/[0.06]">
+                          <span className="block not-italic font-semibold text-[10.5px] uppercase tracking-wider text-[rgba(235,245,240,0.48)] mb-0.5">Observações do Professor</span>
+                          "{cleanExamObservations(ex.observations)}"
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
+                        <div className="text-[12px] text-[rgba(235,245,240,0.5)] flex flex-wrap items-center gap-3">
+                          <span>Docente: <strong className="text-[#f2f7f4]/85 font-semibold">{ex.teacher_name}</strong></span>
+                          <span>·</span>
+                          <span>Agendado em {new Date(ex.created_at).toLocaleDateString('pt-BR')}</span>
+                        </div>
+
                         <button
                           onClick={() => {
                             setStudyExamTheme(ex.title);
                             setStudyExamContent(cleanExamContent(ex.content));
                             setActiveTab('wsm_athenas');
                           }}
-                          className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold rounded-xl text-xs transition-all active:scale-98 flex items-center justify-center gap-2 select-none shadow-md border border-emerald-400/25 cursor-pointer"
+                          className="h-[38px] px-5 bg-[#34d399] hover:brightness-105 text-[#04241a] font-bold rounded-full text-[13px] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                          <Sparkles className="w-3.5 h-3.5" />
                           <span>Estudar para a prova</span>
                         </button>
                       </div>
@@ -3856,31 +3827,36 @@ export default function StudentDashboard({
             )}
 
             {/* Professores Cadastrados Section */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 border-l-2 border-emerald-500 pl-3">
-                <h3 className="text-sm font-extrabold text-neutral-200 tracking-wider uppercase font-mono">
-                  Professores do {profile ? profile.turma : ''}
-                </h3>
+            <div className="space-y-3.5">
+              <div className="px-0.5">
+                <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-[#f2f7f4]">
+                  Professores{profile?.turma ? ` · ${profile.turma}` : ''}
+                </h2>
+                <p className="text-[13px] text-[rgba(235,245,240,0.5)] mt-0.5">
+                  Docentes vinculados à sua turma
+                </p>
               </div>
 
               {teachers.length === 0 ? (
-                <div className="p-8 text-center bg-neutral-950/20 border border-neutral-900/60 rounded-2xl">
-                  <p className="text-neutral-500 text-xs">Nenhum professor cadastrado para o {profile ? profile.turma : ''} até o momento.</p>
+                <div className="p-8 text-center bg-white/[0.03] border border-dashed border-white/[0.1] rounded-[20px]">
+                  <p className="text-[rgba(235,245,240,0.55)] text-[13px]">
+                    Nenhum professor cadastrado para o {profile ? profile.turma : ''} até o momento.
+                  </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                   {teachers.map((t: any) => (
-                    <div 
-                      key={t.id} 
-                      className="p-5 rounded-2xl bg-neutral-950/40 border border-neutral-950 hover:border-neutral-900 transition-colors flex items-center gap-3.5"
+                    <div
+                      key={t.id}
+                      className="p-4 rounded-[20px] bg-white/[0.045] border border-white/[0.08] hover:border-white/[0.14] transition-colors flex items-center gap-3"
                     >
-                      <div className="h-10 w-10 rounded-full bg-emerald-500/10 text-emerald-400 font-extrabold flex items-center justify-center text-sm border border-emerald-500/20 shadow-inner">
+                      <div className="h-10 w-10 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34d399] font-bold flex items-center justify-center text-[14px] border border-[rgba(52,211,153,0.26)] shrink-0">
                         {t.nome_completo ? t.nome_completo.charAt(0).toUpperCase() : 'P'}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-bold text-neutral-200 text-xs truncate">{t.nome_completo}</h4>
-                        <p className="text-emerald-400 text-[11px] font-semibold mt-0.5 truncate">{t.materia || 'Biologia'}</p>
-                        <p className="text-neutral-500 text-[9px] font-mono mt-0.5 truncate">{t.email}</p>
+                        <h4 className="font-semibold text-[#f2f7f4] text-[13.5px] truncate">{t.nome_completo}</h4>
+                        <p className="text-[#34d399] text-[12px] font-medium truncate">{t.materia || 'Biologia'}</p>
+                        <p className="text-[rgba(235,245,240,0.45)] text-[11px] truncate">{t.email}</p>
                       </div>
                     </div>
                   ))}

@@ -639,3 +639,66 @@ mjx-assistive-mml mjx-container {
   transition: height 0.3s ease, opacity 0.3s ease !important;
   overflow: hidden !important;
 }
+
+/* ========================================================
+   ATHENAS AI — SMOOTH SILKY RESPONSE REVEAL ANIMATION
+   ======================================================== */
+.athenas-anim-token {
+  display: inline;
+  opacity: 0;
+  filter: blur(2.5px);
+  transition:
+    opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.athenas-anim-token.visivel {
+  opacity: 1;
+  filter: blur(0px);
+}
+
+.athenas-anim-block-hidden {
+  display: none !important;
+}
+
+.athenas-anim-block-visivel {
+  animation: athenasBlockIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.athenas-anim-actions-in {
+  animation: athenasSoftFade 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes athenasBlockIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes athenasSoftFade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .athenas-anim-token {
+    opacity: 1;
+    filter: none;
+    transition: none;
+  }
+  .athenas-anim-block-visivel,
+  .athenas-anim-actions-in {
+    animation: none;
+  }
+}

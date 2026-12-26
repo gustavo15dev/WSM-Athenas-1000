@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, 
-  Music, Repeat, Plus, Trash2, Headphones, Sparkles, Check, Disc, Volume1, RefreshCw
+  Repeat, Plus, Trash2, Disc, Volume1, RefreshCw, ChevronRight, LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -444,7 +444,7 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
             !isSidebarCollapsed ? (
               <div 
                 id="study-music-mini-player"
-                className="w-full bg-gradient-to-r from-neutral-900/95 via-emerald-950/25 to-neutral-900/95 border border-emerald-500/30 hover:border-emerald-500/50 rounded-2xl p-2.5 shadow-lg shadow-emerald-950/20 backdrop-blur-md flex items-center justify-between gap-2 text-white animate-fadeIn transition-all group"
+                className="w-full bg-[#1c1c1e]/95 border border-white/[0.1] hover:border-[rgba(52,211,153,0.35)] rounded-2xl p-2.5 shadow-lg backdrop-blur-md flex items-center justify-between gap-2 text-white animate-fadeIn transition-all group"
               >
                 <div 
                   onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))}
@@ -452,18 +452,18 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
                   title="Clique para abrir reprodutor completo de música"
                 >
                   <div 
-                    className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 animate-spin group-hover:scale-105 transition-transform" 
+                    className="w-8 h-8 rounded-[10px] bg-[rgba(52,211,153,0.14)] border border-[rgba(52,211,153,0.28)] text-[#34d399] flex items-center justify-center shrink-0 animate-spin group-hover:scale-105 transition-transform" 
                     style={{ animationDuration: '6s' }}
                   >
                     <Disc className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold text-neutral-100 truncate group-hover:text-emerald-300 transition-colors leading-tight">
+                    <p className="text-[11.5px] font-semibold text-white truncate group-hover:text-[#34d399] transition-colors leading-tight">
                       {activeTrack.title}
                     </p>
-                    <p className="text-[9px] text-emerald-400 font-mono flex items-center gap-1 mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse inline-block shrink-0" />
-                      <span className="truncate">Música em 2º plano</span>
+                    <p className="text-[10px] text-[#34d399] flex items-center gap-1 mt-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#34d399] animate-pulse inline-block shrink-0" />
+                      <span className="truncate">Em 2º plano</span>
                     </p>
                   </div>
                 </div>
@@ -472,23 +472,15 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
                   <button 
                     type="button"
                     onClick={togglePlay} 
-                    className="p-1.5 bg-neutral-850 hover:bg-neutral-800 text-neutral-200 hover:text-white rounded-lg cursor-pointer transition-colors border border-neutral-750"
+                    className="p-1.5 bg-white/[0.07] hover:bg-white/[0.14] text-white rounded-lg cursor-pointer transition-colors"
                     title={isPlaying ? "Pausar áudio" : "Continuar áudio"}
                   >
-                    {isPlaying ? <Pause className="w-3 h-3 text-emerald-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))} 
-                    className="p-1.5 bg-neutral-850 hover:bg-neutral-800 text-neutral-300 hover:text-emerald-300 rounded-lg cursor-pointer transition-colors border border-neutral-750" 
-                    title="Abrir reprodutor completo"
-                  >
-                    <Headphones className="w-3 h-3" />
+                    {isPlaying ? <Pause className="w-3 h-3 text-[#34d399]" /> : <Play className="w-3 h-3 text-[#34d399]" />}
                   </button>
                   <button 
                     type="button"
                     onClick={handleStopAndClose} 
-                    className="p-1.5 hover:bg-neutral-850 text-neutral-400 hover:text-red-400 rounded-lg cursor-pointer transition-colors" 
+                    className="p-1.5 hover:bg-white/[0.09] text-[rgba(235,235,245,0.55)] hover:text-[#ff453a] rounded-lg cursor-pointer transition-colors" 
                     title="Desligar e fechar música"
                   >
                     <X className="w-3 h-3" />
@@ -498,12 +490,12 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
             ) : (
               <div 
                 id="study-music-mini-player"
-                className="w-full max-w-[44px] mx-auto bg-neutral-900/95 border border-emerald-500/30 rounded-xl p-1.5 shadow-md flex flex-col items-center gap-1 text-white"
+                className="w-full max-w-[44px] mx-auto bg-[#1c1c1e]/95 border border-white/[0.1] rounded-xl p-1.5 shadow-md flex flex-col items-center gap-1 text-white"
               >
                 <button 
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))}
-                  className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 cursor-pointer animate-spin" 
+                  className="w-7 h-7 rounded-lg bg-[rgba(52,211,153,0.14)] border border-[rgba(52,211,153,0.28)] text-[#34d399] flex items-center justify-center shrink-0 cursor-pointer animate-spin" 
                   style={{ animationDuration: '6s' }}
                   title={`Música: ${activeTrack.title}`}
                 >
@@ -513,15 +505,15 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
                   <button 
                     type="button"
                     onClick={togglePlay} 
-                    className="p-1 bg-neutral-850 hover:bg-neutral-800 text-neutral-200 rounded-md cursor-pointer"
+                    className="p-1 bg-white/[0.08] hover:bg-white/[0.14] text-white rounded-md cursor-pointer"
                     title={isPlaying ? "Pausar áudio" : "Tocar áudio"}
                   >
-                    {isPlaying ? <Pause className="w-2.5 h-2.5 text-emerald-400" /> : <Play className="w-2.5 h-2.5 text-emerald-400" />}
+                    {isPlaying ? <Pause className="w-2.5 h-2.5 text-[#34d399]" /> : <Play className="w-2.5 h-2.5 text-[#34d399]" />}
                   </button>
                   <button 
                     type="button"
                     onClick={handleStopAndClose} 
-                    className="p-1 hover:bg-neutral-850 text-neutral-400 hover:text-red-400 rounded-md cursor-pointer" 
+                    className="p-1 hover:bg-white/[0.08] text-[rgba(235,235,245,0.55)] hover:text-[#ff453a] rounded-md cursor-pointer" 
                     title="Fechar música"
                   >
                     <X className="w-3 h-3" />
@@ -535,11 +527,11 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
           /* Fallback for mobile view when sidebar is hidden */
           <div 
             id="study-music-mini-player"
-            className="fixed bottom-16 right-3 md:hidden z-40 bg-neutral-950/95 border border-emerald-500/30 rounded-2xl p-2.5 shadow-2xl backdrop-blur-md flex items-center gap-2.5 text-white animate-fadeIn pointer-events-auto"
+            className="fixed bottom-16 right-3 md:hidden z-40 bg-[#1c1c1e]/95 border border-white/[0.1] rounded-2xl p-2.5 shadow-2xl backdrop-blur-md flex items-center gap-2.5 text-white animate-fadeIn pointer-events-auto"
           >
             <div 
               onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))}
-              className="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center animate-spin cursor-pointer" 
+              className="w-7 h-7 rounded-[10px] bg-[rgba(52,211,153,0.16)] text-[#34d399] flex items-center justify-center animate-spin cursor-pointer" 
               style={{ animationDuration: '6s' }}
             >
               <Disc className="w-3.5 h-3.5" />
@@ -548,14 +540,14 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
               className="max-w-[120px] truncate cursor-pointer"
               onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))}
             >
-              <p className="text-[11px] font-bold text-neutral-100 truncate">{activeTrack.title}</p>
-              <p className="text-[9px] text-emerald-400 font-mono">2º plano</p>
+              <p className="text-[11px] font-semibold text-white truncate">{activeTrack.title}</p>
+              <p className="text-[9.5px] text-[#34d399]">2º plano</p>
             </div>
             <div className="flex items-center gap-1">
               <button 
                 type="button"
                 onClick={togglePlay} 
-                className="p-1 bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg cursor-pointer"
+                className="p-1 bg-white/[0.08] hover:bg-white/[0.14] text-white rounded-lg cursor-pointer"
                 title="Pausar áudio"
               >
                 {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -563,7 +555,7 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
               <button 
                 type="button"
                 onClick={handleStopAndClose} 
-                className="p-1 hover:bg-neutral-900 text-neutral-400 hover:text-red-400 rounded-lg cursor-pointer" 
+                className="p-1 hover:bg-white/[0.08] text-[rgba(235,235,245,0.55)] hover:text-[#ff453a] rounded-lg cursor-pointer" 
                 title="Fechar"
               >
                 <X className="w-3 h-3" />
@@ -576,230 +568,195 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-[#070908] text-white flex flex-col font-sans overflow-hidden"
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 bg-black text-white font-sans overflow-y-auto"
           >
-            {/* Ambient Glowing Background */}
-            <div className="absolute inset-0 bg-radial from-emerald-950/30 via-transparent to-transparent pointer-events-none animate-pulse" />
-            <div className="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="max-w-[720px] mx-auto w-full px-5 sm:px-7 py-8 sm:py-10 pb-16">
+              {/* Page Head */}
+              <header className="mb-[22px] px-0.5 flex items-start justify-between gap-4">
+                <div>
+                  <h1 className="text-[28px] font-bold tracking-[-0.025em] leading-[1.15] text-white">
+                    Música Ambiente
+                  </h1>
+                  <p className="text-[14px] text-[rgba(235,235,245,0.6)] mt-1">
+                    Trilha Sonora para Estudos — Apenas Áudio
+                  </p>
+                </div>
 
-            {/* TOP HEADER */}
-        <div className="px-6 py-4 border-b border-neutral-900 bg-neutral-950/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shadow-inner">
-              <Headphones className="w-5 h-5 animate-pulse" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-neutral-100 font-display flex items-center gap-2">
-                Trilha Sonora para Estudos
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold">
-                  Apenas Áudio
-                </span>
-              </h2>
-              <p className="text-xs text-neutral-400 font-mono">
-                Selecione uma música da lista para tocar em loop automático de foco
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="px-3.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Adicionar Música por Link</span>
-            </button>
-
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-lg"
-            >
-              <span>Sair da Rádio</span>
-              <X className="w-4 h-4 text-emerald-400" />
-            </button>
-          </div>
-        </div>
-
-        {/* CURRENTLY PLAYING CONTROLS BANNER */}
-        <div className="bg-neutral-950/80 border-b border-neutral-900 px-6 py-3.5 backdrop-blur-md z-10 shrink-0 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {/* Spinning Disc Visual */}
-            <div className={`w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-neutral-950 font-black shrink-0 shadow-lg ${
-              isPlaying ? 'animate-spin' : ''
-            }`} style={{ animationDuration: '6s' }}>
-              <Disc className="w-5 h-5 text-neutral-950" />
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 animate-pulse" />
-                  {isPlaying ? 'Tocando Agora' : 'Pausado'}
-                </span>
-                {loopCurrent && (
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-400 font-mono">
-                    Loop Ativo
-                  </span>
-                )}
-              </div>
-              <h3 className="text-sm font-black text-neutral-100 truncate font-display">
-                {activeTrack.title}
-              </h3>
-            </div>
-          </div>
-
-          {/* Quick Play Controls */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handlePrevTrack}
-                className="p-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-emerald-400 rounded-xl transition-all cursor-pointer"
-                title="Anterior"
-              >
-                <SkipBack className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={togglePlay}
-                className="p-3 bg-emerald-400 hover:bg-emerald-300 text-neutral-950 rounded-xl font-black transition-all transform hover:scale-105 active:scale-95 shadow-md shadow-emerald-500/20 cursor-pointer"
-                title={isPlaying ? 'Pausar' : 'Tocar'}
-              >
-                {isPlaying ? (
-                  <Pause className="w-5 h-5 fill-neutral-950" />
-                ) : (
-                  <Play className="w-5 h-5 fill-neutral-950 ml-0.5" />
-                )}
-              </button>
-
-              <button
-                onClick={handleNextTrack}
-                className="p-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-300 hover:text-emerald-400 rounded-xl transition-all cursor-pointer"
-                title="Próxima"
-              >
-                <SkipForward className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setLoopCurrent(!loopCurrent)}
-                className={`p-2 rounded-xl border transition-all cursor-pointer ${
-                  loopCurrent
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                    : 'bg-neutral-900 border-neutral-800 text-neutral-500 hover:text-neutral-300'
-                }`}
-                title={loopCurrent ? 'Looping Automático Ativo' : 'Ativar Repetição'}
-              >
-                <Repeat className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Volume Control */}
-            <div className="hidden sm:flex items-center gap-2 bg-neutral-900/80 border border-neutral-800 px-3 py-1.5 rounded-xl">
-              <button
-                onClick={toggleMute}
-                className="text-neutral-400 hover:text-emerald-400 cursor-pointer"
-              >
-                {isMuted || volume === 0 ? (
-                  <VolumeX className="w-3.5 h-3.5 text-red-400" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-                )}
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={isMuted ? 0 : volume}
-                onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                className="w-20 accent-emerald-400 bg-neutral-800 h-1 rounded-lg cursor-pointer"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* MAIN BODY AREA: MUSIC LIST (PRIMARY VIEW) */}
-        <div className="flex-1 overflow-y-auto p-6 max-w-4xl mx-auto w-full space-y-4 z-10 scrollbar-thin scrollbar-thumb-neutral-900">
-          <div className="flex items-center justify-between border-b border-neutral-900 pb-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-neutral-100 font-display flex items-center gap-2">
-                <Music className="w-4 h-4 text-emerald-400" />
-                Lista de Músicas & Trilhas Sonoras ({tracks.length})
-              </h3>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Clique em qualquer música para começar a ouvir em segundo plano
-              </p>
-            </div>
-
-            <button
-              onClick={() => {
-                setTracks(DEFAULT_TRACKS);
-                setCurrentTrackIndex(0);
-                setIsPlaying(true);
-              }}
-              className="text-[11px] font-mono text-neutral-500 hover:text-emerald-400 flex items-center gap-1 transition-colors cursor-pointer"
-              title="Restaurar músicas padrão"
-            >
-              <RefreshCw className="w-3 h-3" />
-              Restaurar Lista Padrão
-            </button>
-          </div>
-
-          {/* MUSIC LIST - ONE BELOW THE OTHER */}
-          <div className="space-y-2.5">
-            {tracks.map((track, idx) => {
-              const isSelected = idx === currentTrackIndex;
-              return (
-                <div
-                  key={track.id}
-                  onClick={() => {
-                    setCurrentTrackIndex(idx);
-                    setIsPlaying(true);
-                  }}
-                  className={`p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 cursor-pointer group ${
-                    isSelected
-                      ? 'bg-emerald-950/30 border-emerald-500/40 shadow-xl shadow-emerald-500/5 ring-1 ring-emerald-500/20'
-                      : 'bg-neutral-950/60 hover:bg-neutral-900/60 border-neutral-900 hover:border-neutral-800'
-                  }`}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar player"
+                  className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-[rgba(235,235,245,0.75)] hover:text-white transition-colors shrink-0 cursor-pointer"
                 >
-                  {/* Left Info */}
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold transition-transform group-hover:scale-105 ${
-                      isSelected 
-                        ? 'bg-emerald-400 text-neutral-950 shadow-md shadow-emerald-500/20' 
-                        : 'bg-neutral-900 text-neutral-400 border border-neutral-800'
-                    }`}>
-                      {isSelected && isPlaying ? (
-                        <Music className="w-5 h-5 animate-pulse" />
-                      ) : (
-                        <span className="text-xs font-mono font-black">{idx + 1}</span>
-                      )}
-                    </div>
+                  <X className="w-4 h-4" />
+                </button>
+              </header>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className={`text-sm font-bold truncate ${
-                          isSelected ? 'text-emerald-300 font-black' : 'text-neutral-100 group-hover:text-emerald-400'
-                        }`}>
-                          {track.title}
-                        </h4>
-                        {isSelected && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold shrink-0">
-                            {isPlaying ? 'Tocando Áudio' : 'Pausado'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+              {/* Floating Glass Player Card (Apple Music style) */}
+              <section
+                aria-label="Player"
+                className="rounded-[26px] bg-[rgba(30,32,31,0.72)] backdrop-blur-[28px] border border-white/[0.1] p-5 sm:p-[22px] shadow-[0_18px_44px_rgba(0,0,0,0.5)]"
+              >
+                <div className="flex items-center gap-[18px]">
+                  <div
+                    aria-hidden="true"
+                    className="w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] rounded-[15px] sm:rounded-[18px] shrink-0 bg-gradient-to-br from-[#173d2e] via-[#0e2a20] to-[#0a1f17] border border-[rgba(52,211,153,0.22)] flex items-center justify-center gap-[4px]"
+                  >
+                    {[
+                      { h: 'h-[18px]', o: 'opacity-45', delay: '0ms' },
+                      { h: 'h-[34px]', o: 'opacity-70', delay: '120ms' },
+                      { h: 'h-[52px]', o: 'opacity-95', delay: '240ms' },
+                      { h: 'h-[38px]', o: 'opacity-75', delay: '160ms' },
+                      { h: 'h-[22px]', o: 'opacity-50', delay: '80ms' },
+                    ].map((bar, i) => (
+                      <span
+                        key={i}
+                        style={{ animationDelay: bar.delay }}
+                        className={`w-[4px] rounded-full bg-[#34d399] ${bar.h} ${bar.o} transition-all ${
+                          isPlaying ? 'animate-pulse' : ''
+                        }`}
+                      />
+                    ))}
                   </div>
 
-                  {/* Right Action Controls */}
-                  <div className="flex items-center gap-3 shrink-0">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11.5px] font-semibold text-[#34d399] tracking-[0.04em] uppercase">
+                      Faixa atual
+                    </div>
+                    <h2 className="text-[18px] sm:text-[20px] font-semibold tracking-[-0.015em] text-white truncate mt-0.5">
+                      {activeTrack.title}
+                    </h2>
+                    <div className="text-[14px] text-[rgba(235,235,245,0.6)] truncate">
+                      {activeTrack.artist || 'Trilha Sonora para Estudos'}
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 mt-2.5 text-[12.5px] font-medium text-[rgba(235,235,245,0.6)] bg-white/[0.06] border border-white/[0.08] px-2.5 py-1 rounded-full">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isPlaying
+                            ? 'bg-[#34d399] animate-pulse'
+                            : 'bg-[rgba(235,235,245,0.32)]'
+                        }`}
+                      />
+                      <b className="text-white font-semibold">
+                        {isPlaying ? 'Tocando' : 'Pausado'}
+                      </b>
+                      <span>· {loopCurrent ? 'Loop ativo' : 'Sequência'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Controls */}
+                <div className="flex items-center justify-center gap-3.5 mt-[22px]">
+                  <button
+                    type="button"
+                    onClick={() => setLoopCurrent(!loopCurrent)}
+                    aria-label={loopCurrent ? 'Loop ativo' : 'Loop desligado'}
+                    aria-pressed={loopCurrent}
+                    className={`w-[40px] h-[40px] rounded-full flex items-center justify-center border transition-all cursor-pointer active:scale-95 ${
+                      loopCurrent
+                        ? 'text-[#34d399] bg-[rgba(52,211,153,0.14)] border-[rgba(52,211,153,0.3)]'
+                        : 'text-[rgba(235,235,245,0.6)] bg-white/[0.07] border-white/[0.1] hover:bg-white/[0.12]'
+                    }`}
+                  >
+                    <Repeat className="w-[17px] h-[17px]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePrevTrack}
+                    aria-label="Faixa anterior"
+                    className="w-[46px] h-[46px] rounded-full flex items-center justify-center bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-white transition-all cursor-pointer active:scale-95"
+                  >
+                    <SkipBack className="w-[19px] h-[19px] fill-current" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? 'Pausar' : 'Tocar'}
+                    className="w-[60px] h-[60px] rounded-full flex items-center justify-center bg-[#34d399] hover:brightness-105 text-[#04150d] shadow-[0_8px_24px_rgba(52,211,153,0.32)] transition-all cursor-pointer active:scale-95"
+                  >
+                    {isPlaying ? (
+                      <Pause className="w-[24px] h-[24px] fill-current" />
+                    ) : (
+                      <Play className="w-[24px] h-[24px] fill-current ml-0.5" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleNextTrack}
+                    aria-label="Próxima faixa"
+                    className="w-[46px] h-[46px] rounded-full flex items-center justify-center bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-white transition-all cursor-pointer active:scale-95"
+                  >
+                    <SkipForward className="w-[19px] h-[19px] fill-current" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? 'Ativar som' : 'Silenciar'}
+                    className={`w-[40px] h-[40px] rounded-full flex items-center justify-center border transition-all cursor-pointer active:scale-95 ${
+                      isMuted || volume === 0
+                        ? 'text-[#ff453a] bg-[rgba(255,69,58,0.14)] border-[rgba(255,69,58,0.3)]'
+                        : 'text-[rgba(235,235,245,0.6)] bg-white/[0.07] border-white/[0.1] hover:bg-white/[0.12]'
+                    }`}
+                  >
+                    {isMuted || volume === 0 ? (
+                      <VolumeX className="w-[17px] h-[17px]" />
+                    ) : (
+                      <Volume2 className="w-[17px] h-[17px]" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Volume Slider */}
+                <div className="flex items-center gap-3 mt-[22px] px-0.5">
+                  <Volume1 className="w-[17px] h-[17px] text-[rgba(235,235,245,0.38)] shrink-0" />
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={isMuted ? 0 : volume}
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                    aria-label="Volume"
+                    style={{
+                      background: `linear-gradient(to right, rgba(255,255,255,0.85) ${
+                        isMuted ? 0 : volume
+                      }%, rgba(255,255,255,0.18) ${isMuted ? 0 : volume}%)`,
+                    }}
+                    className="flex-1 h-[5px] rounded-full appearance-none cursor-pointer accent-white"
+                  />
+                  <Volume2 className="w-[17px] h-[17px] text-[rgba(235,235,245,0.38)] shrink-0" />
+                </div>
+              </section>
+
+              {/* Tracks List (iOS grouped list) */}
+              <h2 className="mt-[30px] mb-2.5 px-0.5 text-[13px] font-semibold text-[rgba(235,235,245,0.6)] uppercase tracking-[0.05em]">
+                Trilhas
+              </h2>
+              <div className="bg-[#1c1c1e] rounded-[20px] overflow-hidden" role="list">
+                {tracks.map((track, idx) => {
+                  const isSelected = idx === currentTrackIndex;
+                  const stateLabel = isSelected
+                    ? isPlaying
+                      ? loopCurrent
+                        ? 'Tocando agora · Loop ativo'
+                        : 'Tocando agora'
+                      : loopCurrent
+                        ? 'Pausado · Loop ativo'
+                        : 'Pausado'
+                    : track.artist || 'Áudio ambiente';
+
+                  return (
+                    <div
+                      key={track.id}
+                      role="listitem"
+                      onClick={() => {
                         if (isSelected) {
                           togglePlay();
                         } else {
@@ -807,119 +764,225 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
                           setIsPlaying(true);
                         }
                       }}
-                      className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer shadow-md ${
-                        isSelected && isPlaying
-                          ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30'
-                          : 'bg-neutral-900 hover:bg-emerald-500 hover:text-neutral-950 border border-neutral-800 text-neutral-200'
-                      }`}
+                      className="w-full relative flex items-center gap-3.5 px-4 py-3 cursor-pointer hover:bg-white/[0.035] active:bg-white/[0.06] transition-colors before:content-[''] before:absolute before:top-0 before:left-[70px] before:right-0 before:h-px before:bg-white/[0.08] first:before:hidden"
                     >
-                      {isSelected && isPlaying ? (
-                        <>
-                          <Pause className="w-3.5 h-3.5 fill-current" />
-                          <span>Pausar</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                          <span>Ouvir Áudio</span>
-                        </>
-                      )}
-                    </button>
-
-                    {tracks.length > 1 && (
-                      <button
-                        onClick={(e) => handleDeleteTrack(track.id, e)}
-                        className="p-2 text-neutral-600 hover:text-red-400 hover:bg-red-950/30 rounded-xl transition-all cursor-pointer"
-                        title="Remover música"
+                      <span
+                        aria-hidden="true"
+                        className={`w-[42px] h-[42px] rounded-[11px] shrink-0 flex items-center justify-center gap-[2.5px] border ${
+                          isSelected
+                            ? 'bg-[rgba(52,211,153,0.14)] border-[rgba(52,211,153,0.3)]'
+                            : 'bg-[#242426] border-white/[0.08]'
+                        }`}
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                        <i
+                          className={`w-[3px] h-[9px] rounded-full ${
+                            isSelected ? 'bg-[#34d399]' : 'bg-[rgba(235,235,245,0.32)]'
+                          } ${isSelected && isPlaying ? 'animate-pulse' : ''}`}
+                        />
+                        <i
+                          className={`w-[3px] h-[16px] rounded-full ${
+                            isSelected ? 'bg-[#34d399]' : 'bg-[rgba(235,235,245,0.32)]'
+                          } ${isSelected && isPlaying ? 'animate-pulse' : ''}`}
+                        />
+                        <i
+                          className={`w-[3px] h-[11px] rounded-full ${
+                            isSelected ? 'bg-[#34d399]' : 'bg-[rgba(235,235,245,0.32)]'
+                          } ${isSelected && isPlaying ? 'animate-pulse' : ''}`}
+                        />
+                      </span>
 
-        {/* ADD MUSIC MODAL */}
-        {showAddModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-neutral-950 border border-neutral-800 rounded-2xl p-6 max-w-md w-full space-y-4 text-left shadow-2xl"
-            >
-              <div className="flex items-center justify-between border-b border-neutral-900 pb-3">
-                <h3 className="text-sm font-bold text-neutral-100 flex items-center gap-2">
-                  <Plus className="w-4 h-4 text-emerald-400" />
-                  Adicionar Trilha do YouTube
-                </h3>
+                      <div className="flex-1 min-w-0">
+                        <div
+                          className={`text-[15.5px] font-medium truncate ${
+                            isSelected ? 'text-[#34d399]' : 'text-white'
+                          }`}
+                        >
+                          {track.title}
+                        </div>
+                        <div className="text-[13px] text-[rgba(235,235,245,0.6)] truncate mt-0.5">
+                          {stateLabel}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isSelected) {
+                              togglePlay();
+                            } else {
+                              setCurrentTrackIndex(idx);
+                              setIsPlaying(true);
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1.5 text-[13px] font-semibold px-3 sm:px-3.5 py-[7px] rounded-full transition-colors cursor-pointer ${
+                            isSelected && isPlaying
+                              ? 'bg-[#34d399] text-[#04150d]'
+                              : 'bg-[rgba(52,211,153,0.14)] text-[#34d399] hover:bg-[rgba(52,211,153,0.22)]'
+                          }`}
+                        >
+                          {isSelected && isPlaying ? (
+                            <>
+                              <Pause className="w-[11px] h-[11px] fill-current" />
+                              <span>Pausar</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-[11px] h-[11px] fill-current" />
+                              <span className="hidden sm:inline">Ouvir Áudio</span>
+                              <span className="sm:hidden">Ouvir</span>
+                            </>
+                          )}
+                        </button>
+
+                        {tracks.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteTrack(track.id, e)}
+                            title="Remover música"
+                            className="p-2 text-[rgba(235,235,245,0.3)] hover:text-[#ff453a] hover:bg-[rgba(255,69,58,0.12)] rounded-full transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Actions List (iOS grouped list) */}
+              <h2 className="mt-[30px] mb-2.5 px-0.5 text-[13px] font-semibold text-[rgba(235,235,245,0.6)] uppercase tracking-[0.05em]">
+                Rádio
+              </h2>
+              <div className="bg-[#1c1c1e] rounded-[20px] overflow-hidden">
                 <button
-                  onClick={() => setShowAddModal(false)}
-                  className="text-neutral-500 hover:text-neutral-200"
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="w-full relative flex items-center gap-[13px] px-4 py-[13px] text-[15.5px] text-white text-left hover:bg-white/[0.035] active:bg-white/[0.06] transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <span className="w-[28px] h-[28px] rounded-[8px] bg-[rgba(52,211,153,0.14)] text-[#34d399] flex items-center justify-center shrink-0">
+                    <Plus className="w-4 h-4 stroke-[2.2]" />
+                  </span>
+                  <span>Adicionar Música por Link</span>
+                  <ChevronRight className="w-4 h-4 text-[rgba(235,235,245,0.32)] ml-auto shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTracks(DEFAULT_TRACKS);
+                    setCurrentTrackIndex(0);
+                    setIsPlaying(true);
+                  }}
+                  className="w-full relative flex items-center gap-[13px] px-4 py-[13px] text-[15.5px] text-white text-left hover:bg-white/[0.035] active:bg-white/[0.06] transition-colors cursor-pointer before:content-[''] before:absolute before:top-0 before:left-[57px] before:right-0 before:h-px before:bg-white/[0.08]"
+                >
+                  <span className="w-[28px] h-[28px] rounded-[8px] bg-white/[0.08] text-[rgba(235,235,245,0.7)] flex items-center justify-center shrink-0">
+                    <RefreshCw className="w-4 h-4 stroke-[2]" />
+                  </span>
+                  <span>Restaurar Lista Padrão</span>
+                  <ChevronRight className="w-4 h-4 text-[rgba(235,235,245,0.32)] ml-auto shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full relative flex items-center gap-[13px] px-4 py-[13px] text-[15.5px] text-[#ff453a] text-left hover:bg-white/[0.035] active:bg-white/[0.06] transition-colors cursor-pointer before:content-[''] before:absolute before:top-0 before:left-[57px] before:right-0 before:h-px before:bg-white/[0.08]"
+                >
+                  <span className="w-[28px] h-[28px] rounded-[8px] bg-[rgba(255,69,58,0.13)] text-[#ff453a] flex items-center justify-center shrink-0">
+                    <LogOut className="w-4 h-4 stroke-[2]" />
+                  </span>
+                  <span>Sair da Rádio</span>
                 </button>
               </div>
 
-              <form onSubmit={handleAddTrack} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs text-neutral-300 font-bold block">
-                    Link do Vídeo do YouTube <span className="text-emerald-400">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: https://youtu.be/MX-iaTDEyGI"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
-                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-emerald-500 text-xs text-neutral-200 p-3 rounded-xl outline-none"
-                    required
-                  />
-                  <p className="text-[10px] text-neutral-500">
-                    O áudio será tocado em segundo plano com repetição automática.
-                  </p>
-                </div>
+              <p className="mt-[18px] text-[13px] text-[rgba(235,235,245,0.35)] text-center">
+                Apenas áudio · Loop ativo enquanto você estuda
+              </p>
+            </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs text-neutral-300 font-bold block">
-                    Título da Música (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Lofi Instrumental - Estudo de Química"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full bg-neutral-900 border border-neutral-800 focus:border-emerald-500 text-xs text-neutral-200 p-3 rounded-xl outline-none"
-                  />
-                </div>
+            {/* ADD MUSIC MODAL */}
+            {showAddModal && (
+              <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+                <motion.div
+                  initial={{ scale: 0.96, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="bg-[#1c1c1e] border border-white/[0.1] rounded-[24px] p-6 max-w-md w-full space-y-4 text-left shadow-2xl"
+                >
+                  <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                    <h3 className="text-[16px] font-semibold text-white flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-[8px] bg-[rgba(52,211,153,0.14)] text-[#34d399] flex items-center justify-center">
+                        <Plus className="w-4 h-4" />
+                      </span>
+                      Adicionar Trilha do YouTube
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(false)}
+                      className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-[rgba(235,235,245,0.65)] hover:text-white cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-                {addError && (
-                  <p className="text-xs text-red-400 font-mono bg-red-950/20 border border-red-900/30 p-2.5 rounded-xl">
-                    {addError}
-                  </p>
-                )}
+                  <form onSubmit={handleAddTrack} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[13px] text-[rgba(235,235,245,0.8)] font-medium block">
+                        Link do Vídeo do YouTube <span className="text-[#34d399]">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: https://youtu.be/MX-iaTDEyGI"
+                        value={newUrl}
+                        onChange={(e) => setNewUrl(e.target.value)}
+                        className="w-full bg-[#242426] border border-white/[0.08] focus:border-[#34d399]/60 text-[14px] text-white placeholder:text-[rgba(235,235,245,0.35)] px-3.5 py-2.5 rounded-[14px] outline-none"
+                        required
+                      />
+                      <p className="text-[12px] text-[rgba(235,235,245,0.45)]">
+                        O áudio será tocado em segundo plano com repetição automática.
+                      </p>
+                    </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-neutral-400 rounded-xl text-xs font-bold transition-all"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 rounded-xl text-xs font-extrabold transition-all shadow-lg shadow-emerald-500/10"
-                  >
-                    Salvar na Playlist
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </motion.div>
+                    <div className="space-y-1.5">
+                      <label className="text-[13px] text-[rgba(235,235,245,0.8)] font-medium block">
+                        Título da Música (Opcional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: Lofi Instrumental - Estudo de Biologia"
+                        value={newTitle}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        className="w-full bg-[#242426] border border-white/[0.08] focus:border-[#34d399]/60 text-[14px] text-white placeholder:text-[rgba(235,235,245,0.35)] px-3.5 py-2.5 rounded-[14px] outline-none"
+                      />
+                    </div>
+
+                    {addError && (
+                      <p className="text-[12.5px] text-[#ff6961] bg-[rgba(255,69,58,0.12)] border border-[rgba(255,69,58,0.25)] px-3 py-2.5 rounded-[12px]">
+                        {addError}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddModal(false)}
+                        className="h-[38px] px-4 bg-white/[0.07] hover:bg-white/[0.12] text-[rgba(235,235,245,0.85)] rounded-full text-[13.5px] font-medium transition-colors cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        className="h-[38px] px-5 bg-[#34d399] hover:brightness-105 text-[#04150d] rounded-full text-[13.5px] font-semibold transition-all cursor-pointer"
+                      >
+                        Salvar na Playlist
+                      </button>
+                    </div>
+                  </form>
+                </motion.div>
+              </div>
+            )}
+          </motion.div>
         )}
       </AnimatePresence>
     </>
