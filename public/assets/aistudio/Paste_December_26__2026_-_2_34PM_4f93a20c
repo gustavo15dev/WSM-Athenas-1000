@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Demonstração — Recursos estilo iPhone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#050506;
+    --card:#101013;
+    --stage:#000;
+    --line:rgba(255,255,255,.08);
+    --text:#f5f5f7;
+    --muted:#9a9aa2;
+    --faint:#6e6e76;
+    --accent:#2ee6a8;
+    --accent-deep:#0fbf8f;
+    --bubble-me:#12b886;
+    --bubble-them:#262628;
+    --red:#ff453a;
+    --radius:20px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:28px 20px calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  .wrap{max-width:1160px;margin:0 auto}
+
+  /* ---------- cabeçalho da vitrine ---------- */
+  header{padding:10px 2px 26px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between}
+  .kicker{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  h1{font-size:clamp(28px,4.4vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.08}
+  .sub{margin-top:10px;color:var(--muted);font-size:15px;line-height:1.55;max-width:620px}
+  .sub strong{color:var(--text);font-weight:600}
+  .btn-copyall{
+    display:inline-flex;align-items:center;gap:8px;min-height:44px;
+    background:var(--accent);color:#03251a;border:none;cursor:pointer;
+    font:600 14px 'Inter',sans-serif;padding:0 20px;border-radius:999px;
+    transition:transform .15s ease,background .15s ease;white-space:nowrap;
+  }
+  .btn-copyall:hover{background:#54f0bc}
+  .btn-copyall:active{transform:scale(.97)}
+  .btn-copyall svg{width:16px;height:16px}
+
+  /* ---------- grade de produtos ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  .stage{
+    background:var(--stage);height:366px;position:relative;overflow:hidden;
+    border-bottom:1px solid var(--line);flex:none;
+  }
+  .stage-tag{
+    position:absolute;top:12px;left:12px;z-index:30;pointer-events:none;
+    font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);background:rgba(22,22,26,.85);border:1px solid var(--line);
+    padding:5px 9px;border-radius:999px;backdrop-filter:blur(8px);
+  }
+  .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+  .title-row{display:flex;align-items:center;gap:10px}
+  .num{
+    font:500 12px 'JetBrains Mono',monospace;color:var(--accent);
+    border:1px solid rgba(46,230,168,.35);border-radius:8px;padding:3px 7px;flex:none;
+  }
+  h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .desc{color:var(--muted);font-size:14px;line-height:1.6}
+  .spec{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+  .spec-row{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+  @media (max-width:520px){.spec-row{grid-template-columns:1fr;gap:3px}}
+  .spec-row dt{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding-top:2px}
+  .spec-row dd{font-size:13.5px;line-height:1.6;color:#d8d8de}
+  .spec-row dd b{color:var(--text);font-weight:600}
+  code{font:500 12px 'JetBrains Mono',monospace;color:var(--accent);background:rgba(46,230,168,.09);padding:1px 6px;border-radius:6px;white-space:nowrap}
+  .card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px;flex-wrap:wrap}
+  .try-hint{font-size:12.5px;color:var(--faint);display:flex;align-items:center;gap:6px}
+  .try-hint svg{width:14px;height:14px;flex:none}
+  .btn-copy{
+    display:inline-flex;align-items:center;gap:7px;min-height:38px;cursor:pointer;
+    background:transparent;color:var(--text);border:1px solid var(--line);
+    font:600 13px 'Inter',sans-serif;padding:0 15px;border-radius:999px;
+    transition:border-color .15s ease,background .15s ease;white-space:nowrap;
+  }
+  .btn-copy:hover{border-color:rgba(46,230,168,.5);background:rgba(46,230,168,.06)}
+  .btn-copy svg{width:14px;height:14px}
+  .btn-copy.done{color:var(--accent);border-color:rgba(46,230,168,.5)}
+
+  footer{margin-top:34px;color:var(--faint);font-size:13px;line-height:1.65;max-width:760px}
+  footer b{color:var(--muted)}
+
+  /* ---------- peças compartilhadas das demos ---------- */
+  .avatar{
+    border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:#03251a;background:linear-gradient(145deg,#3df0b4,#0fbf8f);
+  }
+  .avatar.gray{background:#3a3a3e;color:#d8d8de}
+  .bubble{max-width:76%;padding:8px 13px;font-size:14.5px;line-height:1.4;border-radius:19px;position:relative;width:fit-content}
+  .bubble.me{background:var(--bubble-me);color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+  .bubble.them{background:var(--bubble-them);color:var(--text);border-bottom-left-radius:5px}
+  .sender{font-size:11.5px;color:var(--faint);margin:0 0 3px 12px}
+  .mini-btn{
+    position:absolute;right:12px;bottom:12px;z-index:30;min-height:36px;cursor:pointer;
+    background:rgba(28,28,32,.9);color:var(--text);border:1px solid var(--line);
+    font:600 12.5px 'Inter',sans-serif;padding:0 14px;border-radius:999px;backdrop-filter:blur(8px);
+    display:inline-flex;align-items:center;gap:6px;transition:border-color .15s ease;
+  }
+  .mini-btn:hover{border-color:rgba(46,230,168,.55)}
+  .mini-btn svg{width:13px;height:13px}
+
+  /* ---------- demo 1: lista ---------- */
+  .demo-list{padding:44px 16px 14px;height:100%;display:flex;flex-direction:column}
+  .search{
+    display:flex;align-items:center;gap:7px;background:#1c1c1f;border-radius:11px;
+    padding:0 12px;height:36px;flex:none;margin-bottom:6px;
+  }
+  .search svg{width:15px;height:15px;color:var(--faint);flex:none}
+  .search input{
+    background:none;border:none;outline:none;color:var(--text);width:100%;
+    font:400 14px 'Inter',sans-serif;
+  }
+  .search input::placeholder{color:var(--faint)}
+  .rows{overflow:hidden}
+  .row-wrap{position:relative;overflow:hidden;border-radius:14px}
+  .row-actions{position:absolute;inset:0;display:flex;justify-content:flex-end;visibility:hidden}
+  .row-wrap.swiping .row-actions,.row-wrap.open .row-actions{visibility:visible}
+  .row-actions button{
+    border:none;cursor:pointer;color:#fff;font:600 12.5px 'Inter',sans-serif;
+    width:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  }
+  .row-actions svg{width:17px;height:17px}
+  .act-archive{background:#48484d}
+  .act-delete{background:var(--red)}
+  .row{
+    position:relative;background:#000;display:flex;align-items:center;gap:12px;
+    padding:8px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+    will-change:transform;
+  }
+  .row:active{cursor:grabbing}
+  .row .avatar{width:42px;height:42px;font-size:14px}
+  .row-main{flex:1;min-width:0;border-bottom:1px solid rgba(255,255,255,.07);padding-bottom:8px;margin-bottom:-8px}
+  .row-wrap:last-child .row-main{border-bottom:none}
+  .row-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .row-name{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-time{font-size:12px;color:var(--faint);flex:none;display:flex;align-items:center;gap:2px}
+  .row-time svg{width:11px;height:11px}
+  .row-preview{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .row-preview.unread{color:#e8e8ec;font-weight:500}
+  .unread-dot{
+    background:var(--accent-deep);color:#fff;font-size:11px;font-weight:700;
+    min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+    padding:0 6px;flex:none;
+  }
+  .row-gone{transition:height .3s ease,opacity .3s ease;opacity:0}
+  .list-empty{display:none;text-align:center;color:var(--faint);font-size:13.5px;padding:34px 0}
+  .drag-hint{text-align:center;color:var(--faint);font-size:12px;margin-top:auto;padding:10px 104px 0 0}
+
+  /* ---------- demo 2: folha de perfil ---------- */
+  .demo-sheet{height:100%;padding:52px 18px 18px;display:flex;flex-direction:column;gap:5px}
+  .pill-head{
+    align-self:center;display:flex;align-items:center;gap:9px;cursor:pointer;
+    background:rgba(28,28,32,.82);border:1px solid var(--line);border-radius:999px;
+    padding:5px 14px 5px 6px;color:var(--text);font:600 14.5px 'Inter',sans-serif;
+    backdrop-filter:blur(14px);margin-bottom:16px;transition:transform .15s ease;min-height:44px;
+  }
+  .pill-head:hover{transform:scale(1.03)}
+  .pill-head .avatar{width:32px;height:32px;font-size:12px}
+  .pill-head svg{width:14px;height:14px;color:var(--faint)}
+  .sheet-backdrop{
+    position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;
+    transition:opacity .4s ease;z-index:10;
+  }
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:11;background:#1c1c1f;
+    border-radius:26px 26px 0 0;border-top:1px solid var(--line);
+    transform:translateY(103%);visibility:hidden;
+    transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s linear .5s;
+    padding:10px 22px 24px;max-height:88%;overflow:auto;
+  }
+  .stage.sheet-open .sheet{transform:translateY(0);visibility:visible;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s}
+  .stage.sheet-open .sheet-backdrop{opacity:1;pointer-events:auto}
+  .grabber{width:38px;height:5px;border-radius:99px;background:#48484d;margin:2px auto 16px}
+  .sheet-close{
+    position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;
+    background:#2c2c30;border:none;color:var(--muted);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .sheet-close svg{width:15px;height:15px}
+  .sheet-id{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+  .sheet-id .avatar{width:76px;height:76px;font-size:26px}
+  .sheet-name{font-size:20px;font-weight:700;margin-top:8px}
+  .sheet-sub{font-size:13px;color:var(--muted)}
+  .badge{
+    font-size:11px;font-weight:600;color:var(--accent);
+    background:rgba(46,230,168,.12);border:1px solid rgba(46,230,168,.3);
+    padding:3px 10px;border-radius:999px;margin-top:5px;
+  }
+  .sheet-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 6px}
+  .sheet-actions button{
+    background:#2c2c30;border:none;border-radius:14px;color:var(--text);cursor:pointer;
+    font:600 12.5px 'Inter',sans-serif;padding:13px 4px 11px;min-height:64px;
+    display:flex;flex-direction:column;align-items:center;gap:6px;transition:background .15s ease;
+  }
+  .sheet-actions button:hover{background:#36363b}
+  .sheet-actions svg{width:19px;height:19px;color:var(--accent)}
+  .info-list{margin-top:14px;background:#2c2c30;border-radius:14px;overflow:hidden}
+  .info-item{display:flex;justify-content:space-between;gap:14px;padding:12px 15px;font-size:13.5px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .info-item:last-child{border-bottom:none}
+  .info-item span:first-child{color:var(--muted)}
+  .info-item span:last-child{font-weight:500;text-align:right}
+
+  /* ---------- demo 3: respostas encadeadas ---------- */
+  .demo-thread{height:100%;padding:52px 18px 18px;display:flex;flex-direction:column;gap:5px;overflow:auto}
+  .thread-link{
+    align-self:flex-end;background:none;border:none;cursor:pointer;min-height:36px;
+    color:var(--accent);font:600 12.5px 'Inter',sans-serif;padding:2px 6px;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .thread-link svg{width:12px;height:12px;transition:transform .3s ease}
+  .thread-link[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .thread{
+    margin-left:34px;position:relative;display:grid;grid-template-rows:0fr;visibility:hidden;
+    transition:grid-template-rows .45s cubic-bezier(.32,.72,0,1),visibility 0s linear .45s;
+  }
+  .thread.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .45s cubic-bezier(.32,.72,0,1),visibility 0s}
+  .thread-inner{overflow:hidden;min-height:0}
+  .thread-body{
+    border-left:2px solid #3a3a3e;border-bottom:2px solid #3a3a3e;
+    border-bottom-left-radius:18px;padding:8px 0 10px 16px;
+    display:flex;flex-direction:column;gap:5px;
+  }
+  .thread .bubble{max-width:88%}
+  .thread-reply{display:flex;gap:8px;margin-top:6px}
+  .thread-reply input{
+    flex:1;background:#1c1c1f;border:1px solid var(--line);border-radius:999px;
+    color:var(--text);font:400 13.5px 'Inter',sans-serif;padding:0 15px;height:38px;outline:none;min-width:0;
+  }
+  .thread-reply input:focus{border-color:rgba(46,230,168,.5)}
+  .thread-reply button{
+    width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;flex:none;
+    background:var(--accent-deep);color:#fff;display:flex;align-items:center;justify-content:center;
+  }
+  .thread-reply button svg{width:15px;height:15px}
+
+  /* ---------- demo 4: animação de envio ---------- */
+  .demo-send{height:100%;display:flex;flex-direction:column;padding:52px 18px 16px}
+  .send-msgs{flex:1;display:flex;flex-direction:column;gap:5px;justify-content:flex-end;overflow:hidden}
+  @keyframes bubble-pop{
+    0%{opacity:0;transform:translateY(16px) scale(.82)}
+    55%{opacity:1;transform:translateY(-3px) scale(1.03)}
+    78%{transform:translateY(1px) scale(.995)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  .bubble.pop{animation:bubble-pop .45s cubic-bezier(.32,.72,0,1);transform-origin:bottom right}
+  .composer{display:flex;align-items:center;gap:9px;margin-top:14px}
+  .plus-btn{
+    width:38px;height:38px;border-radius:50%;flex:none;cursor:pointer;
+    background:#1c1c1f;border:1px solid var(--line);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .plus-btn svg{width:17px;height:17px}
+  .composer-field{
+    flex:1;display:flex;align-items:center;background:#1c1c1f;border:1px solid var(--line);
+    border-radius:999px;padding:4px 4px 4px 16px;min-width:0;
+  }
+  .composer-field input{
+    flex:1;background:none;border:none;outline:none;color:var(--text);min-width:0;
+    font:400 14.5px 'Inter',sans-serif;height:34px;
+  }
+  .composer-field input::placeholder{color:var(--faint)}
+  .send-btn{
+    width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;flex:none;
+    background:var(--accent-deep);color:#fff;display:flex;align-items:center;justify-content:center;
+    transform:scale(.6);opacity:.35;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s ease;
+  }
+  .send-btn.ready{transform:scale(1);opacity:1}
+  .send-btn svg{width:15px;height:15px}
+
+  /* ---------- demo 5: lido às ---------- */
+  .demo-read{height:100%;padding:52px 18px 52px;display:flex;flex-direction:column;gap:5px;justify-content:flex-end}
+  .read-status{
+    align-self:flex-end;font-size:12px;color:var(--faint);min-height:17px;
+    padding-right:4px;position:relative;
+  }
+  .read-status span{
+    display:inline-block;transition:opacity .35s ease,transform .35s ease;
+  }
+  .read-status .swap-out{opacity:0;transform:translateY(-4px)}
+  .read-status b{color:var(--muted);font-weight:600}
+
+  /* ---------- demo 6: separador de data ---------- */
+  .demo-dates{height:100%;overflow-y:auto;padding:52px 18px 20px;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin;scrollbar-color:#3a3a3e transparent}
+  .date-sep{
+    text-align:center;font-size:12px;color:var(--faint);margin:14px 0 8px;
+  }
+  .date-sep:first-child{margin-top:0}
+  .date-sep b{color:var(--muted);font-weight:600}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="kicker">Athenas · Conversas</p>
+      <h1>Recursos estilo iPhone</h1>
+      <p class="sub">Seis recursos pra deixar o chat igual ao do iPhone, adaptados pro computador. Cada card tem a <strong>demonstração funcionando</strong> em cima e a <strong>especificação</strong> embaixo — quando aciona, como se comporta e os valores exatos. É só testar, copiar e mandar pra IA implementar no seu site.</p>
+    </div>
+    <button class="btn-copyall" id="copy-all" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Copiar todas as especificações</span>
+    </button>
+  </header>
+
+  <main class="grid">
+
+    <!-- ============ 01 · LISTA ESTILO IPHONE ============ -->
+    <article class="card" data-spec="1. LISTA ESTILO IPHONE (lista de conversas)
+Quando aciona: é o estado padrão da coluna de conversas. A busca filtra enquanto digita. Arrastar uma conversa pra esquerda revela as ações.
+Como funciona: busca em pílula cinza com lupa, igual ao iOS. Cada linha: avatar circular, nome em negrito, prévia da última mensagem em cinza (cortada com …), horário no canto superior direito e bolinha verde-água com o número de não lidas. Conversa não lida tem a prévia em branco e peso 500. Arrastar pra esquerda (mouse ou dedo) revela Arquivar (cinza) e Apagar (vermelho); soltando antes da metade, a linha volta com mola. Apagar/arquivar colapsa a linha com animação de altura.
+Detalhes: fundo preto puro; divisória fina só embaixo do texto (não passa atrás do avatar), igual ao iPhone. Busca: fundo #1C1C1F, raio 11px. Bolinha de não lidas: verde-água #0FBF8F, texto branco 11px. Ações reveladas: 78px cada, Arquivar #48484D, Apagar #FF453A.">
+      <div class="stage">
+        <span class="stage-tag">Demonstração · arraste uma conversa</span>
+        <div class="demo-list">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="list-search" type="text" placeholder="Buscar" autocomplete="off">
+          </label>
+          <div class="rows" id="rows"></div>
+          <p class="list-empty" id="list-empty">Nenhuma conversa encontrada</p>
+          <p class="drag-hint">Arraste uma conversa pra esquerda pra revelar Arquivar e Apagar</p>
+        </div>
+        <button class="mini-btn" id="list-reset" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          Restaurar
+        </button>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">01</span><h2>Lista estilo iPhone</h2></div>
+        <p class="desc">A coluna de conversas do jeito que o iPhone faz: busca em pílula, bolinha de não lidas e arrastar pra arquivar ou apagar.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>É o estado padrão da lista. A <b>busca filtra enquanto digita</b> e <b>arrastar uma conversa pra esquerda</b> revela as ações.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>Nome em negrito, prévia cinza cortada com <b>…</b>, horário no canto e <b>bolinha verde-água</b> com o nº de não lidas. Não lida = prévia em branco, peso 500. Soltou antes da metade, a linha <b>volta com mola</b>; apagar/arquivar colapsa a linha animando a altura.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd>Divisória fina <b>só embaixo do texto</b>, sem passar atrás do avatar. Busca <code>#1C1C1F</code> raio <code>11px</code> · bolinha <code>#0FBF8F</code> · Arquivar <code>#48484D</code> · Apagar <code>#FF453A</code>, 78px cada.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Teste arrastando e buscando</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ 02 · FOLHA DE PERFIL ============ -->
+    <article class="card" data-spec="2. FOLHA DE PERFIL DESLIZANTE
+Quando aciona: ao clicar na pílula flutuante com avatar + nome no topo da conversa (ou no avatar de uma mensagem recebida).
+Como funciona: uma folha sobe de baixo cobrindo ~85% da área da conversa, com o fundo escurecendo atrás. Cantos superiores bem arredondados e a barrinha de arrastar (grabber) no topo, igual ao iOS. Dentro: avatar grande, nome, selo (ex.: Prof. Biologia), três botões de ação (Mensagem, Silenciar, Buscar) e lista de informações agrupada em bloco cinza. Fecha no X, clicando fora ou arrastando pra baixo.
+Detalhes: folha #1C1C1F, raio superior 26px, grabber 38x5px #48484D. Entrada: translateY(103%) → 0 em 0.5s com cubic-bezier(.32,.72,0,1) — a curva do iOS. Fundo escurece pra rgba(0,0,0,.55) junto. No computador a folha sobe dentro do painel da conversa, não da tela inteira.">
+      <div class="stage" id="sheet-stage">
+        <span class="stage-tag">Demonstração · clique no nome</span>
+        <div class="demo-sheet">
+          <button class="pill-head" id="pill-head" type="button" aria-haspopup="dialog">
+            <span class="avatar">DO</span> Docente
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <p class="sender">Docente</p>
+          <div class="bubble them">oi td sim e vc</div>
+          <div class="bubble them">isso foi um teste</div>
+          <div class="bubble me">oi, professor!</div>
+        </div>
+        <div class="sheet-backdrop" id="sheet-backdrop"></div>
+        <section class="sheet" role="dialog" aria-label="Perfil de Docente">
+          <div class="grabber"></div>
+          <button class="sheet-close" id="sheet-close" type="button" aria-label="Fechar perfil">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <div class="sheet-id">
+            <span class="avatar">DO</span>
+            <p class="sheet-name">Docente</p>
+            <p class="sheet-sub">Professor de Biologia</p>
+            <span class="badge">Prof. Biologia</span>
+          </div>
+          <div class="sheet-actions">
+            <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>Mensagem</button>
+            <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>Silenciar</button>
+            <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar</button>
+          </div>
+          <div class="info-list">
+            <div class="info-item"><span>Disciplina</span><span>Biologia</span></div>
+            <div class="info-item"><span>Turmas</span><span>1º A · 2º B · 3º A</span></div>
+            <div class="info-item"><span>Horário de atendimento</span><span>Seg a Sex, 13h–17h</span></div>
+          </div>
+        </section>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">02</span><h2>Folha de perfil deslizante</h2></div>
+        <p class="desc">Clicou no nome, o perfil sobe de baixo como uma folha do iOS — sem sair da conversa.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>Ao clicar na <b>pílula flutuante</b> (avatar + nome) no topo da conversa, ou no avatar de uma mensagem recebida.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>A folha sobe cobrindo <b>~85% do painel</b>, o fundo escurece atrás. Avatar grande, nome, selo, ações (Mensagem, Silenciar, Buscar) e infos em bloco agrupado. Fecha no <b>X</b>, clicando fora ou arrastando pra baixo.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd>Folha <code>#1C1C1F</code>, raio superior <code>26px</code>, grabber <code>38×5px</code>. Entrada <code>translateY(103%) → 0</code> em <code>0.5s</code> com <code>cubic-bezier(.32,.72,0,1)</code>. No PC sobe <b>dentro do painel</b>, não da tela toda.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Clique na pílula “Docente”</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ 03 · RESPOSTAS ENCADEADAS ============ -->
+    <article class="card" data-spec="3. RESPOSTAS ENCADEADAS (threads inline)
+Quando aciona: quando alguém responde a uma mensagem específica (no iPhone: segurar a mensagem → Responder; no computador: botão Responder ao passar o mouse / menu da mensagem). A mensagem original ganha um link 'N Respostas' embaixo.
+Como funciona: clicar em 'N Respostas' expande as respostas logo abaixo da mensagem original, recuadas, ligadas por uma linha curva cinza em L (vertical + canto arredondado), igual ao iMessage. Clicar de novo recolhe. Dentro da thread aberta dá pra responder direto, e o contador do link atualiza na hora.
+Detalhes: link em verde-água #2EE6A8, 12.5px, semibold, alinhado ao lado da bolha. Linha da thread: 2px #3A3A3E, recuo de ~34px, canto inferior esquerdo com raio 18px. Expansão animada de altura em 0.45s cubic-bezier(.32,.72,0,1).">
+      <div class="stage">
+        <span class="stage-tag">Demonstração · clique em “2 Respostas”</span>
+        <div class="demo-thread">
+          <p class="sender">Professora Silvana M. Oliveira</p>
+          <div class="bubble them">Turma, a prova de sexta vai cair o capítulo 4 inteiro, tá?</div>
+          <div class="bubble me">Professora, cai também a parte de genética?</div>
+          <button class="thread-link" id="thread-link" type="button" aria-expanded="false">
+            <span id="thread-count">2 Respostas</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="thread" id="thread">
+            <div class="thread-inner">
+              <div class="thread-body" id="thread-body">
+                <p class="sender" style="margin-left:12px">Professora Silvana M. Oliveira</p>
+                <div class="bubble them">Cai sim! Genética é metade da prova.</div>
+                <div class="bubble me">Beleza, vou revisar essa parte hoje então</div>
+                <form class="thread-reply" id="thread-form">
+                  <input id="thread-input" type="text" placeholder="Responder nesta conversa…" autocomplete="off">
+                  <button type="submit" aria-label="Enviar resposta">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <div class="bubble them" style="margin-top:6px">Qualquer dúvida, mandem aqui.</div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">03</span><h2>Respostas encadeadas</h2></div>
+        <p class="desc">Responder a uma mensagem específica cria uma mini-conversa embaixo dela, com o link “2 Respostas” igual ao iMessage.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>Quando alguém <b>responde a uma mensagem específica</b> — no PC, botão “Responder” ao passar o mouse na mensagem. A original ganha o link <b>“N Respostas”</b>.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>Clicar no link <b>expande as respostas embaixo</b> da mensagem, recuadas e ligadas por uma <b>linha curva em L</b>. Clicar de novo recolhe. Dá pra responder dentro da thread e o <b>contador atualiza</b> na hora.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd>Link <code>#2EE6A8</code> 12.5px semibold. Linha <code>2px #3A3A3E</code>, recuo <code>~34px</code>, canto com raio <code>18px</code>. Expansão de altura em <code>0.45s</code> na curva do iOS.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Abra a thread e responda</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ 04 · ANIMAÇÃO DE ENVIO ============ -->
+    <article class="card" data-spec="4. ANIMAÇÃO DE ENVIO
+Quando aciona: toda vez que o usuário envia uma mensagem (Enter ou botão de enviar).
+Como funciona: a bolha nasce um pouco abaixo e menor, sobe com um popzinho de mola (passa levemente do tamanho final e assenta), igual ao iMessage. O botão de enviar só 'acende' quando há texto: cresce de 60% pra 100% com mola; sem texto fica apagado. A conversa rola suave até a mensagem nova.
+Detalhes: keyframes de 0.45s — 0%: opacity 0, translateY(16px) scale(.82); 55%: opacity 1, translateY(-3px) scale(1.03); 78%: translateY(1px) scale(.995); 100%: normal. Origem da escala: canto inferior direito da bolha (transform-origin: bottom right). Curva: cubic-bezier(.32,.72,0,1). Botão enviar: círculo verde-água com seta pra cima, transição de escala com cubic-bezier(.34,1.56,.64,1).">
+      <div class="stage">
+        <span class="stage-tag">Demonstração · envie uma mensagem</span>
+        <div class="demo-send">
+          <div class="send-msgs" id="send-msgs">
+            <p class="sender">Docente</p>
+            <div class="bubble them">isso foi um teste</div>
+            <div class="bubble me">recebi, professor!</div>
+          </div>
+          <form class="composer" id="composer">
+            <button class="plus-btn" type="button" aria-label="Anexar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="composer-field">
+              <input id="composer-input" type="text" placeholder="Mensagem" autocomplete="off">
+              <button class="send-btn" id="send-btn" type="submit" aria-label="Enviar mensagem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">04</span><h2>Animação de envio</h2></div>
+        <p class="desc">A bolha sobe com aquele popzinho de mola do iMessage, e o botão de enviar só acende quando tem texto.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>Toda vez que envia uma mensagem — <b>Enter</b> ou botão de enviar.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>A bolha nasce <b>abaixo e menor</b>, sobe passando levemente do tamanho final e assenta. O botão de enviar <b>cresce de 60% pra 100%</b> quando há texto; vazio, fica apagado. A conversa rola suave até a mensagem nova.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd><code>0.45s</code>: <code>translateY(16px) scale(.82)</code> → <code>translateY(-3px) scale(1.03)</code> → normal. Origem no <b>canto inferior direito</b> da bolha. Curva <code>cubic-bezier(.32,.72,0,1)</code>.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Digite e aperte Enter</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ 05 · LIDO ÀS 20:21 ============ -->
+    <article class="card" data-spec="5. 'ENTREGUE' / 'LIDO ÀS 20:21'
+Quando aciona: logo após enviar, aparece 'Entregue' embaixo da última mensagem enviada. Quando a outra pessoa abre a conversa, troca pra 'Lido às HH:MM' com o horário da leitura.
+Como funciona: o status fica só embaixo da ÚLTIMA mensagem enviada (nunca em todas), alinhado à direita, em cinza pequeno — sem check duplo, igual ao iPhone. A troca de Entregue → Lido é um crossfade suave (some subindo 4px, o novo aparece). Se enviar outra mensagem, o status desce pra ela e volta a 'Entregue'.
+Detalhes: texto 12px, cor #6E6E76, com 'Lido' em semibold #9A9AA2. Crossfade de 0.35s. Horário no formato 24h (20:21). Nada de check duplo azul — no estilo iPhone é só o textinho.">
+      <div class="stage">
+        <span class="stage-tag">Demonstração · veja a troca de status</span>
+        <div class="demo-read">
+          <p class="sender">Docente</p>
+          <div class="bubble them">oi td sim e vc</div>
+          <div class="bubble me">oi, professor! consegui fazer o trabalho</div>
+          <div class="bubble me">posso entregar amanhã na primeira aula?</div>
+          <p class="read-status"><span id="read-status-text"><b>Lido</b> às 20:21</span></p>
+        </div>
+        <button class="mini-btn" id="read-replay" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          Repetir
+        </button>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">05</span><h2>“Lido às 20:21”</h2></div>
+        <p class="desc">Sem check duplo: só o textinho cinza embaixo da última mensagem, igual ao iPhone.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>Logo após enviar aparece <b>“Entregue”</b>. Quando a pessoa abre a conversa, troca pra <b>“Lido às 20:21”</b> com o horário da leitura.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>O status fica <b>só embaixo da última mensagem enviada</b>, alinhado à direita. A troca é um <b>crossfade suave</b>. Enviou outra, o status desce pra ela e volta a “Entregue”.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd>Texto <code>12px #6E6E76</code>, “Lido” em semibold <code>#9A9AA2</code>. Crossfade <code>0.35s</code> subindo <code>4px</code>. Horário em 24h. <b>Sem check duplo</b> — é só o textinho.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Use o botão Repetir</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+    <!-- ============ 06 · SEPARADOR DE DATA ============ -->
+    <article class="card" data-spec="6. SEPARADOR DE DATA NO MEIO DA CONVERSA
+Quando aciona: automaticamente, sempre que o dia muda entre uma mensagem e outra — e também quando passa um intervalo longo (ex.: mais de 1 hora) no mesmo dia. É assim que o iPhone marca o tempo sem poluir cada bolha.
+Como funciona: um textinho cinza centralizado no meio da conversa: dia da semana/data em semibold + horário da primeira mensagem daquele bloco. Hoje vira 'Hoje 20:21', ontem vira 'Ontem 18:49', dias anteriores mostram a data ('terça-feira, 23 de dez. 14:49'). As bolhas em si NÃO levam horário dentro — quem marca o tempo é o separador.
+Detalhes: texto 12px centralizado, cor #6E6E76, data em semibold #9A9AA2. Margem de ~14px acima e 8px abaixo. Sem linha dos lados, sem pílula — só o texto, igual ao iMessage.">
+      <div class="stage">
+        <span class="stage-tag">Demonstração · role a conversa</span>
+        <div class="demo-dates" id="demo-dates">
+          <p class="date-sep"><b>terça-feira, 23 de dez.</b> 14:49</p>
+          <p class="sender">Docente</p>
+          <div class="bubble them">oi</div>
+          <div class="bubble me">oi, professor!</div>
+          <p class="date-sep"><b>Ontem</b> 18:49</p>
+          <p class="sender">Professora Silvana M. Oliveira</p>
+          <div class="bubble them">oi</div>
+          <div class="bubble them">lembrando que amanhã tem revisão pra prova</div>
+          <div class="bubble me">obrigado, professora!</div>
+          <p class="date-sep"><b>Hoje</b> 20:21</p>
+          <p class="sender">Docente</p>
+          <div class="bubble them">oi td sim e vc</div>
+          <div class="bubble them">isso foi um teste</div>
+          <div class="bubble me">tudo bem por aqui também</div>
+        </div>
+      </div>
+      <div class="body">
+        <div class="title-row"><span class="num">06</span><h2>Separador de data</h2></div>
+        <p class="desc">O “Hoje 20:21” cinza e centralizado no meio da conversa — é ele que marca o tempo, não cada bolha.</p>
+        <dl class="spec">
+          <div class="spec-row"><dt>Quando aciona</dt><dd>Automaticamente quando <b>o dia muda</b> entre mensagens — e quando passa um <b>intervalo longo</b> (ex.: +1h) no mesmo dia.</dd></div>
+          <div class="spec-row"><dt>Como funciona</dt><dd>Textinho cinza centralizado: <b>Hoje 20:21</b>, <b>Ontem 18:49</b>, ou a data completa nos dias anteriores. As bolhas <b>não levam horário dentro</b> — quem marca o tempo é o separador.</dd></div>
+          <div class="spec-row"><dt>Detalhes</dt><dd><code>12px</code> centralizado, <code>#6E6E76</code> com a data em semibold <code>#9A9AA2</code>. Margem <code>14px</code> acima, <code>8px</code> abaixo. <b>Sem linha, sem pílula</b> — só o texto.</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="try-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5V6a2 2 0 1 1 4 0v5"/><path d="M13 10a2 2 0 1 1 4 0v1"/><path d="M17 11a2 2 0 1 1 4 0v3c0 4-3 7-7.5 7S7 18 5.6 14.6L4 11.2c-.4-1 .8-2 1.8-1.4L7 11V8a2 2 0 1 1 4 0"/></svg>Role dentro da demonstração</span>
+          <button class="btn-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar especificação</span></button>
+        </div>
+      </div>
+    </article>
+
+  </main>
+
+  <footer>
+    <p><b>Como usar:</b> teste cada demonstração, depois copie a especificação de um card — ou todas de uma vez no botão do topo — e cole pra IA que vai implementar no seu site. As especificações já trazem o contexto do Athenas (tema escuro, verde-água, fonte Inter, fundo das mensagens preto, adaptado pra computador), os gatilhos de cada recurso e os valores exatos de cor, tamanho e animação.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, c){ return (c||document).querySelector(s); };
+  var $$ = function(s, c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
+
+  /* ================= copiar especificações ================= */
+  var CONTEXTO = "Implemente estes recursos de chat estilo iPhone no meu site (Athenas — Portal do Aluno). Contexto visual que deve ser mantido: tema escuro, fundo das mensagens preto puro, cor de destaque verde-água, fonte Inter, minimalista, adaptado pra computador (não é um celular). Bolhas enviadas em verde-água, recebidas em cinza #262628, com rabinho do iMessage na última de cada grupo. Liquid Glass só nos elementos flutuantes (pílula do cabeçalho e campo de mensagem).\n\n";
+  function copiar(texto, btn){
+    function ok(){
+      var span = btn.querySelector("span");
+      var original = span.textContent;
+      span.textContent = "Copiado!";
+      btn.classList.add("done");
+      setTimeout(function(){ span.textContent = original; btn.classList.remove("done"); }, 1800);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texto).then(ok).catch(function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+  $$(".card").forEach(function(card){
+    var btn = $(".btn-copy", card);
+    btn.addEventListener("click", function(){
+      copiar(CONTEXTO + card.getAttribute("data-spec"), btn);
+    });
+  });
+  $("#copy-all").addEventListener("click", function(){
+    var todas = $$(".card").map(function(c){ return c.getAttribute("data-spec"); }).join("\n\n");
+    copiar(CONTEXTO + todas, this);
+  });
+
+  /* ================= 01 · lista estilo iPhone ================= */
+  var CONVERSAS = [
+    { ini:"DO", nome:"Docente", prev:"isso foi um teste", hora:"20:21", naoLidas:2 },
+    { ini:"PR", nome:"Professora Silvana M. Oliveira", prev:"oi", hora:"18:49", naoLidas:1 },
+    { ini:"2B", nome:"Turma 2º B", prev:"Ana: alguém tem o resumo de genética?", hora:"17:02", naoLidas:5, gray:true },
+    { ini:"CO", nome:"Coordenação", prev:"Reunião de pais remarcada pra quinta.", hora:"Ontem", naoLidas:0, gray:true }
+  ];
+  var rowsEl = $("#rows"), emptyEl = $("#list-empty"), searchEl = $("#list-search");
+  var chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  var icoArchive = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg>';
+  var icoTrash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg>';
+
+  function renderList(){
+    rowsEl.innerHTML = "";
+    CONVERSAS.forEach(function(c){
+      var wrap = document.createElement("div");
+      wrap.className = "row-wrap";
+      wrap.setAttribute("data-nome", c.nome.toLowerCase());
+      wrap.innerHTML =
+        '<div class="row-actions">' +
+          '<button type="button" class="act-archive">' + icoArchive + 'Arquivar</button>' +
+          '<button type="button" class="act-delete">' + icoTrash + 'Apagar</button>' +
+        '</div>' +
+        '<div class="row">' +
+          '<span class="avatar' + (c.gray ? " gray" : "") + '">' + c.ini + '</span>' +
+          '<div class="row-main">' +
+            '<div class="row-top"><span class="row-name">' + c.nome + '</span>' +
+            '<span class="row-time">' + c.hora + chevron + '</span></div>' +
+            '<div class="row-preview' + (c.naoLidas ? " unread" : "") + '">' + c.prev + '</div>' +
+          '</div>' +
+          (c.naoLidas ? '<span class="unread-dot">' + c.naoLidas + '</span>' : '') +
+        '</div>';
+      rowsEl.appendChild(wrap);
+      ligarArrasto(wrap);
+      $$(".row-actions button", wrap).forEach(function(b){
+        b.addEventListener("click", function(){ removerLinha(wrap); });
+      });
+    });
+    filtrar();
+  }
+  function removerLinha(wrap){
+    wrap.style.height = wrap.offsetHeight + "px";
+    requestAnimationFrame(function(){
+      wrap.classList.add("row-gone");
+      wrap.style.height = "0px";
+      setTimeout(function(){ wrap.remove(); filtrar(); }, 320);
+    });
+  }
+  function ligarArrasto(wrap){
+    var row = $(".row", wrap), startX = 0, dx = 0, dragging = false, aberto = false;
+    var LIMITE = -156;
+    row.addEventListener("pointerdown", function(e){
+      dragging = true; startX = e.clientX - (aberto ? LIMITE : 0); dx = aberto ? LIMITE : 0;
+      wrap.classList.add("swiping");
+      row.style.transition = "none";
+      try { row.setPointerCapture(e.pointerId); } catch(err){}
+    });
+    row.addEventListener("pointermove", function(e){
+      if (!dragging) return;
+      dx = Math.max(LIMITE - 24, Math.min(0, e.clientX - startX));
+      row.style.transform = "translateX(" + dx + "px)";
+    });
+    function soltar(){
+      if (!dragging) return;
+      dragging = false;
+      aberto = dx < LIMITE / 2;
+      wrap.classList.toggle("open", aberto);
+      if (!aberto) setTimeout(function(){ wrap.classList.remove("swiping"); }, 420);
+      row.style.transition = "transform .4s cubic-bezier(.32,.72,0,1)";
+      row.style.transform = "translateX(" + (aberto ? LIMITE : 0) + "px)";
+    }
+    row.addEventListener("pointerup", soltar);
+    row.addEventListener("pointercancel", soltar);
+  }
+  function filtrar(){
+    var termo = searchEl.value.trim().toLowerCase(), visiveis = 0;
+    $$(".row-wrap", rowsEl).forEach(function(w){
+      var mostra = !termo || w.getAttribute("data-nome").indexOf(termo) > -1;
+      w.style.display = mostra ? "" : "none";
+      if (mostra) visiveis++;
+    });
+    emptyEl.style.display = visiveis ? "none" : "block";
+  }
+  searchEl.addEventListener("input", filtrar);
+  $("#list-reset").addEventListener("click", function(){ searchEl.value = ""; renderList(); });
+  renderList();
+
+  /* ================= 02 · folha de perfil ================= */
+  var sheetStage = $("#sheet-stage");
+  $("#pill-head").addEventListener("click", function(){ sheetStage.classList.add("sheet-open"); });
+  $("#sheet-close").addEventListener("click", function(){ sheetStage.classList.remove("sheet-open"); });
+  $("#sheet-backdrop").addEventListener("click", function(){ sheetStage.classList.remove("sheet-open"); });
+
+  /* ================= 03 · respostas encadeadas ================= */
+  var thread = $("#thread"), threadLink = $("#thread-link"),
+      threadCount = $("#thread-count"), threadBody = $("#thread-body"), respostas = 2;
+  threadLink.addEventListener("click", function(){
+    var aberta = thread.classList.toggle("open");
+    threadLink.setAttribute("aria-expanded", aberta ? "true" : "false");
+    if (aberta){
+      var caixa = $(".demo-thread");
+      setTimeout(function(){ caixa.scrollTo({ top: caixa.scrollHeight, behavior: "smooth" }); }, 480);
+    }
+  });
+  $("#thread-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("#thread-input"), texto = input.value.trim();
+    if (!texto) return;
+    var bolha = document.createElement("div");
+    bolha.className = "bubble me pop";
+    bolha.textContent = texto;
+    threadBody.insertBefore(bolha, this);
+    input.value = "";
+    respostas++;
+    threadCount.textContent = respostas + " Respostas";
+  });
+
+  /* ================= 04 · animação de envio ================= */
+  var composerInput = $("#composer-input"), sendBtn = $("#send-btn"), sendMsgs = $("#send-msgs");
+  composerInput.addEventListener("input", function(){
+    sendBtn.classList.toggle("ready", composerInput.value.trim().length > 0);
+  });
+  $("#composer").addEventListener("submit", function(e){
+    e.preventDefault();
+    var texto = composerInput.value.trim();
+    if (!texto) texto = "oi! isso foi um teste";
+    var bolha = document.createElement("div");
+    bolha.className = "bubble me pop";
+    bolha.textContent = texto;
+    sendMsgs.appendChild(bolha);
+    while (sendMsgs.children.length > 7) sendMsgs.removeChild(sendMsgs.firstElementChild);
+    composerInput.value = "";
+    sendBtn.classList.remove("ready");
+    composerInput.focus();
+  });
+
+  /* ================= 05 · entregue / lido às ================= */
+  var statusEl = $("#read-status-text"), readTimers = [];
+  function tocarStatus(){
+    readTimers.forEach(clearTimeout); readTimers = [];
+    statusEl.className = ""; statusEl.innerHTML = "";
+    readTimers.push(setTimeout(function(){ statusEl.textContent = "Entregue"; }, 500));
+    readTimers.push(setTimeout(function(){
+      statusEl.classList.add("swap-out");
+      readTimers.push(setTimeout(function(){
+        statusEl.innerHTML = "<b>Lido</b> às 20:21";
+        statusEl.classList.remove("swap-out");
+      }, 360));
+    }, 2300));
+  }
+  $("#read-replay").addEventListener("click", tocarStatus);
+  if ("IntersectionObserver" in window){
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){ tocarStatus(); obs.disconnect(); }
+      });
+    }, { threshold: .4 });
+    obs.observe(statusEl);
+  } else { tocarStatus(); }
+})();
+</script>
+</body>
+</html>

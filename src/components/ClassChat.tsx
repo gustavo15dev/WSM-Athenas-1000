@@ -1,45 +1,31 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  MessageSquare, 
-  Search, 
-  Send, 
-  Paperclip, 
-  Image as ImageIcon, 
-  FileText, 
-  FileCode, 
-  Download, 
-  X, 
-  Check, 
-  CheckCheck, 
-  User, 
-  Users, 
-  ShieldCheck, 
-  Smile, 
-  Circle, 
-  ArrowLeft, 
-  MoreVertical, 
-  MoreHorizontal,
-  Sparkles, 
-  Clock, 
-  Filter, 
-  FileSpreadsheet, 
-  Presentation, 
-  Archive, 
-  Eye,
-  Info,
-  Lock,
-  ShieldAlert,
-  Trash2,
-  Pencil,
-  Heart,
-  Phone,
-  Video,
+import {
+  Archive,
+  ArchiveRestore,
+  Ban,
+  Check,
   ChevronDown,
-  Plus
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Download,
+  Eye,
+  FileCode,
+  FileSpreadsheet,
+  FileText,
+  Lock,
+  MessageCircle,
+  Pencil,
+  Presentation,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X
 } from 'lucide-react';
 import { supabase } from '../supabase';
-import { sendBrowserNotification } from '../utils/browserNotifications';
 import { getStudentTeachers } from '../utils/studentTeachers';
 import { censorProfanity } from '../utils/profanityFilter';
 import { checkChatConsentDismissedInDb, setChatConsentDismissedInDb } from '../utils/profileDb';
@@ -48,10 +34,11 @@ export interface ChatContact {
   email: string;
   name: string;
   role: 'student' | 'teacher';
-  turma: string; // e.g. "8ºA"
-  materia?: string; // for teachers
+  turma: string;
+  materia?: string;
   lastMessage?: string;
   lastMessageTime?: string;
+  lastMessageTimestamp?: number;
   unreadCount?: number;
   isOnline?: boolean;
   lastSeenAt?: string;
@@ -68,10 +55,11 @@ export interface ChatMessage {
   content: string;
   attachment_url?: string;
   attachment_name?: string;
-  attachment_type?: string; // 'image' | 'pdf' | 'docx' | 'pptx' | 'xlsx' | 'archive' | 'file'
+  attachment_type?: string;
   attachment_size?: string;
   turma_context?: string;
   is_read?: boolean;
+  read_at?: string;
   created_at: string;
   reactions?: Record<string, string[]>;
   is_edited?: boolean;
@@ -99,31 +87,141 @@ interface ClassChatProps {
   currentUserEmail: string;
   currentUserName: string;
   currentUserRole: 'student' | 'teacher';
-  userTurma?: string; // For student, e.g. "9A"
-  userAnosLecionados?: string[]; // For teacher, e.g. ["Biologia 9A", "Biologia 9B"]
+  userTurma?: string;
+  userAnosLecionados?: string[];
   onBackToHome?: () => void;
+  sidebarCollapsed?: boolean;
 }
 
+const EMOJI_LIST = [
+  '😀', '😂', '😊', '😍', '🤔', '😅', '😮', '😢',
+  '😡', '🙏', '👍', '👏', '🔥', '❤️', '🎉', '✨',
+  '📚', '✏️', '🧪', '🔬', '🌱', '☀️', '🌙', '☕'
+];
 
+const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+const DELETED_MESSAGE_SENTINEL = '__ATHENAS_DELETED_MESSAGE__';
+const LONG_MESSAGE_LIMIT = 350;
 
-function formatChatTimeAgo(isoStringOrTime?: string): string {
-  if (!isoStringOrTime) return '';
-  const d = new Date(isoStringOrTime);
-  if (isNaN(d.getTime())) {
-    return isoStringOrTime;
+function isDeletedMessage(msg: Pick<ChatMessage, 'content'> & { is_deleted?: boolean }): boolean {
+  return msg.is_deleted === true || msg.content === DELETED_MESSAGE_SENTINEL;
+}
+
+function getTruncatedMessage(text: string, limit = LONG_MESSAGE_LIMIT): { truncated: boolean; preview: string } {
+  if (!text || text.length <= limit) {
+    return { truncated: false, preview: text };
   }
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffSec = Math.max(0, Math.floor(diffMs / 1000));
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHours = Math.floor(diffMin / 60);
-  const diffDays = Math.floor(diffHours / 24);
+  const searchStart = Math.max(0, limit - 60);
+  const windowSlice = text.slice(searchStart, limit + 1);
+  const lastSpaceInWindow = Math.max(
+    windowSlice.lastIndexOf(' '),
+    windowSlice.lastIndexOf('\n'),
+    windowSlice.lastIndexOf('\t')
+  );
+  const cutIndex = lastSpaceInWindow > 0 ? searchStart + lastSpaceInWindow : limit;
+  return {
+    truncated: true,
+    preview: `${text.slice(0, cutIndex).trimEnd()}…`
+  };
+}
 
-  if (diffSec < 60) return 'Agora';
-  if (diffMin < 60) return `${diffMin}m`;
-  if (diffHours < 24) return `${diffHours}h`;
-  if (diffDays < 7) return `${diffDays}d`;
-  return d.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+function BubbleTail({ side }: { side: 'me' | 'them' }) {
+  if (side === 'me') {
+    return (
+      <svg
+        viewBox="0 0 12 18"
+        aria-hidden="true"
+        className="absolute -right-[6px] bottom-0 w-[12px] h-[18px] pointer-events-none select-none"
+        style={{ zIndex: -1 }}
+      >
+        <path d="M0 0 C0 9 3 15 11.5 17.5 C6 17.5 1.8 15.8 0 13.2 Z" fill="#2ee6c8" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 12 18"
+      aria-hidden="true"
+      className="absolute -left-[6px] bottom-0 w-[12px] h-[18px] pointer-events-none select-none"
+      style={{ zIndex: -1 }}
+    >
+      <path d="M12 0 C12 9 9 15 0.5 17.5 C6 17.5 10.2 15.8 12 13.2 Z" fill="#26292a" />
+    </svg>
+  );
+}
+
+function getInitials(name: string): string {
+  const clean = (name || '').trim();
+  if (!clean) return '??';
+  return clean.substring(0, 2).toUpperCase();
+}
+
+function getRoleChipLabel(contact: Pick<ChatContact, 'role' | 'materia' | 'turma'>): string {
+  if (contact.role === 'teacher') {
+    return `Prof. ${contact.materia || 'Biologia'}`;
+  }
+  const t = (contact.turma || '').trim();
+  if (!t) return 'Aluno';
+  return /^turma\s/i.test(t) ? t : `Turma ${t}`;
+}
+
+function getShortDisplayName(name: string): string {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'contato';
+  if (parts[0].toLowerCase() === 'professora' || parts[0].toLowerCase() === 'professor' || parts[0].toLowerCase() === 'prof.' || parts[0].toLowerCase() === 'prof') {
+    return parts.slice(0, 2).join(' ');
+  }
+  return parts[0];
+}
+
+function formatClockTime(isoString?: string): string {
+  if (!isoString) return '';
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return isoString;
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function formatDateSeparator(isoString?: string): { boldPart: string; timePart: string } {
+  if (!isoString) return { boldPart: 'Hoje', timePart: '' };
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return { boldPart: 'Hoje', timePart: '' };
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
+  const timePart = formatClockTime(isoString);
+  if (diffDays === 0) return { boldPart: 'Hoje', timePart };
+  if (diffDays === 1) return { boldPart: 'Ontem', timePart };
+  const formattedDate = d.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short'
+  });
+  return { boldPart: formattedDate, timePart };
+}
+
+function shouldShowDateSeparator(prev?: { created_at?: string }, curr?: { created_at?: string }): boolean {
+  if (!prev || !curr?.created_at) return true;
+  if (!isSameCalendarDay(prev.created_at, curr.created_at)) return true;
+  const tp = new Date(prev.created_at || '').getTime();
+  const tc = new Date(curr.created_at).getTime();
+  if (isNaN(tp) || isNaN(tc)) return false;
+  return Math.abs(tc - tp) >= 60 * 60 * 1000;
+}
+
+function isSameCalendarDay(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const da = new Date(a);
+  const db = new Date(b);
+  if (isNaN(da.getTime()) || isNaN(db.getTime())) return true;
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+}
+
+function formatFileSize(bytes: number): string {
+  const kb = bytes / 1024;
+  return kb > 1024
+    ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(kb))} KB`;
 }
 
 function parseAnosLecionados(val: any): string[] {
@@ -184,7 +282,6 @@ function areTurmasMatching(t1: string | null | undefined, t2: string | null | un
   if (n1 === n2) return true;
   if (n1.includes(n2) || n2.includes(n1)) return true;
 
-  // Extract core cohort identifier (e.g. "9a", "9b", "8a", "1ano", "3c")
   const extractCohort = (str: string) => {
     const match = str.match(/([0-9]+[a-z]?)/i);
     return match ? match[1].toLowerCase() : null;
@@ -196,26 +293,516 @@ function areTurmasMatching(t1: string | null | undefined, t2: string | null | un
   return false;
 }
 
+function isMessageAttachmentImage(msg: Pick<ChatMessage, 'attachment_url' | 'attachment_type'>): boolean {
+  if (!msg.attachment_url) return false;
+  if (msg.attachment_type === 'image') return true;
+  return msg.attachment_url.startsWith('data:image/');
+}
+
+function FileMiniIcon({ className = 'w-[17px] h-[17px]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+    </svg>
+  );
+}
+
+function BellOffIcon({ className = 'w-[13px] h-[13px]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M8.7 3A6 6 0 0 1 18 8c0 7 3 9 3 9H9" />
+      <path d="M6.3 6.3C6.1 7.2 6 8.1 6 9c0 7-3 9-3 9h14" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      <path d="m2 2 20 20" />
+    </svg>
+  );
+}
+
+function ReadStatusLabel({ isRead, readTime }: { isRead?: boolean; readTime?: string }) {
+  const [displayState, setDisplayState] = useState<'delivered' | 'read'>(isRead ? 'read' : 'delivered');
+  const [swapping, setSwapping] = useState(false);
+
+  useEffect(() => {
+    const nextState: 'delivered' | 'read' = isRead ? 'read' : 'delivered';
+    if (nextState === displayState) return;
+    setSwapping(true);
+    const t = setTimeout(() => {
+      setDisplayState(nextState);
+      setSwapping(false);
+    }, 180);
+    return () => clearTimeout(t);
+  }, [isRead, displayState]);
+
+  return (
+    <p className="self-end text-[12px] text-[#6E6E76] min-h-[17px] pr-1 mt-1 select-none">
+      <span
+        className={`inline-block transition-all duration-[350ms] ac-ios-ease ${
+          swapping ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'
+        }`}
+      >
+        {displayState === 'read' ? (
+          <>
+            <b className="font-semibold text-[#9A9AA2]">Lido</b>
+            {readTime ? ` às ${readTime}` : ''}
+          </>
+        ) : (
+          'Entregue'
+        )}
+      </span>
+    </p>
+  );
+}
+
+interface SwipeConversationRowProps {
+  contact: ChatContact;
+  isSelected: boolean;
+  isLast: boolean;
+  useAlt: boolean;
+  muted: boolean;
+  isArchivedView: boolean;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSelect: () => void;
+  onArchiveAction: () => void;
+  onDeleteAction: () => void;
+}
+
+function SwipeConversationRow({
+  contact,
+  isSelected,
+  isLast,
+  useAlt,
+  muted,
+  isArchivedView,
+  isOpen,
+  onOpenChange,
+  onSelect,
+  onArchiveAction,
+  onDeleteAction
+}: SwipeConversationRowProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const draggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const baseOffsetRef = useRef(0);
+  const currentDxRef = useRef(0);
+  const movedRef = useRef(false);
+  const [swiping, setSwiping] = useState(false);
+  const [collapsing, setCollapsing] = useState(false);
+
+  const LIMIT = -156;
+
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row || draggingRef.current) return;
+    const target = isOpen ? LIMIT : 0;
+    currentDxRef.current = target;
+    row.style.transition = 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)';
+    row.style.transform = `translateX(${target}px)`;
+    if (!isOpen) {
+      const t = setTimeout(() => setSwiping(false), 400);
+      return () => clearTimeout(t);
+    }
+    setSwiping(true);
+  }, [isOpen]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    draggingRef.current = true;
+    movedRef.current = false;
+    baseOffsetRef.current = isOpen ? LIMIT : 0;
+    startXRef.current = e.clientX - baseOffsetRef.current;
+    currentDxRef.current = baseOffsetRef.current;
+    const row = rowRef.current;
+    if (row) row.style.transition = 'none';
+    setSwiping(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    const rawDx = e.clientX - startXRef.current;
+    if (Math.abs(rawDx - baseOffsetRef.current) > 6) {
+      movedRef.current = true;
+    }
+    const dx = Math.max(LIMIT - 24, Math.min(0, rawDx));
+    currentDxRef.current = dx;
+    const row = rowRef.current;
+    if (row) row.style.transform = `translateX(${dx}px)`;
+  };
+
+  const handlePointerEnd = () => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    const shouldOpen = currentDxRef.current < LIMIT / 2;
+    const row = rowRef.current;
+    if (row) {
+      row.style.transition = 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)';
+      row.style.transform = `translateX(${shouldOpen ? LIMIT : 0}px)`;
+    }
+    currentDxRef.current = shouldOpen ? LIMIT : 0;
+    onOpenChange(shouldOpen);
+    if (!shouldOpen) {
+      setTimeout(() => setSwiping(false), 400);
+    }
+    if (!movedRef.current) {
+      if (isOpen) {
+        onOpenChange(false);
+      } else {
+        onSelect();
+      }
+    }
+  };
+
+  const triggerCollapse = (cb: () => void) => {
+    const wrap = wrapRef.current;
+    if (!wrap || collapsing) return;
+    setCollapsing(true);
+    wrap.style.height = `${wrap.offsetHeight}px`;
+    requestAnimationFrame(() => {
+      wrap.classList.add('ac-swipe-row-gone');
+      wrap.style.height = '0px';
+      setTimeout(() => {
+        onOpenChange(false);
+        cb();
+        if (wrap) {
+          wrap.classList.remove('ac-swipe-row-gone');
+          wrap.style.height = '';
+        }
+        setCollapsing(false);
+      }, 300);
+    });
+  };
+
+  const hasUnread = Boolean(contact.unreadCount && contact.unreadCount > 0);
+  const previewText = contact.lastMessage
+    ? censorProfanity(contact.lastMessage).censoredText
+    : getRoleChipLabel(contact);
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative overflow-hidden rounded-[14px]"
+    >
+      {/* Revealed swipe actions */}
+      <div
+        className={`absolute inset-0 flex justify-end ${swiping || isOpen ? 'visible' : 'invisible pointer-events-none'}`}
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            triggerCollapse(onArchiveAction);
+          }}
+          className="w-[78px] border-0 cursor-pointer text-white text-[12px] font-semibold flex flex-col items-center justify-center gap-1 bg-[#48484D] hover:bg-[#57575d] transition-colors"
+        >
+          {isArchivedView ? (
+            <>
+              <ArchiveRestore className="w-[17px] h-[17px]" />
+              <span>Voltar</span>
+            </>
+          ) : (
+            <>
+              <Archive className="w-[17px] h-[17px]" />
+              <span>Arquivar</span>
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            triggerCollapse(onDeleteAction);
+          }}
+          className="w-[78px] border-0 cursor-pointer text-white text-[12px] font-semibold flex flex-col items-center justify-center gap-1 bg-[#FF453A] hover:bg-[#ff5e54] transition-colors"
+        >
+          <Trash2 className="w-[17px] h-[17px]" />
+          <span>Apagar</span>
+        </button>
+      </div>
+
+      {/* Foreground draggable row */}
+      <div
+        ref={rowRef}
+        role="button"
+        tabIndex={0}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
+        className={`relative flex items-center gap-3 px-2.5 py-2.5 select-none touch-pan-y will-change-transform cursor-pointer transition-colors ${
+          isSelected ? 'bg-[#152420]' : 'bg-black hover:bg-[#0d0f0e]'
+        }`}
+      >
+        <span
+          className={`w-[42px] h-[42px] rounded-full shrink-0 grid place-items-center text-[13.5px] font-bold select-none ${
+            useAlt ? 'bg-[#3ec6e0] text-[#04222b]' : 'bg-[#2ee6c8] text-[#03231b]'
+          }`}
+        >
+          {getInitials(contact.name)}
+        </span>
+
+        <span
+          className={`flex-1 min-w-0 py-0.5 ${
+            isLast ? '' : 'border-b border-white/[0.07] pb-2.5 -mb-2.5'
+          }`}
+        >
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold tracking-[-0.01em] truncate text-[#f5f5f7] flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{contact.name}</span>
+              {muted && (
+                <span className="text-[#6E6E76] shrink-0" title="Silenciado">
+                  <BellOffIcon className="w-[11px] h-[11px]" />
+                </span>
+              )}
+            </span>
+            <span className="inline-flex items-center gap-0.5 text-[12px] text-[#6E6E76] shrink-0 tabular-nums">
+              {contact.lastMessageTime && <span>{contact.lastMessageTime}</span>}
+              <ChevronRight className="w-[12px] h-[12px] opacity-60" />
+            </span>
+          </span>
+          <span className="flex items-center gap-2 mt-[1px]">
+            <span
+              className={`flex-1 min-w-0 text-[13.5px] truncate ${
+                hasUnread ? 'text-[#e8e8ec] font-medium' : 'text-[#9a9aa2]'
+              }`}
+            >
+              {previewText}
+            </span>
+            {hasUnread && (
+              <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#0FBF8F] text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums shrink-0">
+                {contact.unreadCount! > 99 ? '99+' : contact.unreadCount}
+              </span>
+            )}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+interface ProfileSlideSheetProps {
+  open: boolean;
+  contact: ChatContact | null;
+  isAlt: boolean;
+  messageCount: number;
+  muted: boolean;
+  onClose: () => void;
+  onFocusComposer: () => void;
+  onToggleMute: () => void;
+  onOpenSearch: () => void;
+}
+
+function ProfileSlideSheet({
+  open,
+  contact,
+  isAlt,
+  messageCount,
+  muted,
+  onClose,
+  onFocusComposer,
+  onToggleMute,
+  onOpenSearch
+}: ProfileSlideSheetProps) {
+  const dragStartYRef = useRef<number | null>(null);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+
+  useEffect(() => {
+    if (!open) setDragOffsetY(0);
+  }, [open]);
+
+  if (!contact) return null;
+
+  const handleDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragStartYRef.current = e.clientY;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const dy = Math.max(0, e.clientY - dragStartYRef.current);
+    setDragOffsetY(dy);
+  };
+
+  const handleDragEnd = () => {
+    if (dragStartYRef.current === null) return;
+    const shouldClose = dragOffsetY > 95;
+    dragStartYRef.current = null;
+    setDragOffsetY(0);
+    if (shouldClose) onClose();
+  };
+
+  const roleSubtitle = contact.role === 'teacher'
+    ? 'Professor de Biologia'
+    : 'Aluno(a) · Biologia';
+
+  return (
+    <div
+      className={`absolute inset-0 z-40 overflow-hidden ${
+        open ? 'pointer-events-auto' : 'pointer-events-none'
+      }`}
+      aria-hidden={!open}
+    >
+      {/* Dimming backdrop inside chat panel */}
+      <div
+        onClick={onClose}
+        className={`absolute inset-0 bg-black/55 transition-opacity duration-[400ms] ac-ios-ease ${
+          open ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+
+      {/* Slide-up iOS sheet */}
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Perfil de ${contact.name}`}
+        style={{
+          transform: open ? `translateY(${dragOffsetY}px)` : 'translateY(103%)',
+          transition: dragStartYRef.current !== null
+            ? 'none'
+            : 'transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ' + (open ? '0s' : '0.5s')
+        }}
+        className={`absolute left-0 right-0 bottom-0 z-10 bg-[#1C1C1F] rounded-t-[26px] border-t border-white/[0.08] px-[22px] pt-2.5 pb-6 max-h-[85%] overflow-y-auto ac-scroll ${
+          open ? 'visible' : 'invisible'
+        }`}
+      >
+        {/* Drag grabber handle */}
+        <div
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          className="pt-1 pb-4 cursor-grab active:cursor-grabbing touch-none"
+        >
+          <div className="w-[38px] h-[5px] rounded-full bg-[#48484D] mx-auto" />
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar perfil"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#2C2C30] hover:bg-[#36363b] text-[#9a9aa2] hover:text-white grid place-items-center transition-colors cursor-pointer"
+        >
+          <X className="w-[15px] h-[15px]" />
+        </button>
+
+        {/* Identity */}
+        <div className="flex flex-col items-center text-center gap-1">
+          <span
+            className={`w-[76px] h-[76px] rounded-full grid place-items-center text-[26px] font-bold select-none ${
+              isAlt ? 'bg-[#3ec6e0] text-[#04222b]' : 'bg-gradient-to-br from-[#3df0b4] to-[#0fbf8f] text-[#03251a]'
+            }`}
+          >
+            {getInitials(contact.name)}
+          </span>
+          <h2 className="text-[20px] font-bold tracking-[-0.015em] text-[#f5f5f7] mt-2 leading-tight">
+            {contact.name}
+          </h2>
+          <p className="text-[13px] text-[#9a9aa2]">{roleSubtitle}</p>
+          <span className="mt-1.5 text-[11px] font-semibold text-[#2ee6a8] bg-[rgba(46,230,168,0.12)] border border-[rgba(46,230,168,0.3)] px-2.5 py-[3px] rounded-full">
+            {getRoleChipLabel(contact)}
+          </span>
+        </div>
+
+        {/* 3 Action buttons */}
+        <div className="grid grid-cols-3 gap-2.5 mt-5 mb-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onFocusComposer();
+            }}
+            className="bg-[#2C2C30] hover:bg-[#36363b] border-0 rounded-[14px] text-[#f5f5f7] cursor-pointer text-[12.5px] font-semibold py-3 px-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 transition-colors"
+          >
+            <MessageCircle className="w-[19px] h-[19px] text-[#2ee6a8]" />
+            <span>Mensagem</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className="bg-[#2C2C30] hover:bg-[#36363b] border-0 rounded-[14px] text-[#f5f5f7] cursor-pointer text-[12.5px] font-semibold py-3 px-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 transition-colors"
+          >
+            <BellOffIcon className="w-[19px] h-[19px] text-[#2ee6a8]" />
+            <span>{muted ? 'Ativar' : 'Silenciar'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenSearch();
+            }}
+            className="bg-[#2C2C30] hover:bg-[#36363b] border-0 rounded-[14px] text-[#f5f5f7] cursor-pointer text-[12.5px] font-semibold py-3 px-1 min-h-[64px] flex flex-col items-center justify-center gap-1.5 transition-colors"
+          >
+            <Search className="w-[19px] h-[19px] text-[#2ee6a8]" />
+            <span>Buscar</span>
+          </button>
+        </div>
+
+        {/* Grouped real info list */}
+        <div className="mt-3.5 bg-[#2C2C30] rounded-[14px] overflow-hidden">
+          <div className="flex justify-between gap-3.5 px-[15px] py-3 text-[13.5px] border-b border-white/[0.06]">
+            <span className="text-[#9a9aa2]">Disciplina</span>
+            <span className="font-medium text-[#f5f5f7] text-right">Biologia</span>
+          </div>
+          {contact.turma && (
+            <div className="flex justify-between gap-3.5 px-[15px] py-3 text-[13.5px] border-b border-white/[0.06]">
+              <span className="text-[#9a9aa2]">Turma</span>
+              <span className="font-medium text-[#f5f5f7] text-right">{contact.turma}</span>
+            </div>
+          )}
+          <div className="flex justify-between gap-3.5 px-[15px] py-3 text-[13.5px] border-b border-white/[0.06]">
+            <span className="text-[#9a9aa2]">Mensagens</span>
+            <span className="font-medium text-[#f5f5f7] text-right tabular-nums">{messageCount}</span>
+          </div>
+          <div className="flex justify-between gap-3.5 px-[15px] py-3 text-[13.5px] border-b border-white/[0.06]">
+            <span className="text-[#9a9aa2]">Notificações</span>
+            <span className="font-medium text-[#f5f5f7] text-right">{muted ? 'Silenciadas' : 'Ativadas'}</span>
+          </div>
+          <div className="flex justify-between gap-3.5 px-[15px] py-3 text-[13.5px]">
+            <span className="text-[#9a9aa2]">E-mail</span>
+            <span className="font-medium text-[#f5f5f7] text-right truncate max-w-[65%]">{contact.email}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export default function ClassChat({
   currentUserEmail,
   currentUserName,
   currentUserRole,
   userTurma = '',
   userAnosLecionados = [],
-  onBackToHome
+  onBackToHome,
+  sidebarCollapsed = false
 }: ClassChatProps) {
   const myEmailLower = currentUserEmail.toLowerCase().trim();
 
-  // Student Consent Modal states (Termo de Convivência e Monitoramento)
+  // Student Consent Modal states
   const [showConsentModal, setShowConsentModal] = useState<boolean>(false);
   const [checkingConsent, setCheckingConsent] = useState<boolean>(currentUserRole === 'student');
   const [dontShowAgain, setDontShowAgain] = useState<boolean>(false);
 
   // Profanity warning alert state
   const [showProfanityAlert, setShowProfanityAlert] = useState<boolean>(false);
-  const profanityTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const profanityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Check consent in Supabase & LocalStorage for students
   useEffect(() => {
     if (currentUserRole !== 'student') {
       setCheckingConsent(false);
@@ -242,27 +829,132 @@ export default function ClassChat({
     return () => { isMounted = false; };
   }, [currentUserRole, myEmailLower]);
 
-  // Dynamically resolved classes for display and matching
   const [resolvedTaughtClasses, setResolvedTaughtClasses] = useState<string[]>(() => parseAnosLecionados(userAnosLecionados));
   const [resolvedStudentTurma, setResolvedStudentTurma] = useState<string>(userTurma || '');
 
-  // Selected active contact in sidebar
   const [activeContact, setActiveContact] = useState<ChatContact | null>(null);
-
-  // Contacts list
   const [contacts, setContacts] = useState<ChatContact[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(true);
 
-  // Messages for active conversation
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
 
-  // Input states
   const [messageInput, setMessageInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [contactFilter, setContactFilter] = useState<'todos' | 'alunos' | 'professores'>('todos');
-  const [showCallModal, setShowCallModal] = useState<boolean>(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Popovers & Sheets matching HTML design
+  const [openPop, setOpenPop] = useState<'attach' | 'emoji' | 'more' | null>(null);
+  const [activeSheet, setActiveSheet] = useState<'new' | 'profile' | null>(null);
+  const [sheetSearch, setSheetSearch] = useState('');
+
+  // Muted contacts persisted per user
+  const muteStorageKey = `athenas_chat_muted_${myEmailLower}`;
+  const [mutedEmails, setMutedEmails] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(muteStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(muteStorageKey, JSON.stringify(mutedEmails));
+    } catch {
+      // ignore
+    }
+  }, [mutedEmails, muteStorageKey]);
+
+  const isContactMuted = useCallback(
+    (email?: string) => !!email && mutedEmails.includes(email.toLowerCase().trim()),
+    [mutedEmails]
+  );
+
+  // Archived conversations persisted per user
+  const archiveStorageKey = `athenas_chat_archived_${myEmailLower}`;
+  const [archivedEmails, setArchivedEmails] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(archiveStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+  const [showArchivedFolder, setShowArchivedFolder] = useState(false);
+  const [swipedEmail, setSwipedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(archiveStorageKey, JSON.stringify(archivedEmails));
+    } catch {
+      // ignore
+    }
+  }, [archivedEmails, archiveStorageKey]);
+
+  // Track read timestamps observed live (so "Lido às HH:MM" is real)
+  const readAtStorageKey = `athenas_chat_read_at_${myEmailLower}`;
+  const [readAtMap, setReadAtMap] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(readAtStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(readAtStorageKey, JSON.stringify(readAtMap));
+    } catch {
+      // ignore
+    }
+  }, [readAtMap, readAtStorageKey]);
+
+  // Track message IDs sent in this session for iMessage pop animation
+  const animatedMessageIdsRef = useRef<Set<string>>(new Set());
+
+  // In-conversation search state (opened from Profile Sheet "Buscar")
+  const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
+  const [inChatSearchQuery, setInChatSearchQuery] = useState('');
+  const [inChatSearchMatchIdx, setInChatSearchMatchIdx] = useState(0);
+  const inChatSearchInputRef = useRef<HTMLInputElement>(null);
+  const messageNodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Toast notification state
+  const [toastState, setToastState] = useState<{
+    show: boolean;
+    text: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  }>({ show: false, text: '' });
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hideToast = useCallback(() => {
+    setToastState(prev => ({ ...prev, show: false }));
+  }, []);
+
+  const showToast = useCallback((text: string, actionLabel?: string, onAction?: () => void) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastState({ show: true, text, actionLabel, onAction });
+    toastTimerRef.current = setTimeout(() => {
+      setToastState(prev => ({ ...prev, show: false }));
+    }, 4200);
+  }, []);
 
   // Teacher Monitoring Mode state
   const [isMonitoringMode, setIsMonitoringMode] = useState(false);
@@ -280,37 +972,87 @@ export default function ClassChat({
     sizeFormatted: string;
   } | null>(null);
 
-  // Emoji picker popup toggle
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-
-  // Lightbox modal for image viewing
   const [viewingImage, setViewingImage] = useState<string | null>(null);
-
-  // Mobile sidebar toggle
   const [mobileShowSidebar, setMobileShowSidebar] = useState(true);
 
-  // Active contact email ref for background summary sync
   const activeContactEmailRef = useRef<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileModeRef = useRef<'photo' | 'file'>('photo');
 
-  // Mark conversation as read helper across state, database and notification events
+  // Message options menu, editing, reactions, expanded long messages
+  const [activeMenuMessageId, setActiveMenuMessageId] = useState<string | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const draftBeforeEditRef = useRef<string>('');
+  const [expandedMessageIds, setExpandedMessageIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpandMessage = useCallback((msgId: string) => {
+    setExpandedMessageIds(prev => {
+      const next = new Set(prev);
+      if (next.has(msgId)) next.delete(msgId);
+      else next.add(msgId);
+      return next;
+    });
+  }, []);
+
+  // Close popovers / sheets / message menus on outside click or Escape
+  useEffect(() => {
+    const handleDocClick = () => {
+      setOpenPop(null);
+      setActiveMenuMessageId(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenPop(null);
+        setActiveSheet(null);
+        setActiveMenuMessageId(null);
+        setViewingImage(null);
+      }
+    };
+    document.addEventListener('click', handleDocClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleDocClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (profanityTimerRef.current) clearTimeout(profanityTimerRef.current);
+      if (pendingClearTimerRef.current) clearTimeout(pendingClearTimerRef.current);
+    };
+  }, []);
+
+  // Auto-resize composer textarea
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 110)}px`;
+  }, [messageInput]);
+
+  // Mark conversation as read helper (stores exact read_at timestamp with safe DB fallback)
   const markConversationAsRead = useCallback(async (contactEmail: string) => {
     if (!contactEmail || !myEmailLower) return;
     const cEmail = contactEmail.toLowerCase().trim();
+    const nowIso = new Date().toISOString();
 
-    // 1. Instantly clear unread count for this contact in local contacts state
-    setContacts(prev => prev.map(c => 
+    setContacts(prev => prev.map(c =>
       c.email.toLowerCase().trim() === cEmail ? { ...c, unreadCount: 0 } : c
     ));
 
-    // 2. Instantly update messages state in active conversation so is_read is true
     setMessages(prev => prev.map(m => {
       if ((m.sender_email || '').toLowerCase().trim() === cEmail && (m.receiver_email || '').toLowerCase().trim() === myEmailLower) {
-        return { ...m, is_read: true };
+        return { ...m, is_read: true, read_at: m.read_at || nowIso };
       }
       return m;
     }));
 
-    // 3. Update localStorage cache
     try {
       const storageKey = `athenas_chat_${[myEmailLower, cEmail].sort().join('_')}`;
       const saved = localStorage.getItem(storageKey);
@@ -319,7 +1061,7 @@ export default function ClassChat({
         if (Array.isArray(parsed)) {
           const updated = parsed.map((m: any) => {
             if ((m.sender_email || '').toLowerCase().trim() === cEmail && (m.receiver_email || '').toLowerCase().trim() === myEmailLower) {
-              return { ...m, is_read: true };
+              return { ...m, is_read: true, read_at: m.read_at || nowIso };
             }
             return m;
           });
@@ -330,65 +1072,154 @@ export default function ClassChat({
       // ignore
     }
 
-    // 4. Update Supabase database (both direct_messages and wsm_direct_messages)
     try {
-      await supabase
+      const res1 = await supabase
         .from('direct_messages')
-        .update({ is_read: true })
+        .update({ is_read: true, read_at: nowIso })
         .ilike('sender_email', cEmail)
         .ilike('receiver_email', myEmailLower)
         .eq('is_read', false);
 
-      await supabase
+      if (res1.error) {
+        await supabase
+          .from('direct_messages')
+          .update({ is_read: true })
+          .ilike('sender_email', cEmail)
+          .ilike('receiver_email', myEmailLower)
+          .eq('is_read', false);
+      }
+
+      const res2 = await supabase
         .from('wsm_direct_messages')
-        .update({ is_read: true })
+        .update({ is_read: true, read_at: nowIso })
         .ilike('sender_email', cEmail)
         .ilike('receiver_email', myEmailLower)
         .eq('is_read', false);
+
+      if (res2.error) {
+        await supabase
+          .from('wsm_direct_messages')
+          .update({ is_read: true })
+          .ilike('sender_email', cEmail)
+          .ilike('receiver_email', myEmailLower)
+          .eq('is_read', false);
+      }
     } catch (err) {
       console.warn('Error marking messages as read in Supabase:', err);
     }
 
-    // 5. Notify parent dashboard (TeacherDashboard / StudentDashboard) immediately
     window.dispatchEvent(new CustomEvent('wsm_direct_messages_read', {
-      detail: { sender_email: cEmail, receiver_email: myEmailLower }
+      detail: { sender_email: cEmail, receiver_email: myEmailLower, read_at: nowIso }
     }));
   }, [myEmailLower]);
 
-  // Message 3-Dots Menu & Editing & Reaction States
-  const [activeMenuMessageId, setActiveMenuMessageId] = useState<string | null>(null);
-  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
-  const [editingContent, setEditingContent] = useState('');
-
-  const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-
-  // Delete message
+  // Soft-delete own message only (shows "Mensagem apagada" for both users)
   const handleDeleteMessage = async (msgId: string) => {
+    const targetMsg = messages.find(m => m.id === msgId);
+    if (!targetMsg) return;
+    if ((targetMsg.sender_email || '').toLowerCase().trim() !== myEmailLower) {
+      setActiveMenuMessageId(null);
+      return;
+    }
+
     setActiveMenuMessageId(null);
-    setMessages(prev => prev.filter(m => m.id !== msgId));
+    if (editingMessageId === msgId) {
+      setEditingMessageId(null);
+      setMessageInput(draftBeforeEditRef.current);
+      draftBeforeEditRef.current = '';
+    }
+    const updatedMessages = messages.map(m =>
+      m.id === msgId
+        ? {
+            ...m,
+            content: DELETED_MESSAGE_SENTINEL,
+            attachment_url: undefined,
+            attachment_name: undefined,
+            attachment_type: undefined,
+            attachment_size: undefined,
+            reactions: {},
+            is_edited: false
+          }
+        : m
+    );
+    setMessages(updatedMessages);
+
+    const lastMsg = updatedMessages[updatedMessages.length - 1];
+    if (lastMsg && lastMsg.id === msgId && activeContact) {
+      const cEmail = activeContact.email.toLowerCase().trim();
+      setContacts(prev => prev.map(c =>
+        c.email.toLowerCase().trim() === cEmail
+          ? { ...c, lastMessage: 'Você: Mensagem apagada' }
+          : c
+      ));
+    }
 
     try {
-      const res1 = await supabase.from('direct_messages').delete().eq('id', msgId);
+      const softDeletePayload = {
+        content: DELETED_MESSAGE_SENTINEL,
+        attachment_url: null,
+        attachment_name: null,
+        attachment_type: null,
+        attachment_size: null,
+        reactions: {},
+        is_edited: false
+      };
+      const res1 = await supabase
+        .from('direct_messages')
+        .update(softDeletePayload)
+        .eq('id', msgId)
+        .ilike('sender_email', myEmailLower);
       if (res1.error) {
-        await supabase.from('wsm_direct_messages').delete().eq('id', msgId);
+        await supabase
+          .from('wsm_direct_messages')
+          .update(softDeletePayload)
+          .eq('id', msgId)
+          .ilike('sender_email', myEmailLower);
       }
     } catch (err) {
-      console.warn('Error deleting message:', err);
+      console.warn('Error soft-deleting message:', err);
     }
   };
 
-  // Start editing message
+  // Start editing message in bottom composer
   const handleStartEdit = (msg: ChatMessage) => {
+    if (msg.sender_email.toLowerCase().trim() !== myEmailLower || isDeletedMessage(msg)) return;
     setActiveMenuMessageId(null);
+    setOpenPop(null);
+    if (!editingMessageId) {
+      draftBeforeEditRef.current = messageInput;
+    }
     setEditingMessageId(msg.id);
-    setEditingContent(msg.content);
+    setMessageInput(msg.content);
+    requestAnimationFrame(() => {
+      const el = composerRef.current;
+      if (el) {
+        el.focus();
+        const len = msg.content.length;
+        el.setSelectionRange(len, len);
+      }
+    });
   };
 
-  // Save edited message
-  const handleSaveEdit = async (msgId: string) => {
-    if (!editingContent.trim()) return;
+  // Cancel editing message and restore draft
+  const handleCancelEdit = () => {
+    setEditingMessageId(null);
+    setMessageInput(draftBeforeEditRef.current);
+    draftBeforeEditRef.current = '';
+    requestAnimationFrame(() => composerRef.current?.focus());
+  };
 
-    const trimmed = editingContent.trim();
+  // Save edited message from bottom composer
+  const handleSaveEdit = async (msgId: string) => {
+    const trimmed = messageInput.trim();
+    if (!trimmed) return;
+
+    const targetMsg = messages.find(m => m.id === msgId);
+    if (!targetMsg || targetMsg.sender_email.toLowerCase().trim() !== myEmailLower || isDeletedMessage(targetMsg)) {
+      handleCancelEdit();
+      return;
+    }
+
     const { censoredText, hasProfanity } = censorProfanity(trimmed);
     if (hasProfanity) {
       setShowProfanityAlert(true);
@@ -396,21 +1227,39 @@ export default function ClassChat({
       profanityTimerRef.current = setTimeout(() => setShowProfanityAlert(false), 4500);
     }
 
-    setMessages(prev => prev.map(m => {
-      if (m.id === msgId) {
-        return { ...m, content: censoredText, is_edited: true };
-      }
-      return m;
-    }));
+    const updatedMessages = messages.map(m =>
+      m.id === msgId ? { ...m, content: censoredText, is_edited: true } : m
+    );
+    setMessages(updatedMessages);
+
+    const lastMsg = updatedMessages[updatedMessages.length - 1];
+    if (lastMsg && lastMsg.id === msgId && activeContact) {
+      const cEmail = activeContact.email.toLowerCase().trim();
+      setContacts(prev => prev.map(c =>
+        c.email.toLowerCase().trim() === cEmail
+          ? { ...c, lastMessage: `Você: ${censoredText}` }
+          : c
+      ));
+    }
 
     setEditingMessageId(null);
-    setEditingContent('');
+    setMessageInput('');
+    draftBeforeEditRef.current = '';
+    requestAnimationFrame(() => composerRef.current?.focus());
 
     try {
       const payload = { content: censoredText, is_edited: true };
-      const res1 = await supabase.from('direct_messages').update(payload).eq('id', msgId);
+      const res1 = await supabase
+        .from('direct_messages')
+        .update(payload)
+        .eq('id', msgId)
+        .ilike('sender_email', myEmailLower);
       if (res1.error) {
-        await supabase.from('wsm_direct_messages').update(payload).eq('id', msgId);
+        await supabase
+          .from('wsm_direct_messages')
+          .update(payload)
+          .eq('id', msgId)
+          .ilike('sender_email', myEmailLower);
       }
     } catch (err) {
       console.warn('Error saving edited message:', err);
@@ -422,89 +1271,212 @@ export default function ClassChat({
     setActiveMenuMessageId(null);
 
     setMessages(prev => prev.map(m => {
-      if (m.id === msgId) {
-        const currentReactions: Record<string, string[]> = m.reactions ? { ...m.reactions } : {};
-        const usersForEmoji = currentReactions[emoji] ? [...currentReactions[emoji]] : [];
-        
-        const userIndex = usersForEmoji.indexOf(myEmailLower);
-        if (userIndex >= 0) {
-          usersForEmoji.splice(userIndex, 1);
-        } else {
-          usersForEmoji.push(myEmailLower);
-        }
+      if (m.id !== msgId) return m;
+      const currentReactions: Record<string, string[]> = m.reactions ? { ...m.reactions } : {};
+      const usersForEmoji = currentReactions[emoji] ? [...currentReactions[emoji]] : [];
 
-        if (usersForEmoji.length > 0) {
-          currentReactions[emoji] = usersForEmoji;
-        } else {
-          delete currentReactions[emoji];
-        }
-
-        const updatedMsg = { ...m, reactions: currentReactions };
-
-        // Save async to Supabase
-        (async () => {
-          try {
-            const payload = { reactions: currentReactions };
-            const res1 = await supabase.from('direct_messages').update(payload).eq('id', msgId);
-            if (res1.error) {
-              await supabase.from('wsm_direct_messages').update(payload).eq('id', msgId);
-            }
-          } catch (e) {
-            console.warn('Error persisting reaction:', e);
-          }
-        })();
-
-        return updatedMsg;
+      const userIndex = usersForEmoji.indexOf(myEmailLower);
+      if (userIndex >= 0) {
+        usersForEmoji.splice(userIndex, 1);
+      } else {
+        usersForEmoji.push(myEmailLower);
       }
-      return m;
+
+      if (usersForEmoji.length > 0) {
+        currentReactions[emoji] = usersForEmoji;
+      } else {
+        delete currentReactions[emoji];
+      }
+
+      const updatedMsg = { ...m, reactions: currentReactions };
+
+      (async () => {
+        try {
+          const payload = { reactions: currentReactions };
+          const res1 = await supabase.from('direct_messages').update(payload).eq('id', msgId);
+          if (res1.error) {
+            await supabase.from('wsm_direct_messages').update(payload).eq('id', msgId);
+          }
+        } catch (e) {
+          console.warn('Error persisting reaction:', e);
+        }
+      })();
+
+      return updatedMsg;
     }));
   };
 
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Toggle mute notifications for active contact
+  const handleToggleMute = () => {
+    if (!activeContact) return;
+    const targetEmail = activeContact.email.toLowerCase().trim();
+    const currentlyMuted = mutedEmails.includes(targetEmail);
+    setMutedEmails(prev =>
+      currentlyMuted ? prev.filter(e => e !== targetEmail) : [...prev, targetEmail]
+    );
+    setOpenPop(null);
+    showToast(currentlyMuted ? 'Notificações ativadas' : 'Notificações silenciadas');
+  };
 
-  // Dynamic layout compensation when the music mini-player is active in background
-  const [isMusicMiniPlayerActive, setIsMusicMiniPlayerActive] = useState<boolean>(() => {
-    return typeof window !== 'undefined' && Boolean((window as any).__athenas_music_mini_player_active);
-  });
+  // Clear entire conversation with real Undo toast
+  const handleClearConversation = () => {
+    if (!activeContact) return;
+    const targetEmail = activeContact.email.toLowerCase().trim();
+    const backup = [...messages];
+    const backupLastMsg = activeContact.lastMessage;
+    const backupLastTime = activeContact.lastMessageTime;
+    const backupLastTs = activeContact.lastMessageTimestamp;
+    const idsToDelete = backup.map(m => m.id).filter(Boolean);
 
-  useEffect(() => {
-    const handleMusicChange = (e: any) => {
-      setIsMusicMiniPlayerActive(Boolean(e.detail?.active));
-    };
-    window.addEventListener('study-music-mini-player-active', handleMusicChange);
+    setMessages([]);
+    setContacts(prev => prev.map(c =>
+      c.email.toLowerCase().trim() === targetEmail
+        ? { ...c, lastMessage: '', lastMessageTime: '', lastMessageTimestamp: 0, unreadCount: 0 }
+        : c
+    ));
+    setOpenPop(null);
 
-    const syncInterval = setInterval(() => {
-      const active = typeof window !== 'undefined' && Boolean((window as any).__athenas_music_mini_player_active);
-      setIsMusicMiniPlayerActive(prev => prev !== active ? active : prev);
-    }, 400);
+    if (pendingClearTimerRef.current) clearTimeout(pendingClearTimerRef.current);
 
-    return () => {
-      window.removeEventListener('study-music-mini-player-active', handleMusicChange);
-      clearInterval(syncInterval);
-    };
-  }, []);
+    pendingClearTimerRef.current = setTimeout(async () => {
+      pendingClearTimerRef.current = null;
+      try {
+        const storageKey = `athenas_chat_${[myEmailLower, targetEmail].sort().join('_')}`;
+        localStorage.removeItem(storageKey);
+      } catch {
+        // ignore
+      }
+      if (idsToDelete.length > 0) {
+        try {
+          await supabase.from('direct_messages').delete().in('id', idsToDelete);
+          await supabase.from('wsm_direct_messages').delete().in('id', idsToDelete);
+        } catch (err) {
+          console.warn('Error clearing messages in Supabase:', err);
+        }
+      }
+    }, 4500);
 
+    showToast('Conversa limpa', 'Desfazer', () => {
+      if (pendingClearTimerRef.current) {
+        clearTimeout(pendingClearTimerRef.current);
+        pendingClearTimerRef.current = null;
+      }
+      setMessages(backup);
+      setContacts(prev => prev.map(c =>
+        c.email.toLowerCase().trim() === targetEmail
+          ? {
+              ...c,
+              lastMessage: backupLastMsg,
+              lastMessageTime: backupLastTime,
+              lastMessageTimestamp: backupLastTs
+            }
+          : c
+      ));
+    });
+  };
+
+  // Archive / unarchive conversation with Undo toast
+  const handleArchiveToggle = (contact: ChatContact, archive: boolean) => {
+    const emailLower = contact.email.toLowerCase().trim();
+    setSwipedEmail(null);
+    setArchivedEmails(prev => {
+      if (archive) return prev.includes(emailLower) ? prev : [...prev, emailLower];
+      return prev.filter(e => e !== emailLower);
+    });
+    if (archive && activeContact?.email.toLowerCase().trim() === emailLower) {
+      setActiveContact(null);
+    }
+    showToast(
+      archive ? 'Conversa arquivada' : 'Conversa desarquivada',
+      'Desfazer',
+      () => {
+        setArchivedEmails(prev => {
+          if (archive) return prev.filter(e => e !== emailLower);
+          return prev.includes(emailLower) ? prev : [...prev, emailLower];
+        });
+      }
+    );
+  };
+
+  // Delete conversation row from swipe action with Undo toast
+  const handleDeleteConversationRow = async (contact: ChatContact) => {
+    const emailLower = contact.email.toLowerCase().trim();
+    setSwipedEmail(null);
+    const isActive = activeContact?.email.toLowerCase().trim() === emailLower;
+    if (isActive) {
+      handleClearConversation();
+      return;
+    }
+
+    const storageKey = `athenas_chat_${[myEmailLower, emailLower].sort().join('_')}`;
+    let backupLocal: string | null = null;
+    try {
+      backupLocal = localStorage.getItem(storageKey);
+    } catch {
+      // ignore
+    }
+    const backupContact = { ...contact };
+
+    setContacts(prev => prev.map(c =>
+      c.email.toLowerCase().trim() === emailLower
+        ? { ...c, lastMessage: '', lastMessageTime: '', lastMessageTimestamp: 0, unreadCount: 0 }
+        : c
+    ));
+    setArchivedEmails(prev => prev.filter(e => e !== emailLower));
+
+    if (pendingClearTimerRef.current) clearTimeout(pendingClearTimerRef.current);
+    pendingClearTimerRef.current = setTimeout(async () => {
+      pendingClearTimerRef.current = null;
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // ignore
+      }
+      try {
+        await supabase
+          .from('direct_messages')
+          .delete()
+          .or(`and(sender_email.ilike.${myEmailLower},receiver_email.ilike.${emailLower}),and(sender_email.ilike.${emailLower},receiver_email.ilike.${myEmailLower})`);
+        await supabase
+          .from('wsm_direct_messages')
+          .delete()
+          .or(`and(sender_email.ilike.${myEmailLower},receiver_email.ilike.${emailLower}),and(sender_email.ilike.${emailLower},receiver_email.ilike.${myEmailLower})`);
+      } catch (err) {
+        console.warn('Error deleting conversation:', err);
+      }
+    }, 4500);
+
+    showToast('Conversa apagada', 'Desfazer', () => {
+      if (pendingClearTimerRef.current) {
+        clearTimeout(pendingClearTimerRef.current);
+        pendingClearTimerRef.current = null;
+      }
+      try {
+        if (backupLocal !== null) localStorage.setItem(storageKey, backupLocal);
+      } catch {
+        // ignore
+      }
+      setContacts(prev => prev.map(c =>
+        c.email.toLowerCase().trim() === emailLower ? backupContact : c
+      ));
+    });
+  };
+
+  // Smart scroll to bottom
   const lastActiveContactRef = useRef<string | null>(null);
   const lastMessageCountRef = useRef<number>(0);
   const lastMessageIdRef = useRef<string | null>(null);
 
-  // Quick Emoji options
-  const quickEmojis = ['😊', '👍', '📚', '📝', '👏', '💡', '🔥', '✅', '❓', '🎯', '🚀', '⭐'];
-
-  // Smart scroll to bottom (only if near bottom or contact changed or user sent message)
-  const scrollToBottom = (force = false) => {
-    if (!messagesContainerRef.current) return;
+  const scrollToBottom = useCallback((force = false) => {
     const container = messagesContainerRef.current;
+    if (!container) return;
     const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 180;
-
     if (force || isNearBottom) {
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior: force ? 'auto' : 'smooth'
+      requestAnimationFrame(() => {
+        container.scrollTop = container.scrollHeight;
       });
     }
-  };
+  }, []);
 
   useEffect(() => {
     const activeEmail = activeContact?.email;
@@ -523,7 +1495,7 @@ export default function ClassChat({
       lastMessageIdRef.current = lastMsgId;
       scrollToBottom(false);
     }
-  }, [messages, activeContact, selectedFile]);
+  }, [messages, activeContact, selectedFile, scrollToBottom]);
 
   // Load Monitored Conversations for Teacher
   useEffect(() => {
@@ -533,12 +1505,10 @@ export default function ClassChat({
     async function fetchMonitoredChats() {
       if (isMounted && monitoredPairs.length === 0) setLoadingMonitored(true);
       try {
-        // Fetch user profiles to know student turmas and teacher settings
         const { data: profiles } = await supabase
           .from('wsm_user_profiles')
           .select('id, nome_completo, turma, email, anos_lecionados, materia');
 
-        // Fetch virtual classes to include students in teacher's virtual classes
         const { data: vClasses } = await supabase
           .from('wsm_virtual_classes')
           .select('id, name, student_emails, teacher_email');
@@ -558,7 +1528,6 @@ export default function ClassChat({
           parseStudentEmails(vc.student_emails).forEach(e => teacherVClassStudents.add(e));
         });
 
-        // Map of students taught by this teacher
         const taughtStudentsMap = new Map<string, { email: string; name: string; turma: string }>();
         (profiles || []).forEach(p => {
           if (!p.email) return;
@@ -580,7 +1549,6 @@ export default function ClassChat({
           }
         });
 
-        // Query wsm_direct_messages or direct_messages for student-to-student messages
         let dbMessages: ChatMessage[] = [];
         try {
           const res1 = await supabase
@@ -603,7 +1571,6 @@ export default function ClassChat({
           console.warn('Monitored messages fetch fallback:', e);
         }
 
-        // Group messages by student pairs, enforcing strict permission rule
         const pairMap = new Map<string, MonitoredConversationPair>();
 
         dbMessages.forEach((msg: ChatMessage) => {
@@ -612,7 +1579,6 @@ export default function ClassChat({
           const senderLower = msg.sender_email.toLowerCase().trim();
           const receiverLower = msg.receiver_email.toLowerCase().trim();
 
-          // STRICT PERMISSION: Both students MUST be taught by this teacher!
           if (taughtStudentsMap.has(senderLower) && taughtStudentsMap.has(receiverLower)) {
             const pairKey = [senderLower, receiverLower].sort().join('_');
             const s1 = taughtStudentsMap.get(senderLower)!;
@@ -632,9 +1598,10 @@ export default function ClassChat({
 
             const pairObj = pairMap.get(pairKey)!;
             pairObj.messages.push(msg);
-            pairObj.lastMessage = msg.content || (msg.attachment_name ? `Anexo: ${msg.attachment_name}` : 'Mensagem');
-            const d = new Date(msg.created_at);
-            pairObj.lastMessageTime = isNaN(d.getTime()) ? 'Agora' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            pairObj.lastMessage = isDeletedMessage(msg)
+              ? 'Mensagem apagada'
+              : (msg.content || (msg.attachment_name ? `Anexo: ${msg.attachment_name}` : 'Mensagem'));
+            pairObj.lastMessageTime = formatClockTime(msg.created_at) || 'Agora';
           }
         });
 
@@ -684,7 +1651,7 @@ export default function ClassChat({
     });
   }, [monitoredPairs, monitoredSearchTerm, monitoredTurmaFilter]);
 
-  // 1. Fetch valid contacts from same turma or teacher's taught classes
+  // 1. Fetch valid contacts
   useEffect(() => {
     let isMounted = true;
 
@@ -694,14 +1661,11 @@ export default function ClassChat({
         let mappedContacts: ChatContact[] = [];
 
         if (currentUserRole === 'student') {
-          // --- FLUXO DO ESTUDANTE (BUG-04: Isolamento estrito de docentes) ---
-          // 1. Buscar estritamente os professores das turmas em que o aluno está matriculado
           const enrolledTeachers = await getStudentTeachers(myEmailLower, userTurma);
           const allowedTeacherEmails = new Set(
             enrolledTeachers.map(t => (t.email || '').toLowerCase().trim()).filter(Boolean)
           );
 
-          // 2. Buscar turmas virtuais para identificar colegas da mesma sala
           const { data: vClasses } = await supabase
             .from('wsm_virtual_classes')
             .select('id, name, student_emails, teacher_email');
@@ -717,7 +1681,6 @@ export default function ClassChat({
           }
           setResolvedStudentTurma(myTurma);
 
-          // Colegas de sala estritamente matriculados nas mesmas salas virtuais
           const classmateEmailsSet = new Set<string>();
           myVClasses.forEach(vc => {
             parseStudentEmails(vc.student_emails).forEach(e => {
@@ -731,7 +1694,6 @@ export default function ClassChat({
           let classmateProfiles: any[] = [];
 
           if (classmateEmails.length > 0) {
-            // Buscar apenas os perfis desses colegas (SEM campo 'escola' para evitar erro 400)
             const { data: cData } = await supabase
               .from('wsm_user_profiles')
               .select('id, nome_completo, turma, email, role, last_seen_at, updated_at')
@@ -740,10 +1702,7 @@ export default function ClassChat({
             if (cData) classmateProfiles = cData;
           }
 
-          // 3. Montar lista de contatos do aluno
-          // a. Professores matriculados (se o aluno tem 1 professor, só aparece ele!)
           enrolledTeachers.forEach(t => {
-            const tEmail = (t.email || '').toLowerCase().trim();
             mappedContacts.push({
               email: t.email,
               name: t.nome_completo || t.email.split('@')[0],
@@ -754,12 +1713,11 @@ export default function ClassChat({
             });
           });
 
-          // b. Colegas matriculados na mesma turma
           classmateProfiles.forEach(c => {
             const cEmail = (c.email || '').toLowerCase().trim();
             if (cEmail !== myEmailLower && c.role !== 'teacher') {
               const lastSeen = c.last_seen_at || c.updated_at;
-              const diffSec = lastSeen ? Math.floor((new Date().getTime() - new Date(lastSeen).getTime()) / 1000) : 0;
+              const diffSec = lastSeen ? Math.floor((Date.now() - new Date(lastSeen).getTime()) / 1000) : 0;
               const isOnline = lastSeen ? diffSec < 180 : true;
               mappedContacts.push({
                 email: c.email,
@@ -772,7 +1730,6 @@ export default function ClassChat({
             }
           });
 
-          // c. Fallback de histórico de mensagens: estritamente restrito a docentes ou colegas permitidos
           try {
             const { data: histMsgs } = await supabase
               .from('wsm_direct_messages')
@@ -787,7 +1744,6 @@ export default function ClassChat({
               const otherRole = m.sender_email.toLowerCase().trim() === myEmailLower ? m.receiver_role : m.sender_role;
 
               if (otherEmail && otherEmail !== myEmailLower && !existingEmails.has(otherEmail)) {
-                // Aluno NUNCA pode ter contato com professor não matriculado
                 const isProf = otherRole === 'teacher' || otherEmail.includes('prof');
                 if (isProf) {
                   if (allowedTeacherEmails.has(otherEmail)) {
@@ -797,6 +1753,7 @@ export default function ClassChat({
                       name: otherName || otherEmail.split('@')[0],
                       role: 'teacher',
                       turma: m.turma_context || 'Professor',
+                      materia: 'Biologia',
                       isOnline: true
                     });
                   }
@@ -816,12 +1773,11 @@ export default function ClassChat({
             console.warn('Fallback loading history contacts:', e);
           }
         } else {
-          // --- FLUXO DO PROFESSOR ---
           const { data: profiles } = await supabase
             .from('wsm_user_profiles')
             .select('id, nome_completo, turma, anos_lecionados, materia, email, role, last_seen_at, updated_at');
 
-          let rawList: any[] = profiles || [];
+          const rawList: any[] = profiles || [];
 
           const { data: vClasses } = await supabase
             .from('wsm_virtual_classes')
@@ -845,7 +1801,7 @@ export default function ClassChat({
           const combinedTaughtClasses = Array.from(new Set([...propsTaught, ...profileTaught, ...vClassNames]));
           setResolvedTaughtClasses(combinedTaughtClasses);
 
-          let myVClassStudents = new Set<string>();
+          const myVClassStudents = new Set<string>();
           myCreatedVClasses.forEach(vc => {
             parseStudentEmails(vc.student_emails).forEach(e => myVClassStudents.add(e));
           });
@@ -853,10 +1809,7 @@ export default function ClassChat({
           filteredProfiles = filteredProfiles.filter(p => {
             const pEmail = (p.email || '').toLowerCase().trim();
             if (pEmail.endsWith('@example.com') || pEmail.endsWith('@atenas.com')) return false;
-
-            if (myVClassStudents.has(pEmail)) {
-              return true;
-            }
+            if (myVClassStudents.has(pEmail)) return true;
 
             const pTaughtClean = parseAnosLecionados(p.anos_lecionados);
             const isTeacher = p.role === 'teacher' || pTaughtClean.length > 0 || Boolean(p.materia) || pEmail.includes('prof');
@@ -865,17 +1818,15 @@ export default function ClassChat({
               const sharesTaughtClass = pTaughtClean.some(t => combinedTaughtClasses.some(ct => areTurmasMatching(t, ct)));
               const sharesVirtualClass = myCreatedVClasses.some(vc => (vc.teacher_email || '').toLowerCase().trim() === pEmail);
               return sharesTaughtClass || sharesVirtualClass;
-            } else {
-              const matchesTaughtClass = p.turma && combinedTaughtClasses.some(ct => areTurmasMatching(p.turma, ct));
-              return matchesTaughtClass;
             }
+            return p.turma && combinedTaughtClasses.some(ct => areTurmasMatching(p.turma, ct));
           });
 
           mappedContacts = filteredProfiles.map(p => {
             const pTaughtClean = parseAnosLecionados(p.anos_lecionados);
             const isTeacher = p.role === 'teacher' || pTaughtClean.length > 0 || Boolean(p.materia) || (p.email && p.email.toLowerCase().includes('prof'));
             const lastSeen = p.last_seen_at || p.updated_at;
-            const diffSec = lastSeen ? Math.floor((new Date().getTime() - new Date(lastSeen).getTime()) / 1000) : 0;
+            const diffSec = lastSeen ? Math.floor((Date.now() - new Date(lastSeen).getTime()) / 1000) : 0;
             const isOnline = lastSeen ? diffSec < 180 : true;
 
             return {
@@ -883,7 +1834,7 @@ export default function ClassChat({
               name: p.nome_completo || p.email.split('@')[0],
               role: isTeacher ? 'teacher' : 'student',
               turma: isTeacher ? (pTaughtClean.join(', ') || 'Professor') : (p.turma || userTurma || 'Turma'),
-              materia: p.materia,
+              materia: p.materia || (isTeacher ? 'Biologia' : undefined),
               isOnline,
               lastSeenAt: lastSeen
             };
@@ -925,6 +1876,7 @@ export default function ClassChat({
                   name: otherName || otherEmail.split('@')[0],
                   role: (otherRole as any) || (otherEmail.includes('prof') ? 'teacher' : 'student'),
                   turma: m.turma_context || 'Sala Virtual',
+                  materia: (otherRole === 'teacher' || otherEmail.includes('prof')) ? 'Biologia' : undefined,
                   isOnline: true
                 });
               }
@@ -934,7 +1886,6 @@ export default function ClassChat({
           }
         }
 
-        // Set contacts list
         if (isMounted) {
           setContacts(mappedContacts);
           if (mappedContacts.length > 0) {
@@ -970,7 +1921,6 @@ export default function ClassChat({
         let fetchErr: any = null;
 
         try {
-          // 1. Try direct_messages table
           const res1 = await supabase
             .from('direct_messages')
             .select('*')
@@ -980,7 +1930,6 @@ export default function ClassChat({
           if (!res1.error && res1.data && res1.data.length > 0) {
             data = res1.data;
           } else {
-            // 2. Try wsm_direct_messages table
             const res2 = await supabase
               .from('wsm_direct_messages')
               .select('*')
@@ -1010,7 +1959,6 @@ export default function ClassChat({
           setMessages(normalized);
           markConversationAsRead(contactEmailLower);
         } else {
-          // Fallback to LocalStorage
           const storageKey = `athenas_chat_${[myEmailLower, contactEmailLower].sort().join('_')}`;
           const localSaved = localStorage.getItem(storageKey);
           if (localSaved && isMounted) {
@@ -1018,7 +1966,11 @@ export default function ClassChat({
             if (Array.isArray(parsed) && parsed.length > 0) {
               setMessages(parsed);
               markConversationAsRead(contactEmailLower);
+            } else {
+              setMessages([]);
             }
+          } else if (isMounted) {
+            setMessages([]);
           }
         }
       } catch (err) {
@@ -1030,16 +1982,11 @@ export default function ClassChat({
 
     loadConversationMessages(false);
 
-    // Supabase Realtime Subscription
     const channel = supabase
       .channel(`chat_${[myEmailLower, contactEmailLower].sort().join('_')}`)
       .on(
         'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'wsm_direct_messages'
-        },
+        { event: 'INSERT', schema: 'public', table: 'wsm_direct_messages' },
         (payload) => {
           const newMsg = payload.new as ChatMessage;
           if (
@@ -1050,24 +1997,14 @@ export default function ClassChat({
             const isFromContact = newMsg.sender_email.toLowerCase() === contactEmailLower;
             const updatedMsg = isFromContact ? { ...newMsg, is_read: true } : newMsg;
 
-            setMessages(prev => {
-              if (prev.some(m => m.id === newMsg.id)) return prev;
-              return [...prev, updatedMsg];
-            });
-
-            if (isFromContact) {
-              markConversationAsRead(contactEmailLower);
-            }
+            setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, updatedMsg]);
+            if (isFromContact) markConversationAsRead(contactEmailLower);
           }
         }
       )
       .on(
         'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'direct_messages'
-        },
+        { event: 'INSERT', schema: 'public', table: 'direct_messages' },
         (payload) => {
           const newMsg = payload.new as ChatMessage;
           if (
@@ -1078,20 +2015,39 @@ export default function ClassChat({
             const isFromContact = newMsg.sender_email.toLowerCase() === contactEmailLower;
             const updatedMsg = isFromContact ? { ...newMsg, is_read: true } : newMsg;
 
-            setMessages(prev => {
-              if (prev.some(m => m.id === newMsg.id)) return prev;
-              return [...prev, updatedMsg];
-            });
-
-            if (isFromContact) {
-              markConversationAsRead(contactEmailLower);
-            }
+            setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, updatedMsg]);
+            if (isFromContact) markConversationAsRead(contactEmailLower);
           }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'wsm_direct_messages' },
+        (payload) => {
+          const updatedMsg = payload.new as ChatMessage;
+          if (!updatedMsg?.id) return;
+          if (updatedMsg.is_read) {
+            const readClock = formatClockTime(updatedMsg.read_at || new Date().toISOString());
+            setReadAtMap(prev => (prev[updatedMsg.id] ? prev : { ...prev, [updatedMsg.id]: readClock }));
+          }
+          setMessages(prev => prev.map(m => (m.id === updatedMsg.id ? { ...m, ...updatedMsg } : m)));
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'direct_messages' },
+        (payload) => {
+          const updatedMsg = payload.new as ChatMessage;
+          if (!updatedMsg?.id) return;
+          if (updatedMsg.is_read) {
+            const readClock = formatClockTime(updatedMsg.read_at || new Date().toISOString());
+            setReadAtMap(prev => (prev[updatedMsg.id] ? prev : { ...prev, [updatedMsg.id]: readClock }));
+          }
+          setMessages(prev => prev.map(m => (m.id === updatedMsg.id ? { ...m, ...updatedMsg } : m)));
         }
       )
       .subscribe();
 
-    // Realtime channel handles instant inserts with zero polling cost
     return () => {
       isMounted = false;
       supabase.removeChannel(channel);
@@ -1110,7 +2066,7 @@ export default function ClassChat({
     }
   }, [messages, activeContact, myEmailLower]);
 
-  // Keep activeContactEmailRef updated and mark unread messages as read
+  // Keep activeContactEmailRef updated
   useEffect(() => {
     activeContactEmailRef.current = activeContact?.email || null;
     if (activeContact?.email) {
@@ -1118,7 +2074,7 @@ export default function ClassChat({
     }
   }, [activeContact?.email, markConversationAsRead]);
 
-  // Periodically update unread counts and latest message for all contacts in background
+  // Periodically update unread counts, previews and timestamps for sidebar sorting
   useEffect(() => {
     if (contacts.length === 0 || !myEmailLower) return;
 
@@ -1176,24 +2132,36 @@ export default function ClassChat({
             const lastMsg = convMsgs[convMsgs.length - 1];
             let lastMessageStr = contact.lastMessage || '';
             let lastMessageTimeStr = contact.lastMessageTime || '';
+            let lastMessageTs = contact.lastMessageTimestamp || 0;
 
             if (lastMsg) {
-              lastMessageStr = lastMsg.content || (lastMsg.attachment_name ? `Anexo: ${lastMsg.attachment_name}` : 'Anexo');
+              const isFromMe = (lastMsg.sender_email || '').toLowerCase().trim() === myEmailLower;
+              const rawPreview = isDeletedMessage(lastMsg)
+                ? 'Mensagem apagada'
+                : isMessageAttachmentImage(lastMsg)
+                  ? 'Foto'
+                  : lastMsg.attachment_name
+                    ? lastMsg.attachment_name
+                    : censorProfanity(lastMsg.content || '').censoredText || 'Mensagem';
+              lastMessageStr = isFromMe ? `Você: ${rawPreview}` : rawPreview;
+              lastMessageTimeStr = formatClockTime(lastMsg.created_at);
               const d = new Date(lastMsg.created_at);
-              lastMessageTimeStr = isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              lastMessageTs = isNaN(d.getTime()) ? 0 : d.getTime();
             }
 
             if (
               contact.unreadCount !== unreadCount ||
               contact.lastMessage !== lastMessageStr ||
-              contact.lastMessageTime !== lastMessageTimeStr
+              contact.lastMessageTime !== lastMessageTimeStr ||
+              contact.lastMessageTimestamp !== lastMessageTs
             ) {
               hasChanges = true;
               return {
                 ...contact,
                 unreadCount,
                 lastMessage: lastMessageStr,
-                lastMessageTime: lastMessageTimeStr
+                lastMessageTime: lastMessageTimeStr,
+                lastMessageTimestamp: lastMessageTs
               };
             }
             return contact;
@@ -1218,11 +2186,10 @@ export default function ClassChat({
   // File selection handler
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
-    const sizeKB = (file.size / 1024).toFixed(1);
-    const sizeFormatted = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : `${sizeKB} KB`;
-
+    const sizeFormatted = formatFileSize(file.size);
     let fileTypeCategory: 'image' | 'pdf' | 'docx' | 'pptx' | 'xlsx' | 'archive' | 'file' = 'file';
 
     if (file.type.startsWith('image/')) {
@@ -1256,12 +2223,15 @@ export default function ClassChat({
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!activeContact) return;
+    if (editingMessageId) {
+      await handleSaveEdit(editingMessageId);
+      return;
+    }
     if (!messageInput.trim() && !selectedFile) return;
 
     const textContent = messageInput.trim();
     const contactEmailLower = activeContact.email.toLowerCase().trim();
 
-    // Check & Censor Profanity
     const { censoredText, hasProfanity } = censorProfanity(textContent);
     if (hasProfanity) {
       setShowProfanityAlert(true);
@@ -1269,6 +2239,7 @@ export default function ClassChat({
       profanityTimerRef.current = setTimeout(() => setShowProfanityAlert(false), 4500);
     }
 
+    const nowIso = new Date().toISOString();
     const newMsg: ChatMessage = {
       id: `msg-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       sender_email: myEmailLower,
@@ -1283,17 +2254,39 @@ export default function ClassChat({
       attachment_size: selectedFile?.sizeFormatted || undefined,
       turma_context: activeContact.turma,
       is_read: false,
-      created_at: new Date().toISOString()
+      created_at: nowIso
     };
 
-    // Optimistic UI update
+    const rawPreview = selectedFile
+      ? (selectedFile.type === 'image' ? 'Foto' : selectedFile.file.name)
+      : censoredText;
+
+    // Mark message ID for iMessage send pop animation
+    animatedMessageIdsRef.current.add(newMsg.id);
+
+    // Optimistic UI update + bubble conversation to top
     setMessages(prev => [...prev, newMsg]);
+    setContacts(prev => prev.map(c =>
+      c.email.toLowerCase().trim() === contactEmailLower
+        ? {
+            ...c,
+            lastMessage: `Você: ${rawPreview}`,
+            lastMessageTime: formatClockTime(nowIso),
+            lastMessageTimestamp: Date.now()
+          }
+        : c
+    ));
     setMessageInput('');
     setSelectedFile(null);
-    setShowEmojiPicker(false);
-    setTimeout(() => scrollToBottom(true), 50);
+    setOpenPop(null);
+    requestAnimationFrame(() => {
+      const container = messagesContainerRef.current;
+      if (container) {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
+    });
+    composerRef.current?.focus();
 
-    // Save to Supabase
     try {
       const payload = {
         id: newMsg.id,
@@ -1322,364 +2315,1576 @@ export default function ClassChat({
     }
   };
 
-  // Filtered contacts based on search and tab
-  const filteredContacts = useMemo(() => {
-    return contacts.filter(c => {
-      const matchesSearch = c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            c.turma.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            (c.materia && c.materia.toLowerCase().includes(searchTerm.toLowerCase()));
+  // Filtered & sorted contacts split between main list and Arquivadas folder
+  const { activeFilteredContacts, archivedContactsList, archivedUnreadCount } = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const archivedSet = new Set(archivedEmails.map(e => e.toLowerCase().trim()));
+    const matchesSearch = (c: ChatContact) => {
+      if (!q) return true;
+      const hay = `${c.name} ${c.lastMessage || ''} ${getRoleChipLabel(c)} ${c.turma || ''} ${c.materia || ''}`.toLowerCase();
+      return hay.includes(q);
+    };
 
-      if (!matchesSearch) return false;
+    const active = contacts
+      .filter(c => {
+        const emailLower = c.email.toLowerCase().trim();
+        if (archivedSet.has(emailLower)) return false;
+        if (contactFilter === 'alunos' && c.role !== 'student') return false;
+        if (contactFilter === 'professores' && c.role !== 'teacher') return false;
+        return matchesSearch(c);
+      })
+      .sort((a, b) => (b.lastMessageTimestamp || 0) - (a.lastMessageTimestamp || 0));
 
-      if (contactFilter === 'alunos') return c.role === 'student';
-      if (contactFilter === 'professores') return c.role === 'teacher';
-      return true;
-    });
-  }, [contacts, searchTerm, contactFilter]);
+    const archived = contacts
+      .filter(c => archivedSet.has(c.email.toLowerCase().trim()) && matchesSearch(c))
+      .sort((a, b) => (b.lastMessageTimestamp || 0) - (a.lastMessageTimestamp || 0));
 
+    const archivedUnread = contacts
+      .filter(c => archivedSet.has(c.email.toLowerCase().trim()))
+      .reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+
+    return {
+      activeFilteredContacts: active,
+      archivedContactsList: archived,
+      archivedUnreadCount: archivedUnread
+    };
+  }, [contacts, archivedEmails, searchTerm, contactFilter]);
+
+  const filteredContacts = showArchivedFolder ? archivedContactsList : activeFilteredContacts;
+
+  const sheetContacts = useMemo(() => {
+    const q = sheetSearch.trim().toLowerCase();
+    if (!q) return contacts;
+    return contacts.filter(c =>
+      `${c.name} ${getRoleChipLabel(c)} ${c.turma || ''}`.toLowerCase().includes(q)
+    );
+  }, [contacts, sheetSearch]);
+
+  const totalUnreadCount = useMemo(() => {
+    const archivedSet = new Set(archivedEmails.map(e => e.toLowerCase().trim()));
+    return contacts
+      .filter(c => !archivedSet.has(c.email.toLowerCase().trim()))
+      .reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+  }, [contacts, archivedEmails]);
+
+  const filterIndex = contactFilter === 'todos' ? 0 : contactFilter === 'alunos' ? 1 : 2;
+
+  // In-chat search matches
+  const inChatSearchMatches = useMemo(() => {
+    const q = inChatSearchQuery.trim().toLowerCase();
+    if (!q) return [] as string[];
+    return messages
+      .filter(m => !isDeletedMessage(m) && (m.content || '').toLowerCase().includes(q))
+      .map(m => m.id);
+  }, [messages, inChatSearchQuery]);
+
+  useEffect(() => {
+    setInChatSearchMatchIdx(0);
+  }, [inChatSearchQuery]);
+
+  useEffect(() => {
+    if (!inChatSearchOpen || inChatSearchMatches.length === 0) return;
+    const id = inChatSearchMatches[Math.min(inChatSearchMatchIdx, inChatSearchMatches.length - 1)];
+    const el = messageNodeRefs.current[id];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [inChatSearchMatchIdx, inChatSearchMatches, inChatSearchOpen]);
+
+  const { lastMyMessageIndex, lastReadMyMessageIndex } = useMemo(() => {
+    let lastSent = -1;
+    let lastRead = -1;
+    for (let idx = messages.length - 1; idx >= 0; idx--) {
+      const m = messages[idx];
+      if ((m.sender_email || '').toLowerCase().trim() === myEmailLower && !isDeletedMessage(m)) {
+        if (lastSent === -1) lastSent = idx;
+        if (lastRead === -1 && m.is_read) lastRead = idx;
+        if (lastSent !== -1 && lastRead !== -1) break;
+      }
+    }
+    return { lastMyMessageIndex: lastSent, lastReadMyMessageIndex: lastRead };
+  }, [messages, myEmailLower]);
+
+  const openChatWith = useCallback((contact: ChatContact) => {
+    setActiveContact(contact);
+    setActiveMenuMessageId(null);
+    setEditingMessageId(null);
+    draftBeforeEditRef.current = '';
+    setOpenPop(null);
+    setSwipedEmail(null);
+    setInChatSearchOpen(false);
+    setInChatSearchQuery('');
+    setMobileShowSidebar(false);
+    markConversationAsRead(contact.email);
+  }, [markConversationAsRead]);
+
+  // Trigger file picker from attach popover
+  const triggerAttachPicker = (mode: 'photo' | 'file') => {
+    fileModeRef.current = mode;
+    setOpenPop(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.accept = mode === 'photo'
+        ? 'image/*,video/*'
+        : '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.rar';
+      fileInputRef.current.click();
+    }
+  };
+
+  // ==================== MONITORING MODE (TEACHER) ====================
   if (isMonitoringMode) {
     return (
-      <div className="h-full flex-1 w-full min-h-0 bg-neutral-950/90 rounded-2xl md:rounded-3xl border border-neutral-850/80 overflow-hidden flex flex-col shadow-2xl relative">
-        {/* Monitoring Header Banner */}
-        <div className="p-4 px-6 bg-gradient-to-r from-amber-950/80 via-neutral-950 to-neutral-950 border-b border-amber-500/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3">
+      <div className="relative flex-1 h-full min-h-0 w-full bg-black text-[#f2f5f4] grid grid-cols-1 md:grid-cols-[320px_1fr] overflow-hidden font-sans">
+        {/* Sidebar: Monitored Pairs */}
+        <aside className={`${mobileShowSidebar ? 'flex' : 'hidden'} md:flex flex-col min-h-0 min-w-0 bg-[#0b0d0c] border-r border-white/[0.08] h-full`}>
+          <div className={`px-4 pt-4 pb-2.5 shrink-0 ${sidebarCollapsed ? 'md:pl-[52px]' : ''}`}>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMonitoringMode(false)}
+                className="w-8 h-8 rounded-full bg-[#1b1d1c] hover:bg-[#242726] text-[#f2f5f4] grid place-items-center transition-colors cursor-pointer shrink-0"
+                title="Voltar para Minhas Conversas"
+                aria-label="Voltar para Minhas Conversas"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+                </svg>
+              </button>
+              <h1 className="text-[18px] font-bold tracking-[-0.02em] truncate">Supervisão</h1>
+              <span className="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11.5px] font-semibold text-[#f2f5f4]/58 bg-[#1b1d1c] tabular-nums ml-auto">
+                {filteredMonitoredPairs.length}
+              </span>
+            </div>
+            <p className="text-[11.5px] text-[#f2f5f4]/40 mt-2 leading-snug">
+              Conversas entre alunos das suas turmas: {(resolvedTaughtClasses.length > 0 ? resolvedTaughtClasses : parseAnosLecionados(userAnosLecionados)).join(', ') || 'nenhuma'}
+            </p>
+          </div>
+
+          <label className="mx-4 mt-1 flex items-center gap-2 h-9 px-[13px] rounded-full bg-[#1b1d1c] focus-within:shadow-[0_0_0_1.5px_rgba(46,230,200,0.55)] transition-shadow shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-[15px] h-[15px] text-[#f2f5f4]/36 shrink-0">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.8-3.8" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Buscar aluno ou turma..."
+              value={monitoredSearchTerm}
+              onChange={(e) => setMonitoredSearchTerm(e.target.value)}
+              className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[13.5px] text-[#f2f5f4] placeholder:text-[#f2f5f4]/36"
+            />
+          </label>
+
+          <div className="flex items-center gap-1.5 px-4 pt-2.5 pb-1 overflow-x-auto ac-scroll shrink-0">
             <button
               type="button"
-              onClick={() => setIsMonitoringMode(false)}
-              className="p-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-amber-400 border border-amber-500/30 flex items-center gap-2 text-xs font-bold transition-all cursor-pointer active:scale-95"
+              onClick={() => setMonitoredTurmaFilter('todas')}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                monitoredTurmaFilter === 'todas'
+                  ? 'bg-[#242726] text-[#2ee6c8]'
+                  : 'bg-[#1b1d1c] text-[#f2f5f4]/58 hover:text-[#f2f5f4]'
+              }`}
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Voltar para Minhas Conversas</span>
+              Todas
             </button>
-
-            <div className="h-6 w-px bg-neutral-800 hidden sm:block" />
-
-            <div>
-              <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-amber-400 animate-pulse" />
-                <h3 className="text-sm font-black text-amber-200 font-display">
-                  Monitoramento de Conversas entre Alunos
-                </h3>
-              </div>
-              <p className="text-[10px] text-neutral-400 font-mono mt-0.5">
-                Supervisão restrita exclusivamente aos alunos das suas turmas: <span className="text-amber-400 font-bold">{parseAnosLecionados(userAnosLecionados).join(', ')}</span>
-              </p>
-            </div>
+            {parseAnosLecionados(userAnosLecionados).map(t => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setMonitoredTurmaFilter(t)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  cleanTurma(monitoredTurmaFilter) === cleanTurma(t)
+                    ? 'bg-[#242726] text-[#2ee6c8]'
+                    : 'bg-[#1b1d1c] text-[#f2f5f4]/58 hover:text-[#f2f5f4]'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[10px] font-mono font-bold flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
-              <span>Apenas Leitura • Sigilo Pedagógico</span>
-            </span>
-          </div>
-        </div>
-
-        {/* Main Monitoring 2-Column Area */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
-          {/* Left: Monitored Pairs List */}
-          <div className={`${
-            mobileShowSidebar ? 'flex' : 'hidden'
-          } md:flex flex-col w-full md:w-80 lg:w-96 bg-neutral-950/90 border-r border-neutral-900 shrink-0 h-full`}>
-            {/* Search & Turma Filter */}
-            <div className="p-4 border-b border-neutral-900 space-y-3 bg-neutral-950">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Buscar por nome de aluno ou turma..."
-                  value={monitoredSearchTerm}
-                  onChange={(e) => setMonitoredSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-neutral-900 border border-neutral-800 rounded-xl text-xs text-neutral-200 outline-none focus:border-amber-500/50"
-                />
+          <div className="flex-1 overflow-y-auto px-2 py-1.5 pb-3 ac-scroll">
+            {loadingMonitored ? (
+              <div className="py-10 px-6 text-center text-[13px] text-[#f2f5f4]/50 space-y-2">
+                <div className="w-6 h-6 border-2 border-[#2ee6c8] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p>Carregando conversas...</p>
               </div>
-
-              {/* Turma Filter Pills */}
-              <div className="flex items-center gap-1 overflow-x-auto pb-1 custom-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => setMonitoredTurmaFilter('todas')}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all ${
-                    monitoredTurmaFilter === 'todas'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-neutral-900 text-neutral-400 hover:text-neutral-200'
-                  }`}
-                >
-                  Todas as Turmas
-                </button>
-                {parseAnosLecionados(userAnosLecionados).map(t => (
+            ) : filteredMonitoredPairs.length === 0 ? (
+              <div className="py-10 px-6 text-center text-[#f2f5f4]/58">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-full grid place-items-center text-[#2ee6c8] bg-[#1b1d1c]">
+                  <Users className="w-[21px] h-[21px]" />
+                </div>
+                <h3 className="text-[14.5px] font-semibold text-[#f2f5f4] mb-1">Nenhuma conversa</h3>
+                <p className="text-[13px] leading-relaxed text-[#f2f5f4]/36">
+                  As conversas entre alunos das suas turmas aparecerão aqui automaticamente.
+                </p>
+              </div>
+            ) : (
+              filteredMonitoredPairs.map((pair, idx) => {
+                const isSelected = activeMonitoredPairKey === pair.pairKey;
+                return (
                   <button
-                    key={t}
+                    key={pair.pairKey}
                     type="button"
-                    onClick={() => setMonitoredTurmaFilter(t)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all ${
-                      cleanTurma(monitoredTurmaFilter) === cleanTurma(t)
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        : 'bg-neutral-900 text-neutral-400 hover:text-neutral-200'
+                    onClick={() => {
+                      setActiveMonitoredPairKey(pair.pairKey);
+                      setMobileShowSidebar(false);
+                    }}
+                    className={`w-full flex gap-[11px] items-center text-left px-2.5 py-[9px] rounded-[14px] transition-colors cursor-pointer ${
+                      isSelected ? 'bg-[rgba(46,230,200,0.09)]' : 'hover:bg-white/[0.04]'
                     }`}
                   >
-                    Turma {t}
+                    <div className="flex items-center -space-x-2 shrink-0">
+                      <span className="w-8 h-8 rounded-full grid place-items-center text-[11px] font-bold bg-[#2ee6c8] text-[#03231b]">
+                        {getInitials(pair.student1.name)}
+                      </span>
+                      <span className={`w-8 h-8 rounded-full grid place-items-center text-[11px] font-bold border-2 border-[#0b0d0c] ${idx % 2 === 0 ? 'bg-[#3ec6e0] text-[#04222b]' : 'bg-[#26292a] text-[#f2f5f4]'}`}>
+                        {getInitials(pair.student2.name)}
+                      </span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-[14px] font-semibold truncate text-[#f2f5f4]">
+                          {pair.student1.name.split(' ')[0]} · {pair.student2.name.split(' ')[0]}
+                        </span>
+                        <span className={`ml-auto text-[11px] tabular-nums shrink-0 ${isSelected ? 'text-[#2ee6c8]' : 'text-[#f2f5f4]/36'}`}>
+                          {pair.lastMessageTime}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-[#f2f5f4]/58 truncate">{pair.lastMessage}</p>
+                      <span className="inline-flex items-center mt-1 px-[7px] py-[1.5px] rounded-full text-[10.5px] font-semibold text-[#2ee6c8] bg-[rgba(46,230,200,0.1)]">
+                        {pair.turma} · {pair.messages.length} msgs
+                      </span>
+                    </div>
                   </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Monitored Pairs Scrollable List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-neutral-900/60 custom-scrollbar">
-              {loadingMonitored ? (
-                <div className="p-8 text-center text-xs text-neutral-500 space-y-2">
-                  <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p>Carregando conversas monitoradas...</p>
-                </div>
-              ) : filteredMonitoredPairs.length === 0 ? (
-                <div className="p-8 text-center text-xs text-neutral-500 space-y-2">
-                  <Users className="w-8 h-8 mx-auto text-neutral-700" />
-                  <p className="font-bold text-neutral-400">Nenhuma conversa registrada</p>
-                  <p className="text-[11px] text-neutral-500">
-                    Nenhuma conversa realizada entre alunos das suas turmas até o momento. As interações reais aparecerão aqui em tempo real assim que os alunos enviarem mensagens.
-                  </p>
-                </div>
-              ) : (
-                filteredMonitoredPairs.map((pair) => {
-                  const isSelected = activeMonitoredPairKey === pair.pairKey;
-                  return (
-                    <button
-                      key={pair.pairKey}
-                      type="button"
-                      onClick={() => {
-                        setActiveMonitoredPairKey(pair.pairKey);
-                        setMobileShowSidebar(false);
-                      }}
-                      className={`w-full p-3.5 flex items-start gap-3 transition-all text-left cursor-pointer group ${
-                        isSelected
-                          ? 'bg-amber-500/10 border-l-2 border-l-amber-500'
-                          : 'hover:bg-neutral-900/50'
-                      }`}
-                    >
-                      {/* Dual Student Avatar */}
-                      <div className="relative shrink-0 flex items-center -space-x-2 pt-1">
-                        <div className="w-7 h-7 rounded-xl bg-neutral-800 border border-neutral-700 text-emerald-400 font-bold text-[10px] flex items-center justify-center uppercase shadow-sm">
-                          {pair.student1.name.substring(0, 2)}
-                        </div>
-                        <div className="w-7 h-7 rounded-xl bg-neutral-800 border border-neutral-700 text-sky-400 font-bold text-[10px] flex items-center justify-center uppercase shadow-sm">
-                          {pair.student2.name.substring(0, 2)}
-                        </div>
-                      </div>
-
-                      {/* Pair Details */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <h4 className="text-xs font-bold text-neutral-100 truncate group-hover:text-amber-300">
-                            {pair.student1.name.split(' ')[0]} ↔ {pair.student2.name.split(' ')[0]}
-                          </h4>
-                          <span className="text-[9px] font-mono text-neutral-500 shrink-0">
-                            {pair.lastMessageTime}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 text-[9px] font-mono font-bold">
-                            Turma {pair.turma}
-                          </span>
-                          <span className="text-[9px] text-neutral-500 font-mono">
-                            {pair.messages.length} msgs
-                          </span>
-                        </div>
-
-                        <p className="text-[11px] text-neutral-400 truncate mt-1">
-                          {pair.lastMessage}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                );
+              })
+            )}
           </div>
+        </aside>
 
-          {/* Right: Rendered Chat View */}
+        {/* Monitored Chat View */}
+        <section className={`${!mobileShowSidebar ? 'flex' : 'hidden'} md:flex relative flex-col min-h-0 min-w-0 bg-black h-full ac-animate-slide md:animate-none`}>
           {activeMonitoredPair ? (
-            <div className={`${
-              !mobileShowSidebar ? 'flex' : 'hidden'
-            } md:flex flex-col flex-1 h-full bg-[#050806] relative`}>
-              {/* Header of Monitored Chat */}
-              <div className="p-3.5 px-5 border-b border-neutral-900 bg-neutral-950/90 backdrop-blur-md flex items-center justify-between z-10 shrink-0">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setMobileShowSidebar(true)}
-                    className="md:hidden p-1.5 rounded-xl bg-neutral-900 text-neutral-400 hover:text-white"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-
-                  <div className="flex items-center -space-x-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center uppercase">
-                      {activeMonitoredPair.student1.name.substring(0, 2)}
-                    </div>
-                    <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 font-extrabold text-xs flex items-center justify-center uppercase">
-                      {activeMonitoredPair.student2.name.substring(0, 2)}
-                    </div>
+            <>
+              <header
+                className="absolute top-0 left-0 right-0 z-20 px-4 pt-3 pb-5 flex items-center gap-2.5 pointer-events-none"
+                style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0))' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobileShowSidebar(true)}
+                  className="md:hidden pointer-events-auto w-[38px] h-[38px] rounded-full ac-glass grid place-items-center text-[#f2f5f4] shrink-0 cursor-pointer"
+                  aria-label="Voltar"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                    <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+                  </svg>
+                </button>
+                <div className="pointer-events-auto flex items-center gap-2.5 min-w-0 px-3.5 py-1.5 rounded-full ac-glass">
+                  <div className="flex items-center -space-x-2 shrink-0">
+                    <span className="w-7 h-7 rounded-full grid place-items-center text-[10px] font-bold bg-[#2ee6c8] text-[#03231b]">
+                      {getInitials(activeMonitoredPair.student1.name)}
+                    </span>
+                    <span className="w-7 h-7 rounded-full grid place-items-center text-[10px] font-bold bg-[#3ec6e0] text-[#04222b] border-2 border-[#1b1d1c]">
+                      {getInitials(activeMonitoredPair.student2.name)}
+                    </span>
                   </div>
-
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xs font-black text-neutral-100 font-display">
-                        {activeMonitoredPair.student1.name} & {activeMonitoredPair.student2.name}
-                      </h3>
-                      <span className="px-2 py-0.2 rounded-md bg-amber-500/20 text-amber-300 text-[9px] font-mono font-bold">
-                        Turma {activeMonitoredPair.turma}
-                      </span>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-semibold truncate text-[#f2f5f4]">
+                      {activeMonitoredPair.student1.name} & {activeMonitoredPair.student2.name}
                     </div>
-                    <p className="text-[10px] text-neutral-400 font-mono flex items-center gap-1.5 mt-0.5">
-                      <Eye className="w-3 h-3 text-amber-400" />
-                      <span>Visualizando Histórico de Interação entre Alunos</span>
-                    </p>
+                    <div className="text-[11px] text-[#2ee6c8] truncate">
+                      Turma {activeMonitoredPair.turma} · Somente leitura
+                    </div>
                   </div>
                 </div>
-
-                <span className="hidden sm:inline-block px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-300 font-mono font-bold">
-                  Modo Supervisão Docente
+                <span className="hidden sm:inline-flex pointer-events-auto ml-auto items-center gap-1.5 px-3 py-1.5 rounded-full ac-glass text-[11.5px] font-medium text-[#f2f5f4]/70">
+                  <Lock className="w-3.5 h-3.5 text-[#2ee6c8]" />
+                  <span>Sigilo pedagógico</span>
                 </span>
-              </div>
+              </header>
 
-              {/* Rendered Messages Feed */}
-              <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-4 custom-scrollbar">
-                {activeMonitoredPair.messages.map((msg) => {
-                  const isStudent1 = msg.sender_email.toLowerCase().trim() === activeMonitoredPair.student1.email.toLowerCase().trim();
-                  const dateObj = new Date(msg.created_at);
-                  const timeStr = isNaN(dateObj.getTime()) ? 'Agora' : dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              <div className="relative z-0 flex-1 overflow-y-auto overflow-x-hidden min-h-0 min-w-0 flex flex-col px-4 md:px-[26px] pt-[86px] pb-[96px] bg-black ac-scroll">
+                {activeMonitoredPair.messages.map((msg, i) => {
+                  const isS1 = msg.sender_email.toLowerCase().trim() === activeMonitoredPair.student1.email.toLowerCase().trim();
+                  const prev = activeMonitoredPair.messages[i - 1];
+                  const next = activeMonitoredPair.messages[i + 1];
+                  const showDay = shouldShowDateSeparator(prev, msg);
+                  const sep = showDay ? formatDateSeparator(msg.created_at) : null;
+                  const groupStart = showDay || prev.sender_email.toLowerCase().trim() !== msg.sender_email.toLowerCase().trim();
+                  const groupEnd = !next || shouldShowDateSeparator(msg, next) || next.sender_email.toLowerCase().trim() !== msg.sender_email.toLowerCase().trim();
+                  const deleted = isDeletedMessage(msg);
 
                   return (
-                    <div
-                      key={msg.id}
-                      className={`flex flex-col ${isStudent1 ? 'items-start' : 'items-end'} space-y-1`}
-                    >
-                      <span className={`text-[10px] font-mono font-bold px-1 ${
-                        isStudent1 ? 'text-emerald-400' : 'text-sky-400'
-                      }`}>
-                        {msg.sender_name} ({activeMonitoredPair.turma})
-                      </span>
-
-                      <div
-                        className={`max-w-[85%] sm:max-w-[70%] p-3.5 rounded-2xl space-y-2 shadow-lg ${
-                          isStudent1
-                            ? 'bg-neutral-900 text-neutral-100 rounded-tl-none border border-emerald-500/30'
-                            : 'bg-sky-950/60 text-sky-100 rounded-tr-none border border-sky-500/30'
-                        }`}
-                      >
-                        {/* Image Attachment */}
-                        {msg.attachment_url && msg.attachment_type === 'image' && (
-                          <div className="rounded-xl overflow-hidden border border-black/20 bg-black/40 group/img relative">
-                            <img
-                              src={msg.attachment_url}
-                              alt={msg.attachment_name || 'Imagem'}
-                              className="max-h-60 w-full object-cover rounded-xl hover:scale-105 transition-transform duration-300 cursor-pointer"
-                              onClick={() => setViewingImage(msg.attachment_url || null)}
-                            />
+                    <React.Fragment key={msg.id}>
+                      {showDay && sep && (
+                        <p className="text-center text-[12px] text-[#6E6E76] mt-[14px] mb-[8px] shrink-0 select-none">
+                          <b className="font-semibold text-[#9A9AA2]">{sep.boldPart}</b> {sep.timePart}
+                        </p>
+                      )}
+                      <div className={`flex isolate min-w-0 w-full ${isS1 ? 'justify-start' : 'justify-end'} ${groupStart ? 'mt-3' : 'mt-0.5'}`}>
+                        {isS1 && (
+                          groupEnd
+                            ? <span className="relative z-10 w-[26px] h-[26px] rounded-full grid place-items-center text-[9.5px] font-bold bg-[#3ec6e0] text-[#04222b] self-end mr-[7px] shrink-0">{getInitials(msg.sender_name)}</span>
+                            : <span className="w-[26px] mr-[7px] shrink-0" />
+                        )}
+                        <div className={`min-w-0 max-w-[78%] md:max-w-[min(65%,520px)] flex flex-col ${isS1 ? 'items-start' : 'items-end'}`}>
+                          {groupStart && (
+                            <div className="text-[11px] text-[#f2f5f4]/36 mb-[3px] px-3">{msg.sender_name}</div>
+                          )}
+                          <div className={`relative min-w-0 max-w-full px-[13px] pt-2 pb-[7px] rounded-[18px] text-[14.5px] leading-[1.4] break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text ${
+                            isS1
+                              ? 'ac-bubble-them bg-[#26292a] text-[#f2f5f4]'
+                              : 'ac-bubble-me bg-[#2ee6c8] text-[#03231b]'
+                          }`}>
+                            {groupEnd && <BubbleTail side={isS1 ? 'them' : 'me'} />}
+                            {deleted ? (
+                              <span className={`inline-flex items-center gap-1.5 italic ${isS1 ? 'text-[#f2f5f4]/55' : 'text-[#03231b]/70'}`}>
+                                <Ban className="w-3.5 h-3.5 shrink-0" />
+                                <span>Mensagem apagada</span>
+                              </span>
+                            ) : (
+                              <>
+                                {isMessageAttachmentImage(msg) && (
+                                  <img
+                                    src={msg.attachment_url}
+                                    alt={msg.attachment_name || 'Imagem'}
+                                    className="block max-w-[260px] w-full rounded-[10px] mb-1 cursor-pointer"
+                                    onClick={() => setViewingImage(msg.attachment_url || null)}
+                                  />
+                                )}
+                                {msg.attachment_url && !isMessageAttachmentImage(msg) && (
+                                  <a
+                                    href={msg.attachment_url}
+                                    download={msg.attachment_name || 'anexo'}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-[9px] py-0.5 hover:opacity-90"
+                                  >
+                                    <span className={`w-[34px] h-[34px] rounded-[9px] grid place-items-center shrink-0 ${isS1 ? 'bg-[rgba(46,230,200,0.12)] text-[#2ee6c8]' : 'bg-black/10 text-[#03231b]'}`}>
+                                      <FileMiniIcon />
+                                    </span>
+                                    <span className="min-w-0">
+                                      <b className="block text-[13.5px] max-w-[210px] truncate">{msg.attachment_name || 'Documento'}</b>
+                                      <small className="text-[11px] opacity-65">{msg.attachment_size || 'Arquivo'}</small>
+                                    </span>
+                                  </a>
+                                )}
+                                {msg.content && (() => {
+                                  const isExpanded = expandedMessageIds.has(msg.id);
+                                  const { truncated, preview } = getTruncatedMessage(msg.content, LONG_MESSAGE_LIMIT);
+                                  const displayText = truncated && !isExpanded ? preview : msg.content;
+                                  return (
+                                    <span className="break-words [overflow-wrap:anywhere]">
+                                      {displayText}
+                                      {truncated && (
+                                        <>
+                                          {' '}
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleExpandMessage(msg.id)}
+                                            className={`inline font-bold underline underline-offset-2 cursor-pointer hover:opacity-80 ${
+                                              isS1 ? 'text-[#2ee6c8]' : 'text-[#03231b]'
+                                            }`}
+                                          >
+                                            {isExpanded ? 'Ler menos' : 'Ler mais'}
+                                          </button>
+                                        </>
+                                      )}
+                                    </span>
+                                  );
+                                })()}
+                              </>
+                            )}
                           </div>
-                        )}
-
-                        {/* Document Attachment */}
-                        {msg.attachment_url && msg.attachment_type !== 'image' && (
-                          <div className="p-3 rounded-xl border bg-black/40 border-neutral-800 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <FileText className="w-5 h-5 text-amber-400" />
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold truncate">{msg.attachment_name || 'Documento'}</p>
-                                <span className="text-[10px] font-mono opacity-80">{msg.attachment_size || 'Arquivo'}</span>
-                              </div>
-                            </div>
-                            <a
-                              href={msg.attachment_url}
-                              download={msg.attachment_name || 'anexo'}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="p-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-400"
-                            >
-                              <Download className="w-4 h-4" />
-                            </a>
-                          </div>
-                        )}
-
-                        {msg.content && (
-                          <p className="text-xs leading-relaxed whitespace-pre-wrap break-words">
-                            {msg.content}
-                          </p>
-                        )}
-
-                        <div className="flex items-center justify-end text-[9px] font-mono text-neutral-500">
-                          <span>{timeStr}</span>
                         </div>
                       </div>
-                    </div>
+                    </React.Fragment>
                   );
                 })}
               </div>
 
-              {/* Read-only Footer Banner */}
-              <div className="p-3.5 px-5 bg-neutral-950 border-t border-neutral-900 flex items-center justify-center gap-2 text-center text-xs text-neutral-400 shrink-0">
-                <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="text-[11px]">
-                  Modo de Supervisão Pedagógica • Canal privado entre alunos. Ações do professor são somente de leitura para acompanhamento escolar.
-                </span>
+              <div
+                className="absolute left-0 right-0 bottom-0 z-20 px-4 pt-6 pb-3.5 flex justify-center pointer-events-none"
+                style={{ background: 'linear-gradient(to top, #000000 45%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0))' }}
+              >
+                <div className="pointer-events-auto ac-glass rounded-full px-4 py-2 text-[12px] text-[#f2f5f4]/60 flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 text-[#2ee6c8] shrink-0" />
+                  <span>Modo supervisão — apenas leitura</span>
+                </div>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-neutral-500 space-y-3 bg-[#050806]">
-              <Eye className="w-12 h-12 text-neutral-700" />
-              <h3 className="text-sm font-bold text-neutral-300">Selecione uma conversa para monitorar</h3>
-              <p className="text-xs text-neutral-500 max-w-xs">
-                Escolha uma conversa entre dois alunos da sua turma na lista ao lado para acompanhar as interações.
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#f2f5f4]/58">
+              <div className="w-12 h-12 rounded-full bg-[#1b1d1c] grid place-items-center text-[#2ee6c8] mb-3">
+                <Eye className="w-[21px] h-[21px]" />
+              </div>
+              <h3 className="text-[15px] font-semibold text-[#f2f5f4] mb-1">Selecione uma conversa</h3>
+              <p className="text-[13px] text-[#f2f5f4]/36 max-w-xs">
+                Escolha uma conversa entre dois alunos da sua turma ao lado para acompanhar.
               </p>
             </div>
           )}
-        </div>
+        </section>
       </div>
     );
   }
 
+  // ==================== LOADING CONSENT CHECK ====================
   if (currentUserRole === 'student' && checkingConsent) {
     return (
-      <div className="h-full flex-1 w-full min-h-0 bg-neutral-950/90 rounded-2xl md:rounded-3xl border border-neutral-850/80 flex items-center justify-center p-8">
+      <div className="flex-1 h-full min-h-0 w-full bg-black flex items-center justify-center p-8 text-[#f2f5f4]">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-neutral-400 font-mono">Verificando autorização de acesso ao chat...</p>
+          <div className="w-7 h-7 border-2 border-[#2ee6c8] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-[13px] text-[#f2f5f4]/58">Verificando acesso às conversas...</p>
         </div>
       </div>
     );
   }
 
+  // ==================== MAIN CHAT SHELL (100% HTML DESIGN) ====================
+  const activeMuted = isContactMuted(activeContact?.email);
+
   return (
-    <div className="h-full flex-1 w-full min-h-0 bg-neutral-950/90 rounded-2xl md:rounded-3xl border border-neutral-850/80 overflow-hidden flex flex-col md:flex-row shadow-2xl relative">
-      
-      {/* Floating Profanity Warning Tag Banner */}
+    <div className="relative flex-1 h-full min-h-0 w-full bg-black text-[#f2f5f4] overflow-hidden font-sans text-[14px]">
+      {/* Main flat 2-column app shell */}
+      <main className="relative h-full w-full grid grid-cols-1 md:grid-cols-[320px_1fr] bg-black overflow-hidden">
+        {/* ==================== SIDEBAR: LISTA ESTILO IPHONE ==================== */}
+        <aside
+          aria-label="Lista de conversas"
+          onClick={() => {
+            if (swipedEmail) setSwipedEmail(null);
+          }}
+          className={`${
+            mobileShowSidebar ? 'flex' : 'hidden'
+          } md:flex flex-col min-h-0 min-w-0 bg-black border-r-0 md:border-r md:border-white/[0.08] absolute inset-0 md:static h-full`}
+        >
+          {/* side-head */}
+          <div className={`px-4 pt-4 pb-2.5 shrink-0 ${sidebarCollapsed ? 'md:pl-[52px]' : ''}`}>
+            <div className="flex items-center gap-2">
+              {showArchivedFolder ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowArchivedFolder(false);
+                      setSwipedEmail(null);
+                    }}
+                    aria-label="Voltar para conversas"
+                    className="w-8 h-8 -ml-1 rounded-full grid place-items-center text-[#2ee6c8] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-[19px] font-bold tracking-[-0.02em] m-0 text-[#f5f5f7]">Arquivadas</h1>
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11.5px] font-semibold text-[#9a9aa2] bg-[#1C1C1F] tabular-nums">
+                    {archivedContactsList.length}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-[19px] font-bold tracking-[-0.02em] m-0 text-[#f5f5f7]">Conversas</h1>
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11.5px] font-semibold text-[#9a9aa2] bg-[#1C1C1F] tabular-nums">
+                    {activeFilteredContacts.length}
+                  </span>
+                  {totalUnreadCount > 0 && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-bold bg-[#0FBF8F] text-white tabular-nums">
+                      {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSheetSearch('');
+                      setActiveSheet('new');
+                    }}
+                    aria-label="Nova conversa"
+                    title="Nova conversa"
+                    className="ml-auto w-8 h-8 rounded-full shrink-0 grid place-items-center text-[#03231b] bg-[#2ee6c8] hover:opacity-[0.88] active:scale-95 transition-all ac-ease cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" className="w-4 h-4">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* iPhone-style search pill */}
+          <label className="mx-4 mt-0.5 flex items-center gap-[7px] h-9 px-3 rounded-[11px] bg-[#1C1C1F] focus-within:ring-1 focus-within:ring-[rgba(46,230,200,0.45)] transition-shadow shrink-0">
+            <Search className="w-[15px] h-[15px] text-[#6E6E76] shrink-0" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={showArchivedFolder ? 'Buscar em arquivadas' : 'Buscar'}
+              autoComplete="off"
+              className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[14px] text-[#f5f5f7] placeholder:text-[#6E6E76]"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSearchTerm('');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Limpar busca"
+                className="w-[18px] h-[18px] rounded-full grid place-items-center bg-[#2C2C30] text-[#9a9aa2] hover:text-white shrink-0 cursor-pointer"
+              >
+                <X className="w-2.5 h-2.5 stroke-[3]" />
+              </button>
+            )}
+          </label>
+
+          {/* segmented filter control */}
+          {!showArchivedFolder && (
+            <div
+              role="tablist"
+              aria-label="Filtrar conversas"
+              className="relative mx-4 mt-2.5 mb-1 h-8 p-[2px] rounded-full grid grid-cols-3 bg-[#1C1C1F] shrink-0"
+            >
+              <div
+                className="absolute top-[2px] left-[2px] h-[calc(100%-4px)] w-[calc((100%-4px)/3)] rounded-full bg-[#2C2C30] transition-transform duration-300 ac-ease pointer-events-none"
+                style={{ transform: `translateX(${filterIndex * 100}%)` }}
+              />
+              {(['todos', 'alunos', 'professores'] as const).map((tabKey) => {
+                const isActive = contactFilter === tabKey;
+                const label = tabKey === 'todos' ? 'Todos' : tabKey === 'alunos' ? 'Alunos' : 'Professores';
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setContactFilter(tabKey)}
+                    className="relative z-[1] rounded-full text-[12.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span className={isActive ? 'text-[#2ee6c8]' : 'text-[#9a9aa2] hover:text-[#f5f5f7]'}>
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* conv-list */}
+          <div className="flex-1 overflow-y-auto px-2 pt-1.5 pb-3 ac-scroll min-h-0">
+            {/* Teacher Supervision Shortcut */}
+            {!showArchivedFolder && currentUserRole === 'teacher' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMonitoringMode(true);
+                  setMobileShowSidebar(false);
+                }}
+                className="w-full flex gap-3 items-center text-left px-2.5 py-2.5 rounded-[14px] hover:bg-[#0d0f0e] transition-colors cursor-pointer"
+              >
+                <span className="w-[42px] h-[42px] rounded-full shrink-0 grid place-items-center bg-[#1C1C1F] text-[#2ee6c8]">
+                  <Eye className="w-[18px] h-[18px]" />
+                </span>
+                <span className="flex-1 min-w-0 border-b border-white/[0.07] pb-2.5 -mb-2.5">
+                  <span className="block text-[15px] font-semibold tracking-[-0.01em] truncate text-[#f5f5f7]">
+                    Supervisão pedagógica
+                  </span>
+                  <span className="block mt-[1px] text-[13.5px] text-[#9a9aa2] truncate">
+                    Ver chats dos alunos das turmas
+                  </span>
+                </span>
+              </button>
+            )}
+
+            {/* Arquivadas Folder Row (matching screenshot) */}
+            {!showArchivedFolder && archivedContactsList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSwipedEmail(null);
+                  setShowArchivedFolder(true);
+                }}
+                className="w-full flex items-center gap-3 text-left px-2.5 py-3 rounded-[14px] hover:bg-[#0d0f0e] transition-colors cursor-pointer"
+              >
+                <span className="w-[42px] h-7 grid place-items-center text-[#9a9aa2] shrink-0">
+                  <Archive className="w-[19px] h-[19px]" />
+                </span>
+                <span className="flex-1 min-w-0 flex items-center justify-between gap-2 border-b border-white/[0.07] pb-3 -mb-3">
+                  <span className="text-[15.5px] font-semibold text-[#f5f5f7]">Arquivadas</span>
+                  {archivedUnreadCount > 0 ? (
+                    <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#0FBF8F] text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums shrink-0">
+                      {archivedUnreadCount > 99 ? '99+' : archivedUnreadCount}
+                    </span>
+                  ) : (
+                    <span className="text-[12.5px] text-[#6E6E76] tabular-nums shrink-0">
+                      {archivedContactsList.length}
+                    </span>
+                  )}
+                </span>
+              </button>
+            )}
+
+            {loadingContacts ? (
+              <div className="py-10 px-6 text-center text-[#9a9aa2]">
+                <div className="w-6 h-6 border-2 border-[#2ee6c8] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-[13px]">Carregando conversas...</p>
+              </div>
+            ) : filteredContacts.length === 0 ? (
+              <div className="py-10 px-6 text-center text-[#9a9aa2]">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-full grid place-items-center text-[#2ee6c8] bg-[#1C1C1F]">
+                  {showArchivedFolder ? (
+                    <Archive className="w-[20px] h-[20px]" />
+                  ) : (
+                    <MessageCircle className="w-[21px] h-[21px]" />
+                  )}
+                </div>
+                <h3 className="m-0 mb-1 text-[14.5px] font-semibold text-[#f5f5f7]">
+                  {showArchivedFolder
+                    ? 'Nenhuma conversa arquivada'
+                    : searchTerm.trim()
+                    ? 'Nenhuma conversa encontrada'
+                    : contactFilter === 'alunos'
+                    ? 'Nenhum aluno por aqui'
+                    : 'Nenhuma conversa por aqui'}
+                </h3>
+                <p className="m-0 text-[13px] leading-normal text-[#6E6E76]">
+                  {showArchivedFolder
+                    ? 'Arraste uma conversa para a esquerda na lista principal para arquivá-la.'
+                    : searchTerm.trim()
+                    ? `Nada encontrado para “${searchTerm.trim()}”.`
+                    : 'Quando um colega ou professor da sua turma entrar, a conversa aparece aqui.'}
+                </p>
+              </div>
+            ) : (
+              filteredContacts.map((contact, idx) => {
+                const emailLower = contact.email.toLowerCase().trim();
+                const isSelected = activeContact?.email.toLowerCase().trim() === emailLower;
+                const useAlt = idx % 2 === 1;
+                const muted = isContactMuted(contact.email);
+
+                return (
+                  <SwipeConversationRow
+                    key={emailLower}
+                    contact={contact}
+                    isSelected={isSelected}
+                    isLast={idx === filteredContacts.length - 1}
+                    useAlt={useAlt}
+                    muted={muted}
+                    isArchivedView={showArchivedFolder}
+                    isOpen={swipedEmail === emailLower}
+                    onOpenChange={(open) => setSwipedEmail(open ? emailLower : null)}
+                    onSelect={() => openChatWith(contact)}
+                    onArchiveAction={() => handleArchiveToggle(contact, !showArchivedFolder)}
+                    onDeleteAction={() => handleDeleteConversationRow(contact)}
+                  />
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* ==================== CHAT: CONVERSA ABERTA ==================== */}
+        <section
+          aria-label="Conversa aberta"
+          className={`${
+            !mobileShowSidebar ? 'flex ac-animate-slide md:animate-none' : 'hidden'
+          } md:flex flex-col min-h-0 min-w-0 bg-black relative h-full z-[3] md:z-auto`}
+        >
+          {activeContact ? (
+            <>
+              {/* Floating glass chat-head */}
+              <header
+                className="absolute top-0 left-0 right-0 z-20 px-3 md:px-4 pt-3 pb-5 flex items-center gap-2.5 pointer-events-none"
+                style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.92), rgba(0,0,0,0))' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobileShowSidebar(true)}
+                  aria-label="Voltar para as conversas"
+                  className="md:hidden pointer-events-auto w-[38px] h-[38px] rounded-full grid place-items-center text-[#f2f5f4] shrink-0 ac-glass cursor-pointer"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                    <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenPop(null);
+                    setActiveSheet('profile');
+                  }}
+                  aria-label="Informações do contato"
+                  className="pointer-events-auto flex items-center gap-[9px] min-w-0 text-left py-[5px] pr-[13px] pl-[5px] rounded-full ac-glass hover:bg-[rgba(44,48,46,0.65)] transition-colors cursor-pointer"
+                >
+                  <span
+                    className={`w-[34px] h-[34px] rounded-full shrink-0 grid place-items-center text-[12px] font-bold select-none ${
+                      contacts.findIndex(c => c.email.toLowerCase().trim() === activeContact.email.toLowerCase().trim()) % 2 === 1
+                        ? 'bg-[#3ec6e0] text-[#04222b]'
+                        : 'bg-[#2ee6c8] text-[#03231b]'
+                    }`}
+                  >
+                    {getInitials(activeContact.name)}
+                  </span>
+                  <span className="block min-w-0">
+                    <span className="text-[15px] font-semibold tracking-[-0.015em] whitespace-nowrap overflow-hidden text-ellipsis flex items-center gap-1.5 text-[#f2f5f4]">
+                      <span className="truncate">{activeContact.name}</span>
+                      {activeMuted && (
+                        <span className="text-[#f2f5f4]/36 shrink-0" title="Notificações silenciadas">
+                          <BellOffIcon className="w-[13px] h-[13px]" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-[11.5px] text-[#2ee6c8] truncate leading-tight">
+                      {getRoleChipLabel(activeContact)}
+                    </span>
+                  </span>
+                  <span className="text-[#f2f5f4]/36 shrink-0 grid place-items-center" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+                      <path d="m9.5 5.5 6.5 6.5-6.5 6.5" />
+                    </svg>
+                  </span>
+                </button>
+
+                <div className="pointer-events-auto flex gap-2 ml-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenPop(null);
+                      setActiveSheet('profile');
+                    }}
+                    aria-label="Informações do contato"
+                    title="Informações"
+                    className="w-[38px] h-[38px] rounded-full grid place-items-center text-[#f2f5f4] ac-glass hover:bg-[rgba(44,48,46,0.65)] hover:text-[#2ee6c8] transition-colors cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" className="w-[18px] h-[18px]">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 11v5" />
+                      <circle cx="12" cy="8" r=".6" fill="currentColor" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenPop(prev => (prev === 'more' ? null : 'more'));
+                    }}
+                    aria-label="Mais opções"
+                    title="Mais opções"
+                    className="w-[38px] h-[38px] rounded-full grid place-items-center text-[#f2f5f4] ac-glass hover:bg-[rgba(44,48,46,0.65)] hover:text-[#2ee6c8] transition-colors cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-[18px] h-[18px]">
+                      <circle cx="5" cy="12" r="1.9" />
+                      <circle cx="12" cy="12" r="1.9" />
+                      <circle cx="19" cy="12" r="1.9" />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* morePop */}
+                {openPop === 'more' && (
+                  <div
+                    role="menu"
+                    onClick={(e) => e.stopPropagation()}
+                    className="pointer-events-auto absolute right-4 top-[calc(100%-12px)] z-30 rounded-[14px] p-[5px] min-w-[208px] ac-glass-pop ac-animate-pop"
+                  >
+                    <button
+                      type="button"
+                      onClick={handleToggleMute}
+                      className="w-full flex items-center gap-2.5 text-left px-[11px] py-[9px] rounded-[9px] text-[13.5px] font-medium text-[#f2f5f4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <BellOffIcon className="w-[17px] h-[17px] text-[#2ee6c8] shrink-0" />
+                      <span>Silenciar notificações</span>
+                      {activeMuted && (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" className="w-[15px] h-[15px] ml-auto text-[#2ee6c8]">
+                          <path d="m4.5 12.5 5 5 10-11" />
+                        </svg>
+                      )}
+                    </button>
+                    <div className="h-px my-1 mx-2.5 bg-white/[0.08]" />
+                    <button
+                      type="button"
+                      onClick={handleClearConversation}
+                      className="w-full flex items-center gap-2.5 text-left px-[11px] py-[9px] rounded-[9px] text-[13.5px] font-medium text-[#ff9d9d] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px] text-[#ff9d9d] shrink-0">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                      </svg>
+                      <span>Limpar conversa</span>
+                    </button>
+                  </div>
+                )}
+              </header>
+
+              {/* In-conversation search floating bar */}
+              {inChatSearchOpen && (
+                <div className="absolute top-[66px] left-3 right-3 md:left-4 md:right-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full ac-glass-pop ac-animate-pop">
+                  <Search className="w-4 h-4 text-[#2ee6c8] shrink-0" />
+                  <input
+                    ref={inChatSearchInputRef}
+                    type="text"
+                    value={inChatSearchQuery}
+                    onChange={(e) => setInChatSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setInChatSearchOpen(false);
+                        setInChatSearchQuery('');
+                      } else if (e.key === 'Enter' && inChatSearchMatches.length > 0) {
+                        e.preventDefault();
+                        setInChatSearchMatchIdx(prev => (prev + 1) % inChatSearchMatches.length);
+                      }
+                    }}
+                    placeholder="Buscar nesta conversa..."
+                    autoFocus
+                    className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[13.5px] text-[#f5f5f7] placeholder:text-[#6E6E76]"
+                  />
+                  {inChatSearchQuery.trim() && (
+                    <span className="text-[11.5px] text-[#9a9aa2] tabular-nums shrink-0">
+                      {inChatSearchMatches.length > 0
+                        ? `${Math.min(inChatSearchMatchIdx + 1, inChatSearchMatches.length)}/${inChatSearchMatches.length}`
+                        : '0'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={inChatSearchMatches.length === 0}
+                    onClick={() => setInChatSearchMatchIdx(prev => (prev - 1 + inChatSearchMatches.length) % inChatSearchMatches.length)}
+                    aria-label="Anterior"
+                    className="w-6 h-6 rounded-full grid place-items-center text-[#9a9aa2] hover:text-white disabled:opacity-30 cursor-pointer shrink-0"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={inChatSearchMatches.length === 0}
+                    onClick={() => setInChatSearchMatchIdx(prev => (prev + 1) % inChatSearchMatches.length)}
+                    aria-label="Próximo"
+                    className="w-6 h-6 rounded-full grid place-items-center text-[#9a9aa2] hover:text-white disabled:opacity-30 cursor-pointer shrink-0"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInChatSearchOpen(false);
+                      setInChatSearchQuery('');
+                    }}
+                    aria-label="Fechar busca"
+                    className="w-6 h-6 rounded-full bg-white/[0.08] grid place-items-center text-[#9a9aa2] hover:text-white cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* messages feed (isolated z-0 stacking context so expanded messages/menus never overlap composer) */}
+              <div
+                ref={messagesContainerRef}
+                className={`relative z-0 flex-1 overflow-y-auto overflow-x-hidden min-h-0 min-w-0 flex flex-col px-3.5 md:px-[26px] ${
+                  inChatSearchOpen ? 'pt-[122px]' : 'pt-[86px]'
+                } pb-[122px] bg-black ac-scroll`}
+              >
+                {loadingMessages ? (
+                  <div className="my-auto py-12 text-center text-[13px] text-[#f2f5f4]/50">
+                    <div className="w-6 h-6 border-2 border-[#2ee6c8] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                    <p>Carregando mensagens...</p>
+                  </div>
+                ) : messages.length === 0 ? (
+                  <>
+                    <p className="text-center text-[12px] text-[#6E6E76] mt-2 mb-4 select-none">
+                      <b className="font-semibold text-[#9A9AA2]">Hoje</b>
+                    </p>
+                    <div className="text-center text-[#6E6E76] text-[13.5px] py-11 px-6 leading-relaxed">
+                      Nenhuma mensagem nesta conversa.<br />
+                      Escreva a primeira abaixo.
+                    </div>
+                  </>
+                ) : (
+                  messages.map((msg, i) => {
+                    const isMe = (msg.sender_email || '').toLowerCase().trim() === myEmailLower;
+                    const deleted = isDeletedMessage(msg);
+                    const prev = messages[i - 1];
+                    const next = messages[i + 1];
+                    const prevIsMe = prev ? (prev.sender_email || '').toLowerCase().trim() === myEmailLower : null;
+                    const nextIsMe = next ? (next.sender_email || '').toLowerCase().trim() === myEmailLower : null;
+
+                    const showDay = shouldShowDateSeparator(prev, msg);
+                    const sep = showDay ? formatDateSeparator(msg.created_at) : null;
+                    const groupStart = showDay || prevIsMe !== isMe;
+                    const groupEnd = !next || shouldShowDateSeparator(msg, next) || nextIsMe !== isMe;
+
+                    const reactionEntries = !deleted && msg.reactions
+                      ? Object.entries(msg.reactions).filter(([, users]) => Array.isArray(users) && users.length > 0)
+                      : [];
+                    const hasReactions = reactionEntries.length > 0;
+                    const isMenuOpen = activeMenuMessageId === msg.id;
+                    const isEditing = !deleted && editingMessageId === msg.id;
+                    const isSearchMatch = inChatSearchOpen && inChatSearchMatches.includes(msg.id);
+                    const isCurrentSearchMatch = isSearchMatch && inChatSearchMatches[Math.min(inChatSearchMatchIdx, inChatSearchMatches.length - 1)] === msg.id;
+                    const shouldPop = isMe && animatedMessageIdsRef.current.has(msg.id);
+                    const isLastReadMyMsg = isMe && i === lastReadMyMessageIndex;
+                    const isLastUnreadMyMsg = isMe && i === lastMyMessageIndex && !msg.is_read;
+                    const activeIdx = contacts.findIndex(c => c.email.toLowerCase().trim() === activeContact.email.toLowerCase().trim());
+                    const isAlt = activeIdx % 2 === 1;
+
+                    return (
+                      <React.Fragment key={msg.id}>
+                        {showDay && sep && (
+                          <p className={`text-center text-[12px] text-[#6E6E76] ${i === 0 ? 'mt-0 mb-[8px]' : 'mt-[14px] mb-[8px]'} shrink-0 select-none`}>
+                            <b className="font-semibold text-[#9A9AA2]">{sep.boldPart}</b> {sep.timePart}
+                          </p>
+                        )}
+                        <div
+                          ref={(el) => {
+                            messageNodeRefs.current[msg.id] = el;
+                          }}
+                          className={`flex group/row relative isolate min-w-0 w-full ${isMe ? 'justify-end' : 'justify-start'} ${
+                            hasReactions ? 'mt-4' : groupStart ? 'mt-3' : 'mt-[2px]'
+                          } ${isMenuOpen ? 'z-30' : 'z-0'}`}
+                        >
+                          {!isMe && (
+                            groupEnd ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenPop(null);
+                                  setActiveSheet('profile');
+                                }}
+                                aria-label={`Ver perfil de ${msg.sender_name}`}
+                                className={`relative z-10 w-[26px] h-[26px] rounded-full shrink-0 grid place-items-center text-[9.5px] font-bold self-end mr-[7px] select-none cursor-pointer hover:opacity-90 transition-opacity ${
+                                  isAlt ? 'bg-[#3ec6e0] text-[#04222b]' : 'bg-[#2ee6c8] text-[#03231b]'
+                                }`}
+                              >
+                                {getInitials(msg.sender_name)}
+                              </button>
+                            ) : (
+                              <span className="w-[26px] shrink-0 mr-[7px]" />
+                            )
+                          )}
+
+                          <div className={`min-w-0 max-w-[78%] md:max-w-[min(65%,520px)] flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                            {!isMe && groupStart && (
+                              <div className="text-[11px] text-[#f2f5f4]/36 ml-3 mb-[3px]">
+                                {msg.sender_name}
+                              </div>
+                            )}
+
+                            <div className={`relative min-w-0 max-w-full flex items-center gap-1.5 ${isMe ? 'flex-row' : 'flex-row-reverse'}`}>
+                              {/* Subtle hover action button outside bubble (hidden for deleted messages) */}
+                              {!isEditing && !deleted && (
+                                <div className="relative shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setOpenPop(null);
+                                      setActiveMenuMessageId(isMenuOpen ? null : msg.id);
+                                    }}
+                                    aria-label="Opções da mensagem"
+                                    title="Opções da mensagem"
+                                    className={`w-7 h-7 rounded-full grid place-items-center text-[#f2f5f4]/45 hover:text-[#2ee6c8] hover:bg-white/[0.07] transition-all cursor-pointer ${
+                                      isMenuOpen ? 'opacity-100 bg-white/[0.08] text-[#2ee6c8]' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'
+                                    }`}
+                                  >
+                                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
+                                      <circle cx="5" cy="12" r="1.9" />
+                                      <circle cx="12" cy="12" r="1.9" />
+                                      <circle cx="19" cy="12" r="1.9" />
+                                    </svg>
+                                  </button>
+
+                                  {isMenuOpen && (
+                                    <div
+                                      onClick={(e) => e.stopPropagation()}
+                                      className={`absolute ${i >= messages.length - 2 ? 'bottom-8' : 'top-8'} ${
+                                        isMe ? 'right-0' : 'left-0'
+                                      } z-40 rounded-[14px] p-1.5 min-w-[216px] ac-glass-pop ac-animate-pop`}
+                                    >
+                                      <div className="flex items-center justify-between gap-0.5 px-1 py-1">
+                                        {REACTION_EMOJIS.map((emoji) => {
+                                          const hasReacted = msg.reactions?.[emoji]?.includes(myEmailLower);
+                                          return (
+                                            <button
+                                              key={emoji}
+                                              type="button"
+                                              onClick={() => handleToggleReaction(msg.id, emoji)}
+                                              className={`w-8 h-8 rounded-[9px] text-[17px] grid place-items-center transition-transform hover:scale-110 cursor-pointer ${
+                                                hasReacted ? 'bg-[rgba(46,230,200,0.2)]' : 'hover:bg-white/[0.07]'
+                                              }`}
+                                              title={`Reagir com ${emoji}`}
+                                            >
+                                              {emoji}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                      {isMe && (
+                                        <>
+                                          <div className="h-px my-1 mx-2 bg-white/[0.08]" />
+                                          {!isMessageAttachmentImage(msg) && (
+                                            <button
+                                              type="button"
+                                              onClick={() => handleStartEdit(msg)}
+                                              className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-[9px] text-[13px] font-medium text-[#f2f5f4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                            >
+                                              <Pencil className="w-[15px] h-[15px] text-[#2ee6c8]" />
+                                              <span>Editar mensagem</span>
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteMessage(msg.id)}
+                                            className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-[9px] text-[13px] font-medium text-[#ff9d9d] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                          >
+                                            <Trash2 className="w-[15px] h-[15px] text-[#ff9d9d]" />
+                                            <span>Excluir mensagem</span>
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Bubble */}
+                              <div
+                                onDoubleClick={() => {
+                                  if (!isEditing && !deleted) handleToggleReaction(msg.id, '❤️');
+                                }}
+                                title={deleted ? undefined : 'Toque duas vezes para reagir'}
+                                className={`relative min-w-0 max-w-full px-[13px] py-2 rounded-[18px] text-[14.5px] leading-[1.4] break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text transition-shadow ${
+                                  isMe
+                                    ? 'ac-bubble-me bg-[#2ee6c8] text-[#03231b]'
+                                    : 'ac-bubble-them bg-[#26292a] text-[#f2f5f4]'
+                                } ${shouldPop ? 'ac-bubble-pop' : ''} ${
+                                  isEditing
+                                    ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-black'
+                                    : isCurrentSearchMatch
+                                    ? 'ring-2 ring-[#2ee6c8] ring-offset-2 ring-offset-black'
+                                    : isSearchMatch
+                                    ? 'ring-1 ring-[#2ee6c8]/60'
+                                    : ''
+                                }`}
+                              >
+                                {groupEnd && <BubbleTail side={isMe ? 'me' : 'them'} />}
+
+                                {deleted ? (
+                                  <span className={`inline-flex items-center gap-1.5 italic ${isMe ? 'text-[#03231b]/70' : 'text-[#f2f5f4]/55'}`}>
+                                    <Ban className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Mensagem apagada</span>
+                                  </span>
+                                ) : (
+                                  <>
+                                    {isMessageAttachmentImage(msg) && (
+                                      <img
+                                        src={msg.attachment_url}
+                                        alt={msg.attachment_name || 'Foto enviada'}
+                                        onClick={() => setViewingImage(msg.attachment_url || null)}
+                                        className="block max-w-[260px] w-full rounded-[10px] mt-[1px] mb-[3px] cursor-pointer hover:opacity-95 transition-opacity"
+                                      />
+                                    )}
+
+                                    {msg.attachment_url && !isMessageAttachmentImage(msg) && (
+                                      <a
+                                        href={msg.attachment_url}
+                                        download={msg.attachment_name || 'anexo'}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-[9px] py-[2px] hover:opacity-85 transition-opacity"
+                                      >
+                                        <span
+                                          className={`w-[34px] h-[34px] rounded-[9px] grid place-items-center shrink-0 ${
+                                            isMe ? 'bg-black/10 text-[#03231b]' : 'bg-[rgba(46,230,200,0.12)] text-[#2ee6c8]'
+                                          }`}
+                                        >
+                                          {msg.attachment_type === 'docx' ? <FileCode className="w-[17px] h-[17px]" /> :
+                                           msg.attachment_type === 'pptx' ? <Presentation className="w-[17px] h-[17px]" /> :
+                                           msg.attachment_type === 'xlsx' ? <FileSpreadsheet className="w-[17px] h-[17px]" /> :
+                                           msg.attachment_type === 'archive' ? <Archive className="w-[17px] h-[17px]" /> :
+                                           <FileMiniIcon />}
+                                        </span>
+                                        <span className="min-w-0">
+                                          <b className="block text-[13.5px] max-w-[210px] whitespace-nowrap overflow-hidden text-ellipsis">
+                                            {msg.attachment_name || 'Documento'}
+                                          </b>
+                                          <small className="text-[11px] opacity-65">
+                                            {msg.attachment_size || 'Arquivo'}
+                                          </small>
+                                        </span>
+                                        <Download className="w-4 h-4 opacity-70 ml-1 shrink-0" />
+                                      </a>
+                                    )}
+
+                                    {msg.content && (() => {
+                                      const cleanText = censorProfanity(msg.content).censoredText;
+                                      const isExpanded = expandedMessageIds.has(msg.id);
+                                      const { truncated, preview } = getTruncatedMessage(cleanText, LONG_MESSAGE_LIMIT);
+                                      const displayText = truncated && !isExpanded ? preview : cleanText;
+                                      return (
+                                        <span className="break-words [overflow-wrap:anywhere]">
+                                          {displayText}
+                                          {truncated && (
+                                            <>
+                                              {' '}
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  const willExpand = !expandedMessageIds.has(msg.id);
+                                                  toggleExpandMessage(msg.id);
+                                                  if (willExpand) {
+                                                    requestAnimationFrame(() => {
+                                                      const el = messageNodeRefs.current[msg.id];
+                                                      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                    });
+                                                  }
+                                                }}
+                                                className={`inline font-bold underline underline-offset-2 cursor-pointer hover:opacity-80 transition-opacity ${
+                                                  isMe ? 'text-[#03231b]' : 'text-[#2ee6c8]'
+                                                }`}
+                                              >
+                                                {isExpanded ? 'Ler menos' : 'Ler mais'}
+                                              </button>
+                                            </>
+                                          )}
+                                        </span>
+                                      );
+                                    })()}
+                                  </>
+                                )}
+
+                                {/* Floating reaction badge matching HTML */}
+                                {hasReactions && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMenuMessageId(isMenuOpen ? null : msg.id);
+                                    }}
+                                    title="Reações da mensagem"
+                                    className={`absolute -top-[13px] ${
+                                      isMe ? '-left-[10px]' : '-right-[10px]'
+                                    } z-[2] min-w-[25px] h-[25px] px-1 rounded-full inline-flex items-center justify-center gap-0.5 text-[12px] bg-[#2c2f2e] border border-white/10 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.8)] cursor-pointer`}
+                                  >
+                                    {reactionEntries.map(([emoji, users]) => (
+                                      <span key={emoji} className="inline-flex items-center gap-0.5">
+                                        <span>{emoji}</span>
+                                        {users.length > 1 && (
+                                          <span className="text-[10px] font-semibold text-[#f2f5f4]/70 tabular-nums">
+                                            {users.length}
+                                          </span>
+                                        )}
+                                      </span>
+                                    ))}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            {!deleted && msg.is_edited && (
+                              <span className="text-[11px] text-[#6E6E76] italic mt-0.5 px-1.5 select-none">
+                                editada
+                              </span>
+                            )}
+                            {isLastReadMyMsg && (
+                              <ReadStatusLabel
+                                isRead={true}
+                                readTime={msg.read_at ? formatClockTime(msg.read_at) : readAtMap[msg.id]}
+                              />
+                            )}
+                            {isLastUnreadMyMsg && (
+                              <ReadStatusLabel isRead={false} />
+                            )}
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Floating composer-zone */}
+              <div
+                className="absolute left-0 right-0 bottom-0 z-20 px-4 pt-7 pb-3.5 pointer-events-none"
+                style={{ background: 'linear-gradient(to top, #000000 46%, rgba(0,0,0,0.88) 74%, rgba(0,0,0,0))' }}
+              >
+                {/* Attach Popover */}
+                {openPop === 'attach' && (
+                  <div
+                    role="menu"
+                    onClick={(e) => e.stopPropagation()}
+                    className="pointer-events-auto absolute left-4 bottom-[calc(100%-12px)] z-30 rounded-[14px] p-[5px] min-w-[208px] ac-glass-pop ac-animate-pop"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => triggerAttachPicker('photo')}
+                      className="w-full flex items-center gap-2.5 text-left px-[11px] py-[9px] rounded-[9px] text-[13.5px] font-medium text-[#f2f5f4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px] text-[#2ee6c8] shrink-0">
+                        <rect x="3" y="3" width="18" height="18" rx="4" />
+                        <circle cx="9" cy="9" r="2" />
+                        <path d="m21 15-4.4-4.4a2 2 0 0 0-2.8 0L6 18.4" />
+                      </svg>
+                      <span>Foto ou vídeo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => triggerAttachPicker('file')}
+                      className="w-full flex items-center gap-2.5 text-left px-[11px] py-[9px] rounded-[9px] text-[13.5px] font-medium text-[#f2f5f4] hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px] text-[#2ee6c8] shrink-0">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                        <path d="M14 2v6h6" />
+                        <path d="M9 13h6M9 17h6" />
+                      </svg>
+                      <span>Documento</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Emoji Popover */}
+                {openPop === 'emoji' && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="pointer-events-auto absolute right-4 bottom-[calc(100%-12px)] z-30 rounded-[14px] p-2.5 w-[288px] max-w-[calc(100vw-40px)] ac-glass-pop ac-animate-pop"
+                  >
+                    <div className="grid grid-cols-8 gap-[1px]">
+                      {EMOJI_LIST.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => {
+                            const el = composerRef.current;
+                            const start = el?.selectionStart ?? messageInput.length;
+                            const end = el?.selectionEnd ?? start;
+                            setMessageInput(prev => prev.slice(0, start) + emoji + prev.slice(end));
+                            requestAnimationFrame(() => el?.focus());
+                          }}
+                          className="text-[20px] h-[34px] rounded-[9px] grid place-items-center hover:bg-white/[0.07] transition-colors cursor-pointer"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Editing message indicator bar */}
+                {editingMessageId && (() => {
+                  const editingMsg = messages.find(m => m.id === editingMessageId);
+                  return (
+                    <div className="pointer-events-auto mb-2 flex items-center gap-2.5 px-3 py-2 rounded-2xl ac-glass w-[calc(100%-51px)] max-w-[520px] ml-[51px] border border-[rgba(46,230,200,0.3)] ac-animate-pop">
+                      <span className="w-7 h-7 rounded-full bg-[rgba(46,230,200,0.14)] text-[#2ee6c8] grid place-items-center shrink-0">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11.5px] font-semibold text-[#2ee6c8] leading-tight">
+                          Editando mensagem
+                        </p>
+                        <p className="text-[12.5px] text-[#f2f5f4]/65 truncate leading-tight mt-0.5">
+                          {editingMsg?.content || ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCancelEdit}
+                        aria-label="Cancelar edição"
+                        title="Cancelar edição"
+                        className="w-6 h-6 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[#f2f5f4]/70 hover:text-white grid place-items-center shrink-0 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {/* Selected file preview chip */}
+                {!editingMessageId && selectedFile && (
+                  <div className="pointer-events-auto mb-2 flex items-center gap-2.5 p-2 pr-2.5 rounded-2xl ac-glass w-fit max-w-full">
+                    {selectedFile.type === 'image' && selectedFile.previewUrl ? (
+                      <img
+                        src={selectedFile.previewUrl}
+                        alt="Prévia"
+                        className="w-9 h-9 rounded-[9px] object-cover shrink-0"
+                      />
+                    ) : (
+                      <span className="w-9 h-9 rounded-[9px] bg-[rgba(46,230,200,0.12)] text-[#2ee6c8] grid place-items-center shrink-0">
+                        <FileText className="w-[18px] h-[18px]" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[12.5px] font-semibold text-[#f2f5f4] truncate max-w-[220px]">
+                        {selectedFile.file.name}
+                      </p>
+                      <span className="text-[10.5px] text-[#f2f5f4]/50 tabular-nums">
+                        {selectedFile.sizeFormatted}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFile(null)}
+                      aria-label="Remover anexo"
+                      className="w-6 h-6 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[#f2f5f4]/70 hover:text-white grid place-items-center shrink-0 cursor-pointer ml-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Composer Row */}
+                <form onSubmit={handleSendMessage} className="pointer-events-auto flex items-end gap-[9px]">
+                  <button
+                    type="button"
+                    disabled={Boolean(editingMessageId)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpenPop(prev => (prev === 'attach' ? null : 'attach'));
+                    }}
+                    aria-label="Anexar"
+                    title="Anexar"
+                    className={`w-[42px] h-[42px] rounded-full grid place-items-center shrink-0 text-[#f2f5f4] ac-glass transition-colors ${
+                      editingMessageId
+                        ? 'opacity-40 cursor-not-allowed'
+                        : 'hover:text-[#2ee6c8] hover:bg-[rgba(44,48,46,0.65)] cursor-pointer'
+                    }`}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" className="w-5 h-5">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+
+                  <div className="flex-1 min-w-0 flex items-end gap-[2px] p-1 rounded-[26px] ac-glass focus-within:border-[rgba(46,230,200,0.45)] transition-colors">
+                    <textarea
+                      ref={composerRef}
+                      rows={1}
+                      value={messageInput}
+                      onChange={(e) => setMessageInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendMessage();
+                        }
+                        if (e.key === 'Escape' && editingMessageId) {
+                          e.preventDefault();
+                          handleCancelEdit();
+                        }
+                      }}
+                      placeholder={
+                        editingMessageId
+                          ? 'Edite sua mensagem...'
+                          : `Escreva uma mensagem para ${getShortDisplayName(activeContact.name)}...`
+                      }
+                      aria-label={editingMessageId ? 'Editar mensagem' : 'Escrever mensagem'}
+                      className="flex-1 min-w-0 bg-transparent border-0 outline-0 resize-none text-[14.5px] leading-[1.4] text-[#f2f5f4] placeholder:text-[#f2f5f4]/36 pt-[9px] pb-[9px] pr-1 pl-3.5 max-h-[110px] athenas-chat-textarea"
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenPop(prev => (prev === 'emoji' ? null : 'emoji'));
+                      }}
+                      aria-label="Emojis"
+                      title="Emojis"
+                      className="w-9 h-9 rounded-full grid place-items-center shrink-0 text-[#f2f5f4]/58 hover:text-[#2ee6c8] hover:bg-white/[0.05] transition-colors cursor-pointer"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px]">
+                        <circle cx="12" cy="12" r="9.2" />
+                        <path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2" />
+                        <circle cx="9" cy="9.4" r=".7" fill="currentColor" stroke="none" />
+                        <circle cx="15" cy="9.4" r=".7" fill="currentColor" stroke="none" />
+                      </svg>
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={editingMessageId ? !messageInput.trim() : (!messageInput.trim() && !selectedFile)}
+                      aria-label={editingMessageId ? 'Salvar edição' : 'Enviar mensagem'}
+                      title={editingMessageId ? 'Confirmar edição' : 'Enviar'}
+                      className={`w-9 h-9 rounded-full grid place-items-center shrink-0 ac-send-spring active:scale-[0.92] ${
+                        (editingMessageId ? messageInput.trim() : (messageInput.trim() || selectedFile))
+                          ? 'text-white bg-[#0fbf8f] scale-100 opacity-100 cursor-pointer'
+                          : 'text-white bg-[#0fbf8f] scale-[0.6] opacity-35 cursor-default'
+                      }`}
+                    >
+                      {editingMessageId ? (
+                        <Check className="w-[18px] h-[18px] stroke-[2.8]" />
+                      ) : (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px]">
+                          <path d="M12 19V5" />
+                          <path d="m5.5 11.5 6.5-6.5 6.5 6.5" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                </form>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  hidden
+                  onChange={handleFileChange}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#f2f5f4]/58 bg-black">
+              <div className="w-12 h-12 rounded-full bg-[#1b1d1c] grid place-items-center text-[#2ee6c8] mb-3">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-[21px] h-[21px]">
+                  <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" />
+                </svg>
+              </div>
+              <h3 className="text-[15px] font-semibold text-[#f2f5f4] mb-1">Selecione uma conversa</h3>
+              <p className="text-[13px] text-[#f2f5f4]/36 max-w-xs leading-relaxed">
+                Escolha um colega ou professor na lista ao lado para conversar.
+              </p>
+            </div>
+          )}
+
+          {/* Slide-up iOS Profile Sheet inside chat panel */}
+          <ProfileSlideSheet
+            open={activeSheet === 'profile'}
+            contact={activeContact}
+            isAlt={Boolean(
+              activeContact &&
+                contacts.findIndex(c => c.email.toLowerCase().trim() === activeContact.email.toLowerCase().trim()) % 2 === 1
+            )}
+            messageCount={messages.length}
+            muted={activeMuted}
+            onClose={() => setActiveSheet(null)}
+            onFocusComposer={() => requestAnimationFrame(() => composerRef.current?.focus())}
+            onToggleMute={handleToggleMute}
+            onOpenSearch={() => {
+              setInChatSearchOpen(true);
+              requestAnimationFrame(() => inChatSearchInputRef.current?.focus());
+            }}
+          />
+        </section>
+      </main>
+
+      {/* ==================== BOTTOM SHEET (NOVA CONVERSA) ==================== */}
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setActiveSheet(null);
+        }}
+        className={`fixed inset-0 z-40 bg-black/60 grid place-items-end justify-center p-3.5 transition-opacity duration-250 ac-ease ${
+          activeSheet === 'new' ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          className={`w-[min(400px,100%)] rounded-[20px] px-2.5 pt-2.5 pb-3.5 ac-glass-sheet transition-transform duration-350 ac-ease max-h-[82vh] flex flex-col ${
+            activeSheet === 'new' ? 'translate-y-0' : 'translate-y-5'
+          }`}
+        >
+          <div className="w-9 h-1 rounded-full bg-white/[0.28] mx-auto mt-0.5 mb-3 shrink-0" />
+
+          {activeSheet === 'new' && (
+            <>
+              <h2 className="mx-2 mb-[3px] text-[17px] font-bold tracking-[-0.015em] text-[#f2f5f4]">
+                Nova conversa
+              </h2>
+              <p className="mx-2 mb-2.5 text-[13px] text-[#f2f5f4]/58">
+                Escolha com quem você quer falar.
+              </p>
+              {contacts.length > 5 && (
+                <label className="mx-2 mb-2 flex items-center gap-2 h-9 px-3 rounded-full bg-[#1b1d1c] shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="w-3.5 h-3.5 text-[#f2f5f4]/36 shrink-0">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.8-3.8" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={sheetSearch}
+                    onChange={(e) => setSheetSearch(e.target.value)}
+                    placeholder="Filtrar contatos..."
+                    className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-[13px] text-[#f2f5f4] placeholder:text-[#f2f5f4]/36"
+                  />
+                </label>
+              )}
+              <div className="overflow-y-auto ac-scroll flex-1 min-h-0">
+                {sheetContacts.length === 0 ? (
+                  <p className="text-center text-[13px] text-[#f2f5f4]/40 py-6">Nenhum contato encontrado.</p>
+                ) : (
+                  sheetContacts.map((c, idx) => (
+                    <button
+                      key={c.email}
+                      type="button"
+                      onClick={() => {
+                        setActiveSheet(null);
+                        openChatWith(c);
+                      }}
+                      className="w-full flex gap-[11px] items-center text-left px-2.5 py-2 rounded-[14px] hover:bg-white/[0.04] transition-colors cursor-pointer"
+                    >
+                      <span
+                        className={`w-[42px] h-[42px] rounded-full shrink-0 grid place-items-center text-[13px] font-bold ${
+                          idx % 2 === 1 ? 'bg-[#3ec6e0] text-[#04222b]' : 'bg-[#2ee6c8] text-[#03231b]'
+                        }`}
+                      >
+                        {getInitials(c.name)}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[14.5px] font-semibold tracking-[-0.01em] truncate text-[#f2f5f4]">
+                          {c.name}
+                        </span>
+                        <span className="inline-flex items-center mt-1 px-[7px] py-[1.5px] rounded-full text-[10.5px] font-semibold text-[#2ee6c8] bg-[rgba(46,230,200,0.1)]">
+                          {getRoleChipLabel(c)}
+                        </span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
+        </div>
+      </div>
+
+      {/* ==================== TOAST ==================== */}
+      <div
+        className={`fixed left-1/2 bottom-5 z-[60] flex items-center gap-3.5 px-4 py-2.5 rounded-full text-[13.5px] font-medium whitespace-nowrap ac-glass-pop transition-transform duration-400 ac-ease ${
+          toastState.show ? '-translate-x-1/2 translate-y-0' : '-translate-x-1/2 translate-y-[70px] pointer-events-none'
+        }`}
+      >
+        <span className="text-[#f2f5f4]">{toastState.text}</span>
+        {toastState.actionLabel && (
+          <button
+            type="button"
+            onClick={() => {
+              hideToast();
+              if (toastState.onAction) toastState.onAction();
+            }}
+            className="text-[#2ee6c8] font-bold hover:opacity-85 cursor-pointer"
+          >
+            {toastState.actionLabel}
+          </button>
+        )}
+      </div>
+
+      {/* ==================== PROFANITY WARNING BANNER ==================== */}
       <AnimatePresence>
         {showProfanityAlert && (
           <motion.div
-            initial={{ opacity: 0, y: -25, scale: 0.95 }}
+            initial={{ opacity: 0, y: -20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -25, scale: 0.95 }}
-            className="absolute top-4 left-1/2 -translate-x-1/2 z-[250] max-w-md w-[92%] sm:w-auto px-4 py-3 rounded-2xl bg-neutral-950/95 border border-rose-500/60 shadow-2xl shadow-rose-950/80 backdrop-blur-2xl flex items-center justify-between gap-3 text-rose-200"
+            exit={{ opacity: 0, y: -20, scale: 0.96 }}
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[250] max-w-md w-[92%] sm:w-auto px-4 py-3 rounded-2xl bg-[#161817]/95 border border-rose-500/45 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-3 text-rose-200"
           >
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/30 shrink-0 animate-pulse">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-[10px] font-mono font-black uppercase tracking-wider text-rose-400 block">
-                  Aviso de Conduta no Chat
-                </span>
-                <p className="text-xs font-bold text-white mt-0.5">
-                  Evite usar palavras feias! Aqui não é lugar disso!
-                </p>
-              </div>
+              <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
+              <p className="text-[13px] font-semibold text-[#f2f5f4]">
+                Evite palavras ofensivas neste ambiente escolar.
+              </p>
             </div>
             <button
               type="button"
               onClick={() => setShowProfanityAlert(false)}
-              className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
-              title="Fechar aviso"
+              className="p-1 text-[#f2f5f4]/50 hover:text-white rounded-full cursor-pointer shrink-0"
+              aria-label="Fechar aviso"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1687,91 +3892,60 @@ export default function ClassChat({
         )}
       </AnimatePresence>
 
-      {/* Student Consent Modal Overlay (Termo de Convivência e Monitoramento) */}
+      {/* ==================== STUDENT CONSENT MODAL ==================== */}
       <AnimatePresence>
         {showConsentModal && !checkingConsent && currentUserRole === 'student' && (
           <div className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="max-w-lg w-full bg-neutral-900 border border-emerald-500/30 rounded-3xl p-6 sm:p-7 shadow-2xl relative overflow-hidden space-y-5 text-neutral-200"
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="max-w-md w-full ac-glass-sheet rounded-[24px] p-6 space-y-4 text-[#f2f5f4]"
             >
-              <div className="absolute top-0 right-0 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-              {/* Modal Header */}
-              <div className="flex items-start gap-4">
-                <div className="p-3 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-2xl shrink-0">
-                  <ShieldCheck className="w-6 h-6" />
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-full bg-[rgba(46,230,200,0.12)] text-[#2ee6c8] grid place-items-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400 block">
-                    AMBIENTE EDUCACIONAL MONITORADO
+                  <span className="text-[11px] font-semibold text-[#2ee6c8] block">
+                    Ambiente monitorado
                   </span>
-                  <h2 className="text-lg sm:text-xl font-black text-white font-display mt-0.5">
-                    Termo de Uso e Convivência no Chat Escolar
+                  <h2 className="text-[17px] font-bold tracking-[-0.015em] text-[#f2f5f4] mt-0.5">
+                    Termo de Uso e Convivência
                   </h2>
                 </div>
               </div>
 
-              {/* Term Body (Opção 1) */}
-              <div className="space-y-3.5 text-xs text-neutral-300 leading-relaxed bg-neutral-950/80 p-4 sm:p-5 rounded-2xl border border-neutral-800">
+              <div className="space-y-2.5 text-[13px] text-[#f2f5f4]/70 leading-relaxed bg-[#1b1d1c]/80 p-4 rounded-[16px]">
                 <p>
-                  Bem-vindo(a) ao ambiente de conversas da sua turma! Este é um espaço exclusivamente pedagógico destinado à troca de dúvidas, trabalhos e estudos em grupo.
+                  Este é um espaço pedagógico para dúvidas, trabalhos e estudos da sua turma.
                 </p>
-
-                <p className="font-semibold text-neutral-200">
-                  Para garantir a segurança de todos e manter um ambiente respeitoso e acolhedor:
+                <p>
+                  <strong className="text-[#f2f5f4]">Supervisão contínua:</strong> todas as mensagens e anexos podem ser acompanhados por professores e responsáveis.
                 </p>
-
-                <div className="space-y-2 pl-1">
-                  <div className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <div>
-                      <strong className="text-white">Supervisão Contínua:</strong> Todas as mensagens, anexos e conversas enviadas neste chat são registradas e podem ser visualizadas e acompanhadas em tempo real pelos professores, equipe pedagógica e responsáveis legais.
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2">
-                    <span className="text-emerald-400 font-bold">•</span>
-                    <div>
-                      <strong className="text-white">Conduta Responsável:</strong> É proibido o uso de palavras ofensivas, discriminação, práticas de bullying ou compartilhamento de materiais inapropriados.
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-neutral-400 pt-1 border-t border-neutral-850">
-                  Ao continuar, você declara estar ciente do monitoramento pedagógico e concorda com as diretrizes de respeito da nossa comunidade escolar.
+                <p>
+                  <strong className="text-[#f2f5f4]">Conduta respeitosa:</strong> não é permitido conteúdo ofensivo, bullying ou material inapropriado.
                 </p>
               </div>
 
-              {/* Checkbox "Não mostrar isso novamente" */}
-              <label className="flex items-center gap-3 cursor-pointer group select-none">
+              <label className="flex items-center gap-2.5 cursor-pointer select-none text-[13px] text-[#f2f5f4]/75">
                 <input
                   type="checkbox"
                   checked={dontShowAgain}
                   onChange={(e) => setDontShowAgain(e.target.checked)}
-                  className="w-4 h-4 rounded text-emerald-500 bg-neutral-800 border-neutral-700 focus:ring-emerald-500/40 focus:ring-offset-0 cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#2ee6c8] cursor-pointer"
                 />
-                <span className="text-xs text-neutral-300 group-hover:text-white font-medium">
-                  Não mostrar este aviso novamente
-                </span>
+                <span>Não mostrar este aviso novamente</span>
               </label>
 
-              {/* Action Buttons: Voltar & Aceitar */}
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (onBackToHome) {
-                      onBackToHome();
-                    }
-                  }}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-neutral-800 hover:bg-neutral-750 text-neutral-300 hover:text-white border border-neutral-700 transition-all cursor-pointer"
+                  onClick={() => onBackToHome?.()}
+                  className="px-4 py-2 rounded-full text-[13px] font-semibold bg-[#1b1d1c] hover:bg-[#242726] text-[#f2f5f4]/80 transition-colors cursor-pointer"
                 >
                   Voltar
                 </button>
-
                 <button
                   type="button"
                   onClick={async () => {
@@ -1780,9 +3954,9 @@ export default function ClassChat({
                     }
                     setShowConsentModal(false);
                   }}
-                  className="px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-neutral-950 transition-all shadow-lg shadow-emerald-500/20 active:scale-95 cursor-pointer flex items-center gap-2"
+                  className="px-5 py-2 rounded-full text-[13px] font-bold bg-[#2ee6c8] hover:opacity-90 text-[#03231b] transition-opacity cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <Check className="w-4 h-4 stroke-[3]" />
+                  <Check className="w-4 h-4 stroke-[2.8]" />
                   <span>Aceitar e Entrar</span>
                 </button>
               </div>
@@ -1791,785 +3965,32 @@ export default function ClassChat({
         )}
       </AnimatePresence>
 
-      {/* 1. Sidebar Contacts List */}
-      <div 
-        className={`${
-          mobileShowSidebar ? 'flex' : 'hidden'
-        } md:flex flex-col w-full md:w-80 lg:w-[350px] bg-neutral-950/90 border-r border-neutral-850/80 shrink-0 h-full overflow-hidden`}
-      >
-        {/* Sidebar Header (Inspired by reference) */}
-        <div className="p-4 border-b border-neutral-850/80 space-y-3 bg-neutral-950/95 backdrop-blur-md shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-neutral-100 font-display flex items-center gap-1.5 tracking-tight">
-                <span>Conversas</span>
-                <ChevronDown className="w-4 h-4 text-neutral-400" />
-              </h3>
-              <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-neutral-900 border border-neutral-800 text-neutral-300 font-mono text-[11px] font-bold flex items-center justify-center">
-                {filteredContacts.length}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {contacts.reduce((sum, c) => sum + (c.unreadCount || 0), 0) > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-400 text-neutral-950 text-[10px] font-mono font-black shadow-md animate-pulse">
-                  {contacts.reduce((sum, c) => sum + (c.unreadCount || 0), 0)} novas
-                </span>
-              )}
-              {/* New message / Focus search circular button */}
-              <button
-                type="button"
-                onClick={() => {
-                  setContactFilter('todos');
-                  setSearchTerm('');
-                  searchInputRef.current?.focus();
-                }}
-                className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 flex items-center justify-center font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
-                title="Nova mensagem / Buscar contato"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
-          </div>
-
-          {/* Search Contacts (Clean pill) */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Buscar mensagens ou colegas..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-neutral-900 border border-neutral-800 rounded-full text-xs text-neutral-200 placeholder-neutral-500 outline-none focus:border-emerald-500/50 transition-colors"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Filter Segmented Control */}
-          <div className="flex items-center gap-1 bg-neutral-900/80 p-1 rounded-xl border border-neutral-850">
-            <button
-              type="button"
-              onClick={() => setContactFilter('todos')}
-              className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                contactFilter === 'todos' ? 'bg-neutral-800 text-emerald-400 shadow-sm' : 'text-neutral-400 hover:text-neutral-200'
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              onClick={() => setContactFilter('alunos')}
-              className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                contactFilter === 'alunos' ? 'bg-neutral-800 text-emerald-400 shadow-sm' : 'text-neutral-400 hover:text-neutral-200'
-              }`}
-            >
-              Alunos
-            </button>
-            <button
-              type="button"
-              onClick={() => setContactFilter('professores')}
-              className={`flex-1 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                contactFilter === 'professores' ? 'bg-neutral-800 text-emerald-400 shadow-sm' : 'text-neutral-400 hover:text-neutral-200'
-              }`}
-            >
-              Professores
-            </button>
-          </div>
-        </div>
-
-        {/* Contacts Scrollable List */}
-        <div className="flex-1 overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
-          {/* Teacher Monitoring Card */}
-          {currentUserRole === 'teacher' && (
-            <div className="p-1 mb-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMonitoringMode(true);
-                  setMobileShowSidebar(false);
-                }}
-                className="w-full p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent border border-amber-500/30 hover:border-amber-500/60 flex items-center gap-3 transition-all cursor-pointer group text-left shadow-sm hover:shadow-amber-500/10"
-              >
-                <div className="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Eye className="w-4.5 h-4.5 animate-pulse" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-amber-300 truncate">
-                      Supervisão Pedagógica
-                    </h4>
-                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[8px] font-mono font-bold uppercase shrink-0">
-                      Monitorar
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-neutral-400 truncate mt-0.5">
-                    Ver chats dos alunos das turmas
-                  </p>
-                </div>
-              </button>
-            </div>
-          )}
-
-          {loadingContacts ? (
-            <div className="p-8 text-center text-xs text-neutral-500 space-y-2">
-              <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p>Carregando contatos da turma...</p>
-            </div>
-          ) : filteredContacts.length === 0 ? (
-            <div className="p-8 text-center text-xs text-neutral-500 space-y-2">
-              <Users className="w-8 h-8 mx-auto text-neutral-700" />
-              <p className="font-bold text-neutral-400">Nenhum contato encontrado</p>
-              <p className="text-[11px] text-neutral-500">Apenas alunos e professores da sua turma são listados.</p>
-            </div>
-          ) : (
-            filteredContacts.map((contact) => {
-              const isSelected = activeContact?.email === contact.email;
-              const isTeacher = contact.role === 'teacher';
-              const hasUnread = Boolean(contact.unreadCount && contact.unreadCount > 0);
-              const relativeTime = formatChatTimeAgo(contact.lastMessageTime);
-
-              return (
-                <button
-                  key={contact.email}
-                  type="button"
-                  onClick={() => {
-                    setActiveContact(contact);
-                    setMobileShowSidebar(false);
-                    markConversationAsRead(contact.email);
-                  }}
-                  className={`w-full p-2.5 sm:p-3 rounded-2xl transition-all text-left cursor-pointer flex items-center gap-3 relative group ${
-                    isSelected 
-                      ? 'bg-neutral-900 border border-emerald-500/30 shadow-sm' 
-                      : hasUnread
-                        ? 'bg-emerald-950/20 hover:bg-neutral-900/70 border border-emerald-500/20'
-                        : 'hover:bg-neutral-900/50 border border-transparent'
-                  }`}
-                >
-                  {/* Avatar (Circle matching reference) */}
-                  <div className="relative shrink-0">
-                    <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-xs uppercase shadow-sm select-none ${
-                      isTeacher 
-                        ? 'bg-gradient-to-tr from-emerald-600 to-teal-400 text-neutral-950' 
-                        : 'bg-neutral-800 text-emerald-400 border border-neutral-700'
-                    }`}>
-                      {contact.name.substring(0, 2)}
-                    </div>
-                  </div>
-
-                  {/* Contact Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1">
-                      <h4 className={`text-xs sm:text-sm truncate ${
-                        hasUnread
-                          ? 'font-black text-emerald-300'
-                          : isSelected
-                            ? 'font-bold text-white'
-                            : 'font-semibold text-neutral-200 group-hover:text-emerald-300'
-                      }`}>
-                        {contact.name}
-                      </h4>
-                      {relativeTime && (
-                        <span className={`text-[10px] font-sans shrink-0 ${
-                          hasUnread ? 'text-emerald-400 font-bold' : 'text-neutral-400'
-                        }`}>
-                          {relativeTime}
-                        </span>
-                      )}
-                    </div>
-
-                    {contact.lastMessage ? (
-                      <p className={`text-xs truncate mt-0.5 ${
-                        hasUnread ? 'text-emerald-300 font-medium' : 'text-neutral-400'
-                      }`}>
-                        {censorProfanity(contact.lastMessage).censoredText}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-neutral-500 truncate mt-0.5 italic">
-                        Nenhuma mensagem ainda
-                      </p>
-                    )}
-
-                    {/* Role & Turma Tags (Matching reference tags) */}
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-medium ${
-                        isTeacher ? 'bg-teal-500/15 text-teal-300 border border-teal-500/25' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20'
-                      }`}>
-                        {isTeacher ? `Prof. ${contact.materia || 'Docente'}` : `Turma ${contact.turma}`}
-                      </span>
-
-                      {hasUnread && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-400 text-neutral-950 text-[9px] font-bold shadow-sm">
-                          {contact.unreadCount} novas
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      {/* 2. Main Chat Area */}
-      {activeContact ? (
-        <div 
-          className={`${
-            !mobileShowSidebar ? 'flex' : 'hidden'
-          } md:flex flex-col flex-1 h-full bg-[#050806] relative`}
-        >
-          {/* Chat Header */}
-          <div className="p-3.5 px-5 border-b border-neutral-850/80 bg-neutral-950/95 backdrop-blur-md flex items-center justify-between z-10 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              {/* Back button on mobile */}
-              <button
-                type="button"
-                onClick={() => setMobileShowSidebar(true)}
-                className="md:hidden p-1.5 rounded-xl bg-neutral-900 text-neutral-400 hover:text-white"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-
-              {/* Active Contact Avatar & Name */}
-              <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs uppercase shadow-sm select-none shrink-0 ${
-                activeContact.role === 'teacher'
-                  ? 'bg-gradient-to-tr from-emerald-600 to-teal-400 text-neutral-950'
-                  : 'bg-neutral-800 text-emerald-400 border border-neutral-700'
-              }">
-                {activeContact.name.substring(0, 2)}
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-neutral-100 font-display truncate">
-                  {activeContact.name}
-                </h3>
-              </div>
-            </div>
-          </div>
-
-          {/* Messages Feed (Full height, smooth spacing) */}
-          <div ref={messagesContainerRef} className="flex-1 p-4 md:p-6 overflow-y-auto space-y-3.5 custom-scrollbar min-h-0">
-            {loadingMessages ? (
-              <div className="py-12 text-center text-xs text-neutral-500 space-y-2">
-                <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p>Carregando histórico da conversa...</p>
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="py-16 text-center space-y-3">
-                <div className="w-14 h-14 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center mx-auto text-neutral-500 shadow-md">
-                  <MessageSquare className="w-7 h-7 text-emerald-500/60" />
-                </div>
-                <p className="text-sm font-bold text-neutral-200">Nenhuma mensagem ainda</p>
-                <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                  Envie uma mensagem ou documento para iniciar a conversa com {activeContact.name}.
-                </p>
-              </div>
-            ) : (
-              messages.map((msg) => {
-                const isMe = msg.sender_email.toLowerCase().trim() === myEmailLower;
-                const dateObj = new Date(msg.created_at);
-                const timeStr = isNaN(dateObj.getTime()) ? 'Agora' : dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                const isMenuOpen = activeMenuMessageId === msg.id;
-                const isEditing = editingMessageId === msg.id;
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex items-end gap-2.5 ${isMe ? 'justify-end ml-auto' : 'justify-start mr-auto'} max-w-[85%] sm:max-w-[72%] group/msg relative`}
-                  >
-                    {/* Incoming sender avatar on left (Matching reference) */}
-                    {!isMe && (
-                      <div className="w-8 h-8 rounded-full bg-neutral-800 border border-neutral-700 text-emerald-400 font-bold text-[11px] flex items-center justify-center shrink-0 mb-1 select-none shadow-sm">
-                        {msg.sender_name.substring(0, 2).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div className="relative min-w-0">
-                      {/* Sender Name badge for incoming messages */}
-                      {!isMe && (
-                        <span className="text-[10px] font-medium text-neutral-400 px-1 mb-1 block">
-                          {msg.sender_name}
-                        </span>
-                      )}
-
-                      {/* Message Bubble (Matching reference: soft rounded corners) */}
-                      <div
-                        className={`p-3.5 px-4 rounded-2xl space-y-2 shadow-md relative transition-all ${
-                          isMe
-                            ? 'bg-emerald-600/95 hover:bg-emerald-600 text-white rounded-tr-sm border border-emerald-500/30'
-                            : 'bg-neutral-900 hover:bg-neutral-900/90 text-neutral-100 rounded-tl-sm border border-neutral-800/90'
-                        }`}
-                      >
-                        {/* 3-Dots Options Trigger Icon in Corner */}
-                        <div className="absolute top-2 right-2 z-20">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMenuMessageId(isMenuOpen ? null : msg.id);
-                            }}
-                            className={`p-1 rounded-lg transition-all cursor-pointer ${
-                              isMenuOpen 
-                                ? 'bg-black/50 text-white opacity-100' 
-                                : 'opacity-0 group-hover/msg:opacity-100 hover:bg-black/30 text-neutral-300'
-                            }`}
-                            title="Opções da mensagem"
-                          >
-                            <MoreVertical className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Options Card Dropdown (Excluir, Editar, Reagir) */}
-                          <AnimatePresence>
-                            {isMenuOpen && (
-                              <motion.div
-                                initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                                onClick={(e) => e.stopPropagation()}
-                                className={`absolute top-7 ${
-                                  isMe ? 'right-0' : 'left-0'
-                                } w-56 sm:w-60 bg-neutral-900/98 border border-neutral-750 backdrop-blur-2xl rounded-2xl shadow-2xl p-2 z-[100] text-neutral-200 space-y-1.5 font-sans`}
-                              >
-                                {/* Option 3: Reagir */}
-                                <div className="p-2.5 rounded-xl bg-neutral-950/90 border border-neutral-800 space-y-1.5">
-                                  <div className="flex items-center justify-between text-[11px] font-extrabold text-neutral-300">
-                                    <span className="flex items-center gap-1.5">
-                                      <Smile className="w-3.5 h-3.5 text-emerald-400" />
-                                      <span>3. Reagir</span>
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-1 pt-0.5">
-                                    {REACTION_EMOJIS.map((emoji) => {
-                                      const hasReacted = msg.reactions?.[emoji]?.includes(myEmailLower);
-                                      return (
-                                        <button
-                                          key={emoji}
-                                          type="button"
-                                          onClick={() => handleToggleReaction(msg.id, emoji)}
-                                          className={`p-1.5 rounded-xl text-base hover:scale-125 transition-transform cursor-pointer ${
-                                            hasReacted ? 'bg-emerald-500/25 border border-emerald-500/40 shadow-sm' : 'hover:bg-neutral-800'
-                                          }`}
-                                          title={`Reagir com ${emoji}`}
-                                        >
-                                          {emoji}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-
-                                {/* Option 2: Editar mensagem */}
-                                {isMe && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStartEdit(msg)}
-                                    className="w-full px-3 py-2 rounded-xl text-xs font-bold hover:bg-neutral-800 text-neutral-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5 text-sky-400" />
-                                    <span>2. Editar mensagem</span>
-                                  </button>
-                                )}
-
-                                {/* Option 1: Excluir mensagem */}
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteMessage(msg.id)}
-                                  className="w-full px-3 py-2 rounded-xl text-xs font-bold hover:bg-rose-500/15 text-rose-400 hover:text-rose-300 flex items-center gap-2 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                                  <span>1. Excluir mensagem</span>
-                                </button>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-
-                        {/* Image Attachment */}
-                        {msg.attachment_url && msg.attachment_type === 'image' && (
-                          <div className="rounded-xl overflow-hidden border border-black/20 bg-black/40 group/img relative">
-                            <img
-                              src={msg.attachment_url}
-                              alt={msg.attachment_name || 'Imagem em anexo'}
-                              className="max-h-60 w-full object-cover rounded-xl hover:scale-105 transition-transform duration-300 cursor-pointer"
-                              onClick={() => setViewingImage(msg.attachment_url || null)}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setViewingImage(msg.attachment_url || null)}
-                              className="absolute top-2 right-2 p-1.5 bg-black/60 hover:bg-black/80 rounded-lg text-white opacity-0 group-hover/img:opacity-100 transition-opacity"
-                              title="Expandir Imagem"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
-
-                        {/* File / Document Attachment */}
-                        {msg.attachment_url && msg.attachment_type !== 'image' && (
-                          <div className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
-                            isMe ? 'bg-emerald-700/60 border-emerald-400/30 text-white' : 'bg-neutral-950/80 border-neutral-800 text-neutral-200'
-                          }`}>
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className={`p-2 rounded-lg shrink-0 ${
-                                msg.attachment_type === 'pdf' ? 'bg-rose-500/20 text-rose-300' :
-                                msg.attachment_type === 'docx' ? 'bg-sky-500/20 text-sky-300' :
-                                msg.attachment_type === 'pptx' ? 'bg-amber-500/20 text-amber-300' :
-                                msg.attachment_type === 'xlsx' ? 'bg-emerald-500/20 text-emerald-300' :
-                                'bg-neutral-800 text-neutral-300'
-                              }`}>
-                                {msg.attachment_type === 'pdf' ? <FileText className="w-5 h-5" /> :
-                                 msg.attachment_type === 'docx' ? <FileCode className="w-5 h-5" /> :
-                                 msg.attachment_type === 'pptx' ? <Presentation className="w-5 h-5" /> :
-                                 msg.attachment_type === 'xlsx' ? <FileSpreadsheet className="w-5 h-5" /> :
-                                 msg.attachment_type === 'archive' ? <Archive className="w-5 h-5" /> :
-                                 <FileText className="w-5 h-5" />}
-                              </div>
-
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold truncate">{msg.attachment_name || 'Documento'}</p>
-                                <span className="text-[10px] font-mono opacity-80">{msg.attachment_size || 'Arquivo'}</span>
-                              </div>
-                            </div>
-
-                            <a
-                              href={msg.attachment_url}
-                              download={msg.attachment_name || 'anexo'}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`p-2 rounded-lg hover:scale-105 transition-transform ${
-                                isMe ? 'bg-emerald-800 hover:bg-emerald-900 text-white' : 'bg-neutral-800 hover:bg-neutral-700 text-emerald-400'
-                              }`}
-                              title="Baixar Arquivo"
-                            >
-                              <Download className="w-4 h-4" />
-                            </a>
-                          </div>
-                        )}
-
-                        {/* Text Content / Edit Box */}
-                        {isEditing ? (
-                          <div className="space-y-2 py-1 pr-6">
-                            <textarea
-                              value={editingContent}
-                              onChange={(e) => setEditingContent(e.target.value)}
-                              className="w-full p-2 bg-black/40 border border-emerald-400/50 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-400 resize-none min-h-[60px]"
-                              placeholder="Editar mensagem..."
-                              autoFocus
-                            />
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setEditingMessageId(null)}
-                                className="px-2.5 py-1 rounded-lg bg-black/40 hover:bg-black/60 text-[10px] text-neutral-300 font-bold"
-                              >
-                                Cancelar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleSaveEdit(msg.id)}
-                                className="px-3 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[10px] text-neutral-950 font-black shadow-md"
-                              >
-                                Salvar
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          msg.content && (
-                            <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words pr-5">
-                              {censorProfanity(msg.content).censoredText}
-                            </p>
-                          )
-                        )}
-
-                        {/* Footer Timestamp & Edit Status */}
-                        <div className={`flex items-center justify-end gap-1.5 text-[9px] font-mono ${
-                          isMe ? 'text-emerald-100/80' : 'text-neutral-400'
-                        }`}>
-                          {msg.is_edited && (
-                            <span className="italic opacity-80">(editada)</span>
-                          )}
-                          <span>{timeStr}</span>
-                          {isMe && <CheckCheck className="w-3 h-3 text-emerald-200" />}
-                        </div>
-                      </div>
-
-                      {/* FLOATING REACTION PILL BADGE ATTACHED AT BOTTOM CORNER */}
-                      {msg.reactions && Object.keys(msg.reactions).length > 0 && (
-                        <div className={`absolute -bottom-3 ${isMe ? 'right-2' : 'left-2'} z-20 flex items-center gap-1`}>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMenuMessageId(msg.id);
-                            }}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white text-neutral-900 border border-neutral-200 shadow-lg backdrop-blur-md text-[11px] font-black select-none cursor-pointer hover:scale-110 transition-transform"
-                            title="Reações da mensagem"
-                          >
-                            {Object.entries(msg.reactions).map(([emoji, users]) => {
-                              if (!users || users.length === 0) return null;
-                              return (
-                                <span key={emoji} className="flex items-center gap-0.5">
-                                  <span>{emoji}</span>
-                                  {users.length > 1 && (
-                                    <span className="text-[9px] font-mono font-bold text-neutral-700">
-                                      {users.length}
-                                    </span>
-                                  )}
-                                </span>
-                              );
-                            })}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Outgoing user avatar on right (Matching reference) */}
-                    {isMe && (
-                      <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-[11px] flex items-center justify-center shrink-0 mb-1 select-none shadow-sm">
-                        {currentUserName.substring(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Selected File Attachment Preview Bar */}
-          <AnimatePresence>
-            {selectedFile && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                className="p-3 px-5 bg-neutral-900 border-t border-neutral-800 flex items-center justify-between gap-3 shrink-0"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {selectedFile.type === 'image' && selectedFile.previewUrl ? (
-                    <img
-                      src={selectedFile.previewUrl}
-                      alt="Preview"
-                      className="w-10 h-10 object-cover rounded-xl border border-neutral-700 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-neutral-100 truncate">{selectedFile.file.name}</p>
-                    <span className="text-[10px] text-neutral-400 font-mono">
-                      {selectedFile.sizeFormatted} • Anexo Pronto para Envio
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedFile(null)}
-                  className="p-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Quick Emoji Bar Popup */}
-          {showEmojiPicker && (
-            <div className="p-2 bg-neutral-900 border-t border-neutral-800 flex items-center gap-1.5 overflow-x-auto shrink-0 custom-scrollbar">
-              {quickEmojis.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => {
-                    setMessageInput(prev => prev + emoji);
-                  }}
-                  className="p-2 hover:bg-neutral-800 rounded-xl text-base transition-transform active:scale-125 cursor-pointer"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Chat Input Bar (Sleek pill matching reference) */}
-          <div className="p-3 sm:p-4 bg-gradient-to-t from-neutral-950 via-neutral-950/95 to-transparent shrink-0">
-            <form
-              onSubmit={handleSendMessage}
-              className="flex items-center gap-2 bg-neutral-900/95 border border-neutral-800 rounded-2xl p-2 pl-3 shadow-2xl focus-within:border-emerald-500/50 transition-all relative z-50"
-            >
-              {/* Hidden File Input */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.rar"
-                onChange={handleFileChange}
-              />
-
-              {/* Attach File Button */}
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="p-2 text-neutral-400 hover:text-emerald-400 hover:bg-neutral-800/80 rounded-xl transition-all cursor-pointer active:scale-95 shrink-0"
-                title="Anexar Imagem ou Documento"
-              >
-                <Paperclip className="w-4 h-4" />
-              </button>
-
-              {/* Quick Emoji Toggle Button */}
-              <button
-                type="button"
-                onClick={() => setShowEmojiPicker(prev => !prev)}
-                className={`p-2 rounded-xl transition-all cursor-pointer active:scale-95 shrink-0 ${
-                  showEmojiPicker 
-                    ? 'bg-emerald-500/20 text-emerald-400' 
-                    : 'text-neutral-400 hover:text-emerald-400 hover:bg-neutral-800/80'
-                }`}
-                title="Inserir Emoji"
-              >
-                <Smile className="w-4 h-4" />
-              </button>
-
-              {/* Text Input */}
-              <input
-                type="text"
-                placeholder={`Escreva uma mensagem para ${activeContact.name}...`}
-                value={messageInput}
-                onChange={(e) => setMessageInput(e.target.value)}
-                className="flex-1 bg-transparent text-xs sm:text-sm text-neutral-100 placeholder-neutral-500 outline-none px-2 py-1 min-w-0"
-              />
-
-              {/* Send Button */}
-              <button
-                type="submit"
-                disabled={!messageInput.trim() && !selectedFile}
-                className={`p-2.5 rounded-xl font-bold transition-all flex items-center justify-center cursor-pointer active:scale-95 shrink-0 ${
-                  messageInput.trim() || selectedFile
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-neutral-950 shadow-md shadow-emerald-500/25'
-                    : 'bg-neutral-800/60 text-neutral-600 cursor-not-allowed'
-                }`}
-                title="Enviar Mensagem"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-neutral-500 space-y-3 bg-[#050806]">
-          <div className="w-14 h-14 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center shadow-md">
-            <MessageSquare className="w-7 h-7 text-neutral-600" />
-          </div>
-          <h3 className="text-sm font-bold text-neutral-300">Selecione uma conversa</h3>
-          <p className="text-xs text-neutral-500 max-w-xs leading-relaxed">
-            Escolha um colega ou professor na lista ao lado para iniciar um chat privado da turma.
-          </p>
-        </div>
-      )}
-
-      {/* Educational Call Modal */}
-      <AnimatePresence>
-        {showCallModal && activeContact && (
-          <div className="fixed inset-0 z-[400] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="max-w-md w-full bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-2xl relative space-y-4 text-neutral-200"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white">Chamada Escolar Monitorada</h3>
-                    <p className="text-[10px] text-neutral-400 font-mono">Canal Pedagógico Athenas</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCallModal(false)}
-                  className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-neutral-950 border border-neutral-800 text-center space-y-3">
-                <div className="w-14 h-14 rounded-full bg-neutral-850 border border-neutral-750 text-emerald-400 font-bold text-lg mx-auto flex items-center justify-center">
-                  {activeContact.name.substring(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <h4 className="text-sm font-extrabold text-white">{activeContact.name}</h4>
-                  <p className="text-xs text-emerald-400 mt-0.5">Disponível na plataforma da turma</p>
-                </div>
-                <p className="text-[11px] text-neutral-400 leading-relaxed">
-                  As chamadas entre membros da comunidade escolar são pedagógicas e supervisionadas para a segurança e monitoramento contínuo dos responsáveis e professores.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    alert(`Iniciando solicitação de chamada de áudio com ${activeContact.name}...`);
-                    setShowCallModal(false);
-                  }}
-                  className="p-3 rounded-2xl bg-neutral-800 hover:bg-neutral-750 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <Phone className="w-4 h-4 text-emerald-400" />
-                  <span>Áudio</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    alert(`Iniciando solicitação de chamada de vídeo com ${activeContact.name}...`);
-                    setShowCallModal(false);
-                  }}
-                  className="p-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-emerald-500/20"
-                >
-                  <Video className="w-4 h-4 stroke-[2.5]" />
-                  <span>Vídeo</span>
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Lightbox Modal for Image Preview */}
+      {/* ==================== IMAGE LIGHTBOX ==================== */}
       <AnimatePresence>
         {viewingImage && (
-          <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+          <div
+            onClick={() => setViewingImage(null)}
+            className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/92 backdrop-blur-md"
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              onClick={(e) => e.stopPropagation()}
               className="relative max-w-4xl w-full max-h-[90vh] flex flex-col items-center justify-center"
             >
               <button
                 type="button"
                 onClick={() => setViewingImage(null)}
-                className="absolute top-2 right-2 p-2 rounded-xl bg-neutral-900/80 hover:bg-neutral-800 text-white z-10"
+                aria-label="Fechar imagem"
+                className="absolute top-2 right-2 w-9 h-9 rounded-full ac-glass text-white grid place-items-center z-10 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
               <img
                 src={viewingImage}
-                alt="Imagem Expandida"
-                className="max-h-[85vh] max-w-full object-contain rounded-2xl border border-neutral-800 shadow-2xl"
+                alt="Imagem expandida"
+                className="max-h-[85vh] max-w-full object-contain rounded-2xl"
               />
             </motion.div>
           </div>

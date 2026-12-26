@@ -498,30 +498,30 @@ export default function StudyMusicPlayer({ isOpen, onClose }: StudyMusicPlayerPr
             ) : (
               <div 
                 id="study-music-mini-player"
-                className="w-full bg-gradient-to-b from-neutral-900/95 to-neutral-950/95 border border-emerald-500/30 rounded-2xl p-2 shadow-lg flex flex-col items-center gap-1.5 text-white animate-fadeIn"
+                className="w-full max-w-[44px] mx-auto bg-neutral-900/95 border border-emerald-500/30 rounded-xl p-1.5 shadow-md flex flex-col items-center gap-1 text-white"
               >
                 <button 
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('open-study-music-player'))}
-                  className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 cursor-pointer animate-spin" 
+                  className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 cursor-pointer animate-spin" 
                   style={{ animationDuration: '6s' }}
                   title={`Música: ${activeTrack.title}`}
                 >
-                  <Disc className="w-4 h-4" />
+                  <Disc className="w-3.5 h-3.5" />
                 </button>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center justify-center gap-0.5">
                   <button 
                     type="button"
                     onClick={togglePlay} 
-                    className="p-1 bg-neutral-850 hover:bg-neutral-800 text-neutral-200 rounded-lg cursor-pointer border border-neutral-750"
+                    className="p-1 bg-neutral-850 hover:bg-neutral-800 text-neutral-200 rounded-md cursor-pointer"
                     title={isPlaying ? "Pausar áudio" : "Tocar áudio"}
                   >
-                    {isPlaying ? <Pause className="w-3 h-3 text-emerald-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
+                    {isPlaying ? <Pause className="w-2.5 h-2.5 text-emerald-400" /> : <Play className="w-2.5 h-2.5 text-emerald-400" />}
                   </button>
                   <button 
                     type="button"
                     onClick={handleStopAndClose} 
-                    className="p-1 hover:bg-neutral-850 text-neutral-400 hover:text-red-400 rounded-lg cursor-pointer" 
+                    className="p-1 hover:bg-neutral-850 text-neutral-400 hover:text-red-400 rounded-md cursor-pointer" 
                     title="Fechar música"
                   >
                     <X className="w-3 h-3" />

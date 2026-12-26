@@ -2640,53 +2640,68 @@ export default function StudentDashboard({
     <div className="h-screen w-full overflow-hidden bg-[#0B0F0E] text-[#F1F5F3] font-sans flex relative">
       {/* Modern Sidebar for desktop */}
       {!isExamActive && (
+        <>
         <aside 
           ref={sidebarRef}
           id="dashboard-sidebar" 
           data-collapsed={isSidebarCollapsed}
           className={`${
-            isSidebarCollapsed ? 'w-24 px-2.5 py-6' : 'w-64 p-6'
-          } h-screen max-h-screen border-r border-[#27322D] bg-[#111715] hidden md:flex flex-col shrink-0 justify-between z-30 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-neutral-800/70 scrollbar-track-transparent hover:scrollbar-thumb-neutral-700 transition-all duration-300`}
+            isSidebarCollapsed ? 'w-[68px] px-2 py-2.5' : 'w-64 p-6'
+          } h-screen max-h-screen border-r border-[#27322D] bg-[#111715] hidden md:flex flex-col shrink-0 justify-between z-30 overflow-hidden transition-[width,padding] duration-200 ease-out`}
         >
-        <div className={hideTopBrand ? "space-y-4" : "space-y-8"}>
-          {!hideTopBrand && (
-            <div className={`sidebar-top-brand flex ${isSidebarCollapsed ? 'flex-col items-center gap-4' : 'items-center justify-between gap-2 animate-fadeIn'}`}>
-              <div className={`flex ${isSidebarCollapsed ? 'flex-col items-center' : 'items-center'} gap-3`}>
-                <div className="w-11 h-11 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden">
+        <div className={isSidebarCollapsed ? 'flex flex-col items-center space-y-2 shrink-0 w-full' : (hideTopBrand ? 'space-y-4 shrink-0 w-full' : 'space-y-7 shrink-0 w-full')}>
+          {!hideTopBrand ? (
+            <div className={`sidebar-top-brand w-full flex ${isSidebarCollapsed ? 'justify-center' : 'items-center justify-between gap-2'}`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`${isSidebarCollapsed ? 'w-9 h-9 rounded-xl' : 'w-11 h-11 rounded-2xl'} bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 overflow-hidden transition-all duration-200`}>
                   <img
                     src="https://res.cloudinary.com/dqx8p8orf/image/upload/f_auto/q_auto/gallery_image_20260927_114822-sem-mexer-em-mais-nada-nesse-boneco-mantenha-a-con-removebg-preview_3_ewaz6x.png"
                     alt="Logo"
                     referrerPolicy="no-referrer"
-                    className="w-14 h-14 max-w-none object-contain select-none"
+                    className={`${isSidebarCollapsed ? 'w-11 h-11' : 'w-14 h-14'} max-w-none object-contain select-none`}
                   />
                 </div>
                 {!isSidebarCollapsed && (
-                  <div className="animate-fadeIn">
-                    <h1 className="text-base font-bold text-neutral-100 font-display">Athenas</h1>
-                    <span className="text-[9px] text-emerald-400 font-mono tracking-wider uppercase font-semibold">Portal do Aluno</span>
+                  <div className="min-w-0 truncate">
+                    <h1 className="text-base font-bold text-neutral-100 font-display truncate">Athenas</h1>
+                    <span className="text-[9px] text-emerald-400 font-mono tracking-wider uppercase font-semibold block truncate">Portal do Aluno</span>
                   </div>
                 )}
               </div>
 
-              <button
-                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="p-1.5 rounded-lg border border-neutral-850 bg-neutral-900/50 text-neutral-450 hover:text-emerald-400 hover:border-emerald-500/25 transition-all cursor-pointer shrink-0"
-                title={isSidebarCollapsed ? "Expandir menu" : "Recolher menu"}
-              >
-                {isSidebarCollapsed ? (
-                  <ChevronRight className="w-3.5 h-3.5" />
-                ) : (
+              {!isSidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarCollapsed(true)}
+                  className="p-1.5 rounded-lg border border-neutral-850 bg-neutral-900/60 text-neutral-400 hover:text-emerald-400 hover:border-emerald-500/30 transition-colors cursor-pointer shrink-0"
+                  title="Recolher menu"
+                  aria-label="Recolher menu"
+                >
                   <ChevronLeft className="w-3.5 h-3.5" />
-                )}
-              </button>
+                </button>
+              )}
             </div>
+          ) : (
+            !isSidebarCollapsed && (
+              <div className="w-full flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarCollapsed(true)}
+                  className="p-1.5 rounded-lg border border-neutral-850 bg-neutral-900/60 text-neutral-400 hover:text-emerald-400 hover:border-emerald-500/30 transition-colors cursor-pointer shrink-0"
+                  title="Recolher menu"
+                  aria-label="Recolher menu"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )
           )}
 
-          <div className="space-y-1.5">
-            {isSidebarCollapsed && (
-              <div className="border-b border-emerald-950/25 my-3 mx-2" />
-            )}
-            
+          {isSidebarCollapsed && !hideTopBrand && (
+            <div className="w-7 border-b border-[#27322D]" />
+          )}
+
+          <nav className={`w-full ${isSidebarCollapsed ? 'flex flex-col items-center space-y-1' : 'space-y-1.5'}`}>
             {/* Athenas AI Tab (1st place with green border emphasis) */}
             <button
               id="student-tab-chat"
@@ -2699,75 +2714,82 @@ export default function StudentDashboard({
                 setStudyExamContent(undefined);
                 setActiveTab('wsm_athenas');
               }}
+              title="Athenas AI"
+              aria-label="Athenas AI"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1 relative' 
+                  ? 'w-9 h-9 flex items-center justify-center relative shrink-0' 
                   : 'w-full flex items-center justify-between px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'wsm_athenas'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/60 font-bold shadow-[0_0_14px_rgba(30, 185, 150,0.12)]'
-                  : 'bg-emerald-500/[0.04] text-neutral-300 border-emerald-500/40 hover:bg-emerald-500/10 hover:border-emerald-500/70 hover:text-white shadow-[0_0_10px_rgba(30, 185, 150,0.04)]'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/60 font-bold shadow-[0_0_14px_rgba(30,185,150,0.12)]'
+                  : 'bg-emerald-500/[0.04] text-neutral-300 border-emerald-500/40 hover:bg-emerald-500/10 hover:border-emerald-500/70 hover:text-white shadow-[0_0_10px_rgba(30,185,150,0.04)]'
               }`}
             >
-              <div className={`${isSidebarCollapsed ? 'flex flex-col items-center gap-1' : 'flex items-center gap-3'}`}>
-                <div className={`${isSidebarCollapsed ? 'w-6 h-6' : 'w-5 h-5'} flex items-center justify-center shrink-0 overflow-hidden relative`}>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-5 h-5 flex items-center justify-center shrink-0 overflow-hidden">
                   <img
                     src="https://res.cloudinary.com/dqx8p8orf/image/upload/f_auto/q_auto/gallery_image_20260927_114822-sem-mexer-em-mais-nada-nesse-boneco-mantenha-a-con-removebg-preview_3_ewaz6x.png"
                     alt="Mascote"
                     referrerPolicy="no-referrer"
                     className="w-7 h-7 max-w-none object-contain select-none opacity-90"
                   />
-                  {isSidebarCollapsed && (
-                    <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-emerald-450 animate-pulse border border-neutral-950" />
-                  )}
                 </div>
-                <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full text-center' : 'truncate'}>
-                  Athenas AI
-                </span>
+                {!isSidebarCollapsed && <span className="truncate">Athenas AI</span>}
               </div>
-              {!isSidebarCollapsed && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-450 animate-pulse" />
+              {isSidebarCollapsed ? (
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-pulse border border-[#111715]" />
+              ) : (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-450 animate-pulse shrink-0" />
               )}
             </button>
 
             <button
               id="student-tab-inicio"
               onClick={() => handleTabClick('inicio')}
+              title="Início"
+              aria-label="Início"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'inicio'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <Home className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Início</span>
+              <Home className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Início</span>}
             </button>
 
             {/* Mural de Avisos Tab */}
             <button
               id="student-tab-mural"
               onClick={() => handleTabClick('mural')}
+              title="Mural"
+              aria-label="Mural"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1 relative' 
+                  ? 'w-9 h-9 flex items-center justify-center relative shrink-0' 
                   : 'w-full flex items-center justify-between px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'mural'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <div className={`flex ${isSidebarCollapsed ? 'flex-col items-center gap-1' : 'items-center gap-3'}`}>
-                <Megaphone className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-                <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Mural</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <Megaphone className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+                {!isSidebarCollapsed && <span className="truncate">Mural</span>}
               </div>
               {dbAnnouncements.length > 0 && activeTab !== 'mural' && (
-                <span className="min-w-[18px] h-[18px] px-1 bg-amber-500 text-neutral-950 text-[10px] font-black rounded-full flex items-center justify-center border border-neutral-950 font-mono leading-none">
-                  {dbAnnouncements.length}
+                <span className={`${
+                  isSidebarCollapsed 
+                    ? 'absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 text-[8.5px]' 
+                    : 'min-w-[18px] h-[18px] px-1 text-[10px]'
+                } bg-amber-500 text-neutral-950 font-black rounded-full flex items-center justify-center border border-[#111715] font-mono leading-none`}>
+                  {dbAnnouncements.length > 99 ? '99+' : dbAnnouncements.length}
                 </span>
               )}
             </button>
@@ -2776,47 +2798,48 @@ export default function StudentDashboard({
             <button
               id="student-tab-calendario"
               onClick={() => handleTabClick('calendario')}
+              title="Calendário"
+              aria-label="Calendário"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'calendario'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <Calendar className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Calendário</span>
+              <Calendar className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Calendário</span>}
             </button>
 
             {/* Conversas Tab */}
             <button
               id="student-tab-conversas"
               onClick={() => handleTabClick('conversas')}
+              title="Conversas"
+              aria-label="Conversas"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1 relative' 
+                  ? 'w-9 h-9 flex items-center justify-center relative shrink-0' 
                   : 'w-full flex items-center justify-between px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'conversas'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <div className={`flex ${isSidebarCollapsed ? 'flex-col items-center gap-1' : 'items-center gap-3'}`}>
-                <div className="relative">
-                  <MessageSquare className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-                  {isSidebarCollapsed && unreadChatCount > 0 && activeTab !== 'conversas' && (
-                    <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 bg-emerald-500 text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-neutral-950 shadow-lg shadow-emerald-500/40 z-20 animate-pulse font-mono leading-none">
-                      {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                    </span>
-                  )}
-                </div>
-                <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Conversas</span>
+              <div className="flex items-center gap-3 min-w-0">
+                <MessageSquare className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+                {!isSidebarCollapsed && <span className="truncate">Conversas</span>}
               </div>
-              {!isSidebarCollapsed && unreadChatCount > 0 && activeTab !== 'conversas' && (
-                <span className="min-w-[20px] h-5 px-1.5 bg-emerald-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-neutral-950 shadow-md shadow-emerald-500/30 animate-pulse font-mono leading-none">
+              {unreadChatCount > 0 && activeTab !== 'conversas' && (
+                <span className={`${
+                  isSidebarCollapsed
+                    ? 'absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 text-[8.5px]'
+                    : 'min-w-[20px] h-5 px-1.5 text-[10px]'
+                } bg-emerald-500 text-white font-black rounded-full flex items-center justify-center border border-[#111715] shadow-md shadow-emerald-500/30 animate-pulse font-mono leading-none`}>
                   {unreadChatCount > 99 ? '99+' : unreadChatCount}
                 </span>
               )}
@@ -2826,72 +2849,80 @@ export default function StudentDashboard({
             <button
               id="student-tab-caderno"
               onClick={() => handleTabClick('caderno')}
+              title="Caderno"
+              aria-label="Caderno"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'caderno'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.1)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <BookOpen className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Caderno</span>
+              <BookOpen className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Caderno</span>}
             </button>
 
-            {/* NEW Simulados Tab */}
+            {/* Simulados Tab */}
             <button
               id="student-tab-simulados"
               onClick={() => handleTabClick('simulados')}
+              title="Simulados"
+              aria-label="Simulados"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'simulados'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <ClipboardList className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Simulados</span>
+              <ClipboardList className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Simulados</span>}
             </button>
 
-            {/* NEW Meu Progresso Tab */}
+            {/* Meu Progresso Tab */}
             <button
               id="student-tab-progresso"
               onClick={() => handleTabClick('progresso')}
+              title="Meu Progresso"
+              aria-label="Meu Progresso"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'progresso'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <TrendingUp className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Meu Progresso</span>
+              <TrendingUp className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Meu Progresso</span>}
             </button>
 
-            {/* NEW Jornada & Conquistas Tab */}
+            {/* Jornada & Conquistas Tab */}
             <button
               id="student-tab-conquistas"
               onClick={() => handleTabClick('conquistas')}
+              title="Conquistas"
+              aria-label="Conquistas"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer ${
+              } rounded-xl font-semibold transition-colors border cursor-pointer ${
                 activeTab === 'conquistas'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/15 font-bold shadow-[0_0_12px_rgba(30, 185, 150,0.03)]'
-                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25 font-bold'
+                  : 'bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200'
               }`}
             >
-              <Award className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Conquistas</span>
+              <Award className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Conquistas</span>}
             </button>
 
             {/* Ouvir música ambiente Tab */}
@@ -2900,82 +2931,89 @@ export default function StudentDashboard({
               onClick={() => {
                 window.dispatchEvent(new CustomEvent('open-study-music-player'));
               }}
+              title="Ouvir música ambiente"
+              aria-label="Ouvir música ambiente"
               className={`${
                 isSidebarCollapsed 
-                  ? 'w-full flex flex-col items-center justify-center py-2 px-1 text-[10px] text-center gap-1' 
+                  ? 'w-9 h-9 flex items-center justify-center shrink-0' 
                   : 'w-full flex items-center gap-3 px-3.5 py-2.5 text-xs'
-              } rounded-xl font-semibold transition-all border cursor-pointer bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/40 hover:text-neutral-200`}
+              } rounded-xl font-semibold transition-colors border cursor-pointer bg-transparent text-neutral-400 border-transparent hover:bg-neutral-900/50 hover:text-neutral-200`}
             >
-              <Headphones className={`${isSidebarCollapsed ? 'w-5 h-5' : 'w-4 h-4'} text-emerald-400`} />
-              <span className={isSidebarCollapsed ? 'text-[9.5px] font-medium leading-normal tracking-wide block truncate w-full' : 'truncate'}>Ouvir música ambiente</span>
+              <Headphones className={`${isSidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-4 h-4'} text-emerald-400 shrink-0`} />
+              {!isSidebarCollapsed && <span className="truncate">Ouvir música ambiente</span>}
             </button>
-          </div>
+          </nav>
         </div>
 
         {/* Music Player Mini Card in Sidebar (above footer) */}
-        <div id="sidebar-music-slot" data-collapsed={isSidebarCollapsed} className="w-full mt-auto mb-3 empty:hidden transition-all duration-300"></div>
+        <div id="sidebar-music-slot" data-collapsed={isSidebarCollapsed} className="w-full mt-auto mb-1.5 empty:hidden"></div>
 
-        <div className="border-t border-neutral-900 pt-4 space-y-3 shrink-0">
+        <div className={`border-t border-[#27322D]/80 shrink-0 w-full ${isSidebarCollapsed ? 'pt-2' : 'pt-3'}`}>
           {!isSidebarCollapsed ? (
-            <div className="animate-fadeIn">
-              <div className="flex gap-2 w-full">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSettingsOpen(true);
-                    setActiveSettingsTab('profile');
-                    setGmailStatus(null);
-                  }}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-neutral-850 hover:text-emerald-400 border border-neutral-850 hover:border-emerald-500/25 rounded-xl transition-all text-[11px] font-semibold cursor-pointer"
-                  title="Configurar Perfil"
-                >
-                  <Settings className="w-3.5 h-3.5 text-emerald-450 animate-spin-slow" />
-                  <span>Ajustes</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-red-950/20 hover:text-red-400 border border-neutral-850 hover:border-red-950/35 rounded-xl transition-all text-[11px] font-semibold cursor-pointer"
-                  title="Sair do Portal"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sair</span>
-                </button>
-              </div>
+            <div className="flex gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSettingsOpen(true);
+                  setActiveSettingsTab('profile');
+                  setGmailStatus(null);
+                }}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-neutral-850 hover:text-emerald-400 border border-neutral-850 hover:border-emerald-500/25 rounded-xl transition-colors text-[11px] font-semibold cursor-pointer"
+                title="Configurar Perfil"
+              >
+                <Settings className="w-3.5 h-3.5 text-emerald-450" />
+                <span>Ajustes</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-red-950/20 hover:text-red-400 border border-neutral-850 hover:border-red-950/35 rounded-xl transition-colors text-[11px] font-semibold cursor-pointer"
+                title="Sair do Portal"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sair</span>
+              </button>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex justify-center" title={profile ? profile.nome_completo : email}>
-                <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-center font-bold font-display text-[11px] text-emerald-400 uppercase">
-                  {(profile ? profile.nome_completo : email).substring(0, 2).toUpperCase()}
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 w-full px-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSettingsOpen(true);
-                    setActiveSettingsTab('profile');
-                    setGmailStatus(null);
-                  }}
-                  className="w-full flex justify-center p-2.5 bg-neutral-900 hover:bg-neutral-850 hover:text-emerald-400 border border-neutral-850 rounded-xl transition-all cursor-pointer"
-                  title="Configurações"
-                >
-                  <Settings className="w-4 h-4 text-emerald-450" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="w-full flex justify-center p-2.5 bg-neutral-900 hover:bg-red-950/20 hover:text-red-400 border border-neutral-850 hover:border-red-950/35 rounded-xl transition-all cursor-pointer"
-                  title="Sair do Portal"
-                >
-                  <LogOut className="w-4 h-4 text-neutral-400" />
-                </button>
-              </div>
+            <div className="flex flex-col items-center gap-1 w-full">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSettingsOpen(true);
+                  setActiveSettingsTab('profile');
+                  setGmailStatus(null);
+                }}
+                className="w-9 h-9 flex items-center justify-center bg-neutral-900/70 hover:bg-neutral-850 text-emerald-400 border border-neutral-850 hover:border-emerald-500/30 rounded-xl transition-colors cursor-pointer"
+                title="Ajustes"
+                aria-label="Ajustes"
+              >
+                <Settings className="w-[17px] h-[17px]" />
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-9 h-9 flex items-center justify-center bg-neutral-900/70 hover:bg-red-950/25 text-neutral-400 hover:text-red-400 border border-neutral-850 hover:border-red-950/35 rounded-xl transition-colors cursor-pointer"
+                title="Sair do Portal"
+                aria-label="Sair do Portal"
+              >
+                <LogOut className="w-[17px] h-[17px]" />
+              </button>
             </div>
           )}
         </div>
       </aside>
+        {isSidebarCollapsed && (
+          <button
+            type="button"
+            onClick={() => setIsSidebarCollapsed(false)}
+            className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg border border-[#27322D] bg-[#111715]/95 backdrop-blur-sm text-neutral-400 hover:text-emerald-400 hover:border-emerald-500/40 hover:bg-[#161f1b] shadow-lg shadow-black/40 transition-colors cursor-pointer absolute left-[76px] top-3.5 z-[60]"
+            title="Expandir menu"
+            aria-label="Expandir menu"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        )}
+        </>
       )}
 
       {/* Main View Area */}
@@ -2985,7 +3023,7 @@ export default function StudentDashboard({
           : activeTab === 'wsm_athenas'
             ? 'p-2 md:p-4 max-w-none relative z-50'
             : activeTab === 'conversas'
-              ? 'p-2 sm:p-3 md:p-4 max-w-none h-full overflow-hidden'
+              ? 'p-0 max-w-none h-full overflow-hidden bg-black'
               : 'p-4 md:p-8 max-w-7xl'
       } w-full ${activeTab === 'wsm_athenas' ? 'relative z-50' : 'z-10'}`}>
         
@@ -3215,6 +3253,7 @@ export default function StudentDashboard({
               currentUserRole="student"
               userTurma={activeTurma || profile?.turma || ''}
               onBackToHome={() => handleTabClick('inicio')}
+              sidebarCollapsed={isSidebarCollapsed}
             />
           </div>
         ) : activeTab === 'caderno' ? (

@@ -69,7 +69,7 @@ export interface BadgeItem {
   name: string;
   desc: string;
   rarity: 'Comum' | 'Rara' | 'Épica' | 'Lendária';
-  category: 'simulados' | 'constancia' | 'ia' | 'cadernos' | 'disciplinas' | 'geral';
+  category: 'simulados' | 'constancia' | 'ia' | 'cadernos' | 'geral';
   xpReward: number;
   iconType: string;
   calcProgress: (data: any) => { current: number; max: number; isUnlocked: boolean };
@@ -93,7 +93,7 @@ export interface PlatformStudentRank {
   rank?: number;
 }
 
-// 37 Extensas Conquistas Estruturadas (Calculadas 100% com Dados Reais do Aluno)
+// 32 Conquistas Estruturadas (Calculadas 100% com Dados Reais do Aluno)
 const ALL_BADGES: BadgeItem[] = [
   {
     id: 'first_simulado',
@@ -175,7 +175,7 @@ const ALL_BADGES: BadgeItem[] = [
   },
   {
     id: 'trinca_dizes',
-    name: 'Trinca de Dizes',
+    name: 'Trinca de Dez',
     desc: 'Obtenha 3 notas 10,0 consecutivas em simulados.',
     rarity: 'Lendária',
     category: 'simulados',
@@ -196,93 +196,15 @@ const ALL_BADGES: BadgeItem[] = [
     name: 'Especialista em Biologia',
     desc: 'Alcance 85% de taxa de acerto nos simulados de Biologia.',
     rarity: 'Rara',
-    category: 'disciplinas',
+    category: 'simulados',
     xpReward: 150,
     iconType: 'flask',
     calcProgress: (d) => {
-      const bioSubs = (d.submissions || []).filter((s: any) => (s.subject || s.mock_exam_title || '').toLowerCase().includes('biologia'));
+      const subs = d.submissions || [];
       let totalQ = 0; let totalC = 0;
-      bioSubs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
+      subs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
       const acc = totalQ > 0 ? Math.round((totalC / totalQ) * 100) : 0;
-      return { current: Math.min(85, acc), max: 85, isUnlocked: acc >= 85 };
-    }
-  },
-  {
-    id: 'esp_quimica',
-    name: 'Mestre da Química',
-    desc: 'Alcance 85% de taxa de acerto nos simulados de Química.',
-    rarity: 'Rara',
-    category: 'disciplinas',
-    xpReward: 150,
-    iconType: 'flask',
-    calcProgress: (d) => {
-      const qSubs = (d.submissions || []).filter((s: any) => (s.subject || s.mock_exam_title || '').toLowerCase().includes('química') || (s.subject || s.mock_exam_title || '').toLowerCase().includes('quimica'));
-      let totalQ = 0; let totalC = 0;
-      qSubs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
-      const acc = totalQ > 0 ? Math.round((totalC / totalQ) * 100) : 0;
-      return { current: Math.min(85, acc), max: 85, isUnlocked: acc >= 85 };
-    }
-  },
-  {
-    id: 'esp_fisica',
-    name: 'Físico Quântico',
-    desc: 'Alcance 85% de taxa de acerto nos simulados de Física.',
-    rarity: 'Rara',
-    category: 'disciplinas',
-    xpReward: 150,
-    iconType: 'flask',
-    calcProgress: (d) => {
-      const fSubs = (d.submissions || []).filter((s: any) => (s.subject || s.mock_exam_title || '').toLowerCase().includes('física') || (s.subject || s.mock_exam_title || '').toLowerCase().includes('fisica'));
-      let totalQ = 0; let totalC = 0;
-      fSubs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
-      const acc = totalQ > 0 ? Math.round((totalC / totalQ) * 100) : 0;
-      return { current: Math.min(85, acc), max: 85, isUnlocked: acc >= 85 };
-    }
-  },
-  {
-    id: 'esp_matematica',
-    name: 'Calculadora Humana',
-    desc: 'Alcance 85% de taxa de acerto nos simulados de Matemática.',
-    rarity: 'Rara',
-    category: 'disciplinas',
-    xpReward: 150,
-    iconType: 'flask',
-    calcProgress: (d) => {
-      const mSubs = (d.submissions || []).filter((s: any) => (s.subject || s.mock_exam_title || '').toLowerCase().includes('matemática') || (s.subject || s.mock_exam_title || '').toLowerCase().includes('matematica'));
-      let totalQ = 0; let totalC = 0;
-      mSubs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
-      const acc = totalQ > 0 ? Math.round((totalC / totalQ) * 100) : 0;
-      return { current: Math.min(85, acc), max: 85, isUnlocked: acc >= 85 };
-    }
-  },
-  {
-    id: 'esp_historia',
-    name: 'Historiador Athenas',
-    desc: 'Alcance 85% de taxa de acerto na disciplina de História.',
-    rarity: 'Rara',
-    category: 'disciplinas',
-    xpReward: 150,
-    iconType: 'flask',
-    calcProgress: (d) => {
-      const hSubs = (d.submissions || []).filter((s: any) => (s.subject || s.mock_exam_title || '').toLowerCase().includes('história') || (s.subject || s.mock_exam_title || '').toLowerCase().includes('historia'));
-      let totalQ = 0; let totalC = 0;
-      hSubs.forEach((s: any) => { totalQ += Number(s.total_questions) || 0; totalC += Number(s.correct_count) || 0; });
-      const acc = totalQ > 0 ? Math.round((totalC / totalQ) * 100) : 0;
-      return { current: Math.min(85, acc), max: 85, isUnlocked: acc >= 85 };
-    }
-  },
-  {
-    id: 'poliglota_cientifico',
-    name: 'Poliglota Científico',
-    desc: 'Responda simulados de pelo menos 4 disciplinas diferentes.',
-    rarity: 'Comum',
-    category: 'disciplinas',
-    xpReward: 100,
-    iconType: 'layers',
-    calcProgress: (d) => {
-      const subjs = new Set((d.submissions || []).map((s: any) => s.subject || s.mock_exam_title || 'Geral'));
-      const count = subjs.size;
-      return { current: Math.min(4, count), max: 4, isUnlocked: count >= 4 };
+      return { current: Math.min(85, acc), max: 85, isUnlocked: totalQ > 0 && acc >= 85 };
     }
   },
   {
@@ -691,14 +613,31 @@ export default function StudentAchievements({
         });
       } catch {}
 
-      // B) Count Chat Queries to Athenas AI
+      // B) Count Chat Queries to Athenas AI (Supabase first, localStorage fallback)
       try {
         let count = 0;
-        const chatKey = `athenas_chat_history_${cleanEmail}`;
-        const rawChat = localStorage.getItem(chatKey);
-        if (rawChat) {
-          const parsed = JSON.parse(rawChat);
-          if (Array.isArray(parsed)) count = parsed.filter((m: any) => m.sender === 'user').length;
+        const { data: sessions } = await supabase
+          .from('wsm_chat_sessions')
+          .select('id')
+          .ilike('user_email', cleanEmail);
+
+        if (sessions && sessions.length > 0) {
+          const sessionIds = sessions.map((s: any) => s.id);
+          const { data: msgData } = await supabase
+            .from('wsm_chat_messages')
+            .select('id')
+            .eq('role', 'user')
+            .in('session_id', sessionIds);
+          if (msgData) count = msgData.length;
+        }
+
+        if (count === 0) {
+          const chatKey = `athenas_chat_history_${cleanEmail}`;
+          const rawChat = localStorage.getItem(chatKey);
+          if (rawChat) {
+            const parsed = JSON.parse(rawChat);
+            if (Array.isArray(parsed)) count = parsed.filter((m: any) => m.sender === 'user' || m.role === 'user').length;
+          }
         }
         setChatQueriesCount(count);
       } catch {}
@@ -881,8 +820,8 @@ export default function StudentAchievements({
     if (currentLevel < 5) return 'Aspirante Athenas';
     if (currentLevel < 10) return 'Estudante Dedicado';
     if (currentLevel < 20) return 'Investigador Científico';
-    if (currentLevel < 30) return 'Estrategista do ENEM';
-    if (currentLevel < 40) return 'Especialista das Ciências';
+    if (currentLevel < 30) return 'Estrategista da Biologia';
+    if (currentLevel < 40) return 'Especialista em Biologia';
     if (currentLevel < 50) return 'Mestre da Sabedoria';
     return 'Erudito Athenas Supremo';
   }, [totalXP, currentLevel]);

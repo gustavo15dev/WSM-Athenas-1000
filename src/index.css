@@ -523,3 +523,119 @@ mjx-assistive-mml mjx-container {
 [vw-plugin-wrapper] {
   z-index: 99999999 !important;
 }
+
+/* ========================================================
+   CLASS CHAT (CONVERSAS) — EXACT HTML DESIGN HELPERS
+   ======================================================== */
+.ac-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.ac-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.ac-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ac-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.ac-glass {
+  background: rgba(30, 33, 32, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px -12px rgba(0, 0, 0, 0.75);
+}
+
+.ac-glass-pop {
+  background: rgba(34, 37, 36, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 16px 40px -12px rgba(0, 0, 0, 0.8);
+}
+
+.ac-glass-sheet {
+  background: rgba(28, 31, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+@keyframes ac-pop-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.ac-animate-pop {
+  animation: ac-pop-in 0.22s cubic-bezier(0.25, 0.9, 0.3, 1) both;
+}
+
+@keyframes ac-slide-in {
+  from { transform: translateX(6%); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+.ac-animate-slide {
+  animation: ac-slide-in 0.35s cubic-bezier(0.25, 0.9, 0.3, 1) both;
+}
+
+.ac-ease {
+  transition-timing-function: cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+.ac-bubble-me::selection,
+.ac-bubble-me *::selection {
+  background-color: #03231b !important;
+  color: #f2f5f4 !important;
+}
+
+.ac-bubble-them::selection,
+.ac-bubble-them *::selection {
+  background-color: rgba(46, 230, 200, 0.35) !important;
+  color: #ffffff !important;
+}
+
+@keyframes ac-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.82);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.03);
+  }
+  78% {
+    transform: translateY(1px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ac-bubble-pop {
+  animation: ac-bubble-pop 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+  transform-origin: bottom right;
+}
+
+.ac-ios-ease {
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ac-send-spring {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ac-swipe-row-gone {
+  opacity: 0 !important;
+  transition: height 0.3s ease, opacity 0.3s ease !important;
+  overflow: hidden !important;
+}
