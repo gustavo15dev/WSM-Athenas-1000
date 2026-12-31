@@ -68,21 +68,9 @@ export default function StudentAnnouncements({
   teachers = []
 }: StudentAnnouncementsProps) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [filteredTeachers, setFilteredTeachers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<AnnouncementFilter>('all');
-
-  // Keep track of virtual likes locally
-  const [virtualLikes, setVirtualLikes] = useState<{ [key: string]: boolean }>(() => {
-    const initial: { [key: string]: boolean } = {};
-    teachers.forEach((teacher, index) => {
-      const annId = `welcome-ann-${teacher.id || index}`;
-      const likedKey = `liked_${annId}_${studentEmail.toLowerCase()}`;
-      initial[annId] = localStorage.getItem(likedKey) === 'true';
-    });
-    return initial;
-  });
 
   const fetchAnnouncements = async () => {
     try {
@@ -114,19 +102,14 @@ export default function StudentAnnouncements({
           .filter(Boolean)
       );
 
-      // Filter teachers list to only those teaching the student's virtual classes or cohort
-      const matchedTeachers = (teachers || []).filter((t: any) => {
-        if (!t || !t.email) return false;
+      // Match teachers teaching the student's virtual classes or cohort
+      (teachers || []).forEach((t: any) => {
+        if (!t || !t.email) return;
         const tEmail = t.email.toLowerCase().trim();
-        if (allowedTeacherEmails.has(tEmail)) return true;
         if (studentTurma && Array.isArray(t.anos_lecionados) && t.anos_lecionados.some((a: string) => areTurmasMatching(a, studentTurma))) {
           allowedTeacherEmails.add(tEmail);
-          return true;
         }
-        return false;
       });
-
-      setFilteredTeachers(matchedTeachers);
 
       const vClassIdentifiers = getStudentVirtualClassIdentifiers(emailLower, allVCls || []);
 
@@ -197,31 +180,11 @@ export default function StudentAnnouncements({
     }
   };
 
-  // Dynamically compute display announcements
-  const displayAnnouncements = useMemo(() => {
-    return announcements.length > 0
-      ? announcements
-      : filteredTeachers.map((teacher, index) => {
-          const annId = `welcome-ann-${teacher.id || index}`;
-          const isLiked = virtualLikes[annId];
-          return {
-            id: annId,
-            title: `Boas-vindas ao Portal Athenas!`,
-            content: `Olá, ${studentName}! Seja muito bem-vindo(a) ao portal de estudos Athenas. Sou seu(sua) professor(a) ${teacher.nome_completo || 'Docente'} da disciplina de ${teacher.materia || 'Biologia'}.\n\nEste é o nosso Mural de Avisos em tempo real. Sempre que eu publicar datas de provas físicas, trabalhos práticos ou recados acadêmicos importantes, eles aparecerão aqui para você curtir e confirmar presença! Se prepare para aprender muito neste ano letivo!`,
-            category: 'Geral',
-            teacher_email: teacher.email,
-            teacher_name: teacher.nome_completo || 'Professor(a)',
-            likes_count: isLiked ? 1 : 0,
-            liked_by: isLiked ? [studentEmail.toLowerCase()] : [],
-            created_at: teacher.created_at || new Date().toISOString()
-          } as Announcement;
-        });
-  }, [announcements, filteredTeachers, virtualLikes, studentName, studentEmail]);
-
+  // Display strictly real announcements from wsm_announcements (matching teacher's list)
   const visibleAnnouncements = useMemo(() => {
-    if (categoryFilter === 'all') return displayAnnouncements;
-    return displayAnnouncements.filter((ann) => normalizeCategory(ann.category) === categoryFilter);
-  }, [displayAnnouncements, categoryFilter]);
+    if (categoryFilter === 'all') return announcements;
+    return announcements.filter((ann) => normalizeCategory(ann.category) === categoryFilter);
+  }, [announcements, categoryFilter]);
 
   useEffect(() => {
     fetchAnnouncements();
@@ -231,19 +194,6 @@ export default function StudentAnnouncements({
 
   const handleToggleLike = async (ann: Announcement) => {
     const emailLower = studentEmail.toLowerCase();
-
-    if (ann.id.startsWith('welcome-ann-')) {
-      const likedKey = `liked_${ann.id}_${emailLower}`;
-      const hasLiked = virtualLikes[ann.id];
-      if (hasLiked) {
-        localStorage.removeItem(likedKey);
-        setVirtualLikes((prev) => ({ ...prev, [ann.id]: false }));
-      } else {
-        localStorage.setItem(likedKey, 'true');
-        setVirtualLikes((prev) => ({ ...prev, [ann.id]: true }));
-      }
-      return;
-    }
 
     const likedByArray = ann.liked_by || [];
     const hasLiked = likedByArray.includes(emailLower);
@@ -368,7 +318,7 @@ export default function StudentAnnouncements({
       </div>
 
       {/* Feed Content */}
-      {loading && displayAnnouncements.length === 0 ? (
+      {loading && announcements.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-12 rounded-[20px] bg-white/[0.055] border border-white/[0.06] backdrop-blur-[18px] min-h-[280px]">
           <div className="w-8 h-8 rounded-full border-2 border-[#34c759]/25 border-t-[#34c759] animate-spin mb-4" />
           <p className="text-[13px] text-[rgba(235,235,245,0.62)]">Carregando avisos do mural acadêmico...</p>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CustomDatePicker } from './CustomDatePicker';
 import PersonalQuestionBankModal from './PersonalQuestionBankModal';
 import { 
@@ -100,6 +100,7 @@ export default function TeacherSimulados({
 
   // Online Simulados list
   const [simulados, setSimulados] = useState<MockExam[]>([]);
+  const loadSeqRef = useRef(0);
 
   // Split simulados into published vs drafts
   const publishedSimulados = useMemo(() => {
@@ -696,6 +697,7 @@ export default function TeacherSimulados({
 
   // Fetch all Simulados and submissions
   const loadData = async () => {
+    const seq = ++loadSeqRef.current;
     try {
       // 1. Fetch exams for teacher's own email OR shared classes
       const { data: dbExams, error: errorExams } = await supabase
@@ -703,7 +705,7 @@ export default function TeacherSimulados({
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!errorExams && dbExams) {
+      if (!errorExams && dbExams && seq === loadSeqRef.current) {
         const teacherClassesLower = (availableClasses || []).map(a => a.toLowerCase().trim());
         const emailLower = email.toLowerCase().trim();
         const teacherNameLower = (teacherName || '').toLowerCase().trim();
@@ -752,9 +754,11 @@ export default function TeacherSimulados({
           };
         });
 
-        setSimulados(filteredExams);
-        if (filteredExams.length > 0 && !selectedExamId) {
-          setSelectedExamId(filteredExams[0].id);
+        if (seq === loadSeqRef.current) {
+          setSimulados(filteredExams);
+          if (filteredExams.length > 0 && !selectedExamId) {
+            setSelectedExamId(filteredExams[0].id);
+          }
         }
       }
 
@@ -1285,7 +1289,8 @@ export default function TeacherSimulados({
             shuffle_questions: shuffleQuestions,
             shuffle_options: shuffleOptions
           })
-          .eq('id', editingExamId);
+          .eq('id', editingExamId)
+          .select();
       } else {
         dbResponse = await supabase
           .from('wsm_mock_exams')
@@ -1294,7 +1299,7 @@ export default function TeacherSimulados({
             description: serializedDesc,
             subject: simSubject || teacherSubject || 'Biologia',
             class_name: simClassValue,
-            teacher_email: email.toLowerCase(),
+            teacher_email: email.toLowerCase().trim(),
             teacher_name: teacherName,
             deadline: deadlineVal,
             questions: questions,
@@ -1307,8 +1312,24 @@ export default function TeacherSimulados({
       const { data: resData, error } = dbResponse;
       if (error) throw error;
 
-      if (!editingExamId && resData && resData[0]) {
-        setEditingExamId(resData[0].id);
+      const savedDraft = resData?.[0];
+      if (savedDraft) {
+        loadSeqRef.current += 1;
+        const normalizedDraft: MockExam = {
+          ...savedDraft,
+          questions: Array.isArray(savedDraft.questions) ? savedDraft.questions : questions
+        };
+        setSimulados(prev => {
+          const exists = prev.some(s => s.id === normalizedDraft.id);
+          if (exists) {
+            return prev.map(s => s.id === normalizedDraft.id ? normalizedDraft : s);
+          }
+          return [normalizedDraft, ...prev];
+        });
+      }
+
+      if (!editingExamId && savedDraft) {
+        setEditingExamId(savedDraft.id);
       }
 
       setSuccessMsg('Rascunho do simulado salvo com sucesso! Você pode continuar a preenchê-lo a qualquer momento na aba "Rascunhos Salvos".');
@@ -1391,7 +1412,8 @@ export default function TeacherSimulados({
             shuffle_questions: shuffleQuestions,
             shuffle_options: shuffleOptions
           })
-          .eq('id', editingExamId);
+          .eq('id', editingExamId)
+          .select();
       } else {
         dbResponse = await supabase
           .from('wsm_mock_exams')
@@ -1400,18 +1422,39 @@ export default function TeacherSimulados({
             description: serializedDesc,
             subject: simSubject || teacherSubject || 'Biologia',
             class_name: simClassValue,
-            teacher_email: email.toLowerCase(),
+            teacher_email: email.toLowerCase().trim(),
             teacher_name: teacherName,
             deadline: deadlineVal,
             questions: questions,
             shuffle_questions: shuffleQuestions,
             shuffle_options: shuffleOptions
-          });
+          })
+          .select();
       }
 
-      const { error } = dbResponse;
+      const { data: savedRows, error } = dbResponse;
 
       if (error) throw error;
+
+      // Immediately update local state so the published simulado appears right away in the list and counters
+      const savedExam = savedRows?.[0];
+      if (savedExam) {
+        loadSeqRef.current += 1;
+        const normalizedExam: MockExam = {
+          ...savedExam,
+          questions: Array.isArray(savedExam.questions) ? savedExam.questions : questions
+        };
+        setSimulados(prev => {
+          const exists = prev.some(s => s.id === normalizedExam.id);
+          if (exists) {
+            return prev.map(s => s.id === normalizedExam.id ? normalizedExam : s);
+          }
+          return [normalizedExam, ...prev];
+        });
+        if (!selectedExamId) {
+          setSelectedExamId(normalizedExam.id);
+        }
+      }
 
       // Notify targeted students (if brand new OR converting a draft to published)
       if (!editingExamId || wasDraft) {
@@ -1468,7 +1511,7 @@ export default function TeacherSimulados({
       setSelectedTargetStudents([]);
       setCurrentStep(1);
       setActiveSubTab('list');
-      loadData();
+      await loadData();
       
     } catch (err: any) {
       console.error(err);
@@ -1642,8 +1685,13 @@ export default function TeacherSimulados({
         .eq('id', id);
 
       if (error) throw error;
+      loadSeqRef.current += 1;
+      setSimulados(prev => prev.filter(s => s.id !== id));
+      if (selectedExamId === id) {
+        setSelectedExamId('');
+      }
       setSuccessMsg("Simulado virtual retirado do ar com sucesso!");
-      loadData();
+      await loadData();
     } catch (err: any) {
       alert(`Erro: ${err.message}`);
     }

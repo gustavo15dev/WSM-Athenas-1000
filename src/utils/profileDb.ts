@@ -595,7 +595,7 @@ export async function linkParentWithCode(
   const cleanCode = (rawCode || '').toUpperCase().trim();
 
   if (!cleanParentEmail) return { success: false, error: 'E-mail do responsável inválido.' };
-  if (!cleanCode || cleanCode.length !== 4) return { success: false, error: 'O código deve conter exatamente 4 dígitos.' };
+  if (!cleanCode || cleanCode.length !== 4) return { success: false, error: 'O código deve conter exatamente 4 caracteres (letras e números).' };
 
   try {
     // 1. Busca link pendente com este código

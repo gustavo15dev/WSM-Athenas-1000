@@ -49,6 +49,19 @@ import {
 import { supabase } from '../supabase';
 import { logSystemAction } from '../utils/auditLogger';
 import AdminGeneralAnalytics from './AdminGeneralAnalytics';
+import {
+  CanonicalClass,
+  fetchCanonicalClasses,
+  resolveCanonicalClassName,
+  dedupeClassNames,
+  isRegisteredCanonicalClass,
+  normalizeClassKey
+} from '../utils/classRegistry';
+import {
+  normalizeScoreTo10,
+  getExamMaxPoints,
+  formatScorePtBR,
+} from '../utils/scoreUtils';
 
 function normalizeTurmaToken(str: string | null | undefined): string {
   if (!str) return '';
@@ -99,6 +112,7 @@ export default function AdminPortal({ onBack, adminEmail }: AdminPortalProps) {
   const [exams, setExams] = useState<any[]>([]);
   const [systemLogs, setSystemLogs] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [canonicalClasses, setCanonicalClasses] = useState<CanonicalClass[]>([]);
 
   // New Chat Sessions supervision state
   const [chatSessions, setChatSessions] = useState<any[]>([]);
@@ -250,6 +264,10 @@ export default function AdminPortal({ onBack, adminEmail }: AdminPortalProps) {
       if (cErr) console.warn("Error fetching chat sessions:", cErr);
       if (chats) setChatSessions(chats);
 
+      // 8. Fetch single canonical list of registered classes
+      const registeredClasses = await fetchCanonicalClasses();
+      setCanonicalClasses(registeredClasses);
+
     } catch (err: any) {
       console.error("General fetch error:", err);
       setGlobalStatus({ type: 'error', message: `Erro ao integrar com o banco: ${err.message}` });
@@ -277,14 +295,21 @@ export default function AdminPortal({ onBack, adminEmail }: AdminPortalProps) {
         throw new Error("E-mail e Nome Completo são obrigatórios.");
       }
       
-      if (newUserForm.role === 'student' && newUserForm.turma && newUserForm.numeroChamada) {
+      const canonicalTurma = newUserForm.role === 'student'
+        ? resolveCanonicalClassName(newUserForm.turma, canonicalClasses)
+        : null;
+      const canonicalAnos = newUserForm.role === 'teacher'
+        ? dedupeClassNames(newUserForm.anosLecionados, canonicalClasses)
+        : null;
+
+      if (newUserForm.role === 'student' && canonicalTurma && newUserForm.numeroChamada) {
         const isDuplicate = users.some(u => 
           u.role === 'student' && 
-          u.turma === newUserForm.turma && 
+          areTurmasMatching(u.turma, canonicalTurma) && 
           u.numero_chamada == parseInt(newUserForm.numeroChamada)
         );
         if (isDuplicate) {
-          throw new Error(`Número de chamada ${newUserForm.numeroChamada} já está em uso na turma ${newUserForm.turma}.`);
+          throw new Error(`Número de chamada ${newUserForm.numeroChamada} já está em uso na turma ${canonicalTurma}.`);
         }
       }
 
@@ -302,9 +327,9 @@ export default function AdminPortal({ onBack, adminEmail }: AdminPortalProps) {
           email: customEmail,
           role: newUserForm.role,
           nome_completo: newUserForm.nomeCompleto.trim(),
-          turma: newUserForm.role === 'student' ? newUserForm.turma : null,
+          turma: canonicalTurma || null,
           numero_chamada: newUserForm.role === 'student' ? (parseInt(newUserForm.numeroChamada) || 1) : null,
-          anos_lecionados: newUserForm.role === 'teacher' ? newUserForm.anosLecionados : null,
+          anos_lecionados: canonicalAnos,
           materia: newUserForm.role === 'teacher' ? (newUserForm.materia.trim() || 'Biologia') : null
         });
 
@@ -604,15 +629,22 @@ Prof. Roberto Souza,roberto.bio@escola.com,teacher,9A, ,Biologia`;
     setLoading(true);
 
     try {
-      if (editingUser.role === 'student' && editingUser.turma && editingUser.numero_chamada) {
+      const canonicalEditTurma = editingUser.role === 'student'
+        ? resolveCanonicalClassName(editingUser.turma, canonicalClasses)
+        : null;
+      const canonicalEditAnos = editingUser.role === 'teacher'
+        ? dedupeClassNames(editingUser.anos_lecionados || [], canonicalClasses)
+        : null;
+
+      if (editingUser.role === 'student' && canonicalEditTurma && editingUser.numero_chamada) {
         const isDuplicate = users.some(u => 
           u.id !== editingUser.id &&
           u.role === 'student' && 
-          u.turma === editingUser.turma && 
+          areTurmasMatching(u.turma, canonicalEditTurma) && 
           u.numero_chamada == parseInt(editingUser.numero_chamada)
         );
         if (isDuplicate) {
-          throw new Error(`Número de chamada ${editingUser.numero_chamada} já está em uso na turma ${editingUser.turma}.`);
+          throw new Error(`Número de chamada ${editingUser.numero_chamada} já está em uso na turma ${canonicalEditTurma}.`);
         }
       }
 
@@ -622,9 +654,9 @@ Prof. Roberto Souza,roberto.bio@escola.com,teacher,9A, ,Biologia`;
           email: editingUser.email.trim().toLowerCase(),
           nome_completo: editingUser.nome_completo,
           role: editingUser.role,
-          turma: editingUser.role === 'student' ? editingUser.turma : null,
+          turma: canonicalEditTurma || null,
           numero_chamada: editingUser.role === 'student' ? (parseInt(editingUser.numero_chamada) || null) : null,
-          anos_lecionados: editingUser.role === 'teacher' ? editingUser.anos_lecionados : null,
+          anos_lecionados: canonicalEditAnos,
           materia: editingUser.role === 'teacher' ? editingUser.materia : null
         })
         .eq('id', editingUser.id);
@@ -1355,7 +1387,11 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                       ) : (
                         mockSubmissions.map((sub) => {
                           const originalExam = mockExams.find(ex => ex.id === sub.mock_exam_id);
-                          const isExcellent = parseFloat(sub.score) >= 7.0;
+                          const maxPts = getExamMaxPoints(originalExam, sub);
+                          const score10 = normalizeScoreTo10(sub, originalExam);
+                          const rawScoreNum = parseFloat(sub.score || '0');
+                          const showRawScale = maxPts !== null && Math.abs(maxPts - 10) > 0.05 && Number.isFinite(rawScoreNum);
+                          const isExcellent = score10 !== null && score10 >= 7.0;
                           return (
                             <tr key={sub.id} className="hover:bg-neutral-900/20 transition-all">
                               <td className="p-4 px-5">
@@ -1370,11 +1406,16 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                                 {sub.correct_count} / {sub.total_questions || 5}
                               </td>
                               <td className="p-4">
-                                <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
+                                <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold tabular-nums ${
                                   isExcellent ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'
                                 }`}>
-                                  {parseFloat(sub.score || '0').toFixed(2)}
+                                  {score10 !== null ? `${formatScorePtBR(score10)} / 10` : '—'}
                                 </span>
+                                {showRawScale && (
+                                  <div className="text-[10px] font-mono text-neutral-500 mt-1 tabular-nums">
+                                    {formatScorePtBR(rawScoreNum)} de {Number.isInteger(maxPts) ? maxPts : formatScorePtBR(maxPts)} pts
+                                  </div>
+                                )}
                               </td>
                               <td className="p-4 text-neutral-500 font-mono text-[10px]">
                                 {sub.submitted_at ? new Date(sub.submitted_at).toLocaleDateString('pt-BR', {hour: '2-digit', minute:'2-digit'}) : '-'}
@@ -2152,14 +2193,19 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                 {newUserForm.role === 'student' ? (
                   <div className="grid grid-cols-2 gap-3 p-3 bg-neutral-900/40 rounded-xl border border-neutral-850 animate-fadeIn">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Turma</label>
-                      <input
-                        type="text"
+                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Turma (Cadastro Único)</label>
+                      <select
                         value={newUserForm.turma || ''}
                         onChange={(e) => setNewUserForm({ ...newUserForm, turma: e.target.value })}
-                        placeholder="Ex: 8ºA, Sala 101"
-                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none"
-                      />
+                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none text-xs text-neutral-200"
+                      >
+                        <option value="">Sem turma vinculada</option>
+                        {canonicalClasses.map((cls) => (
+                          <option key={cls.id} value={cls.name}>
+                            {cls.name}{cls.access_code ? ` (#${cls.access_code})` : ''}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Nº Chamada</label>
@@ -2186,17 +2232,38 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1 pointer-events-none">Turmas Lecionadas</label>
-                      <input
-                        type="text"
-                        placeholder="Ex: 8ºA, 1º Ano B"
-                        value={newUserForm.anosLecionados.join(', ')}
-                        onChange={(e) => {
-                          const val = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                          setNewUserForm({ ...newUserForm, anosLecionados: val });
-                        }}
-                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none"
-                      />
+                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1.5">Turmas Lecionadas (Cadastro Único)</label>
+                      {canonicalClasses.length === 0 ? (
+                        <p className="text-[11px] text-neutral-500">Nenhuma sala cadastrada em wsm_virtual_classes ainda.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {canonicalClasses.map((cls) => {
+                            const clsKey = normalizeClassKey(cls.name);
+                            const isSelected = newUserForm.anosLecionados.some((item) => normalizeClassKey(item) === clsKey);
+                            return (
+                              <button
+                                key={cls.id}
+                                type="button"
+                                onClick={() => {
+                                  setNewUserForm({
+                                    ...newUserForm,
+                                    anosLecionados: isSelected
+                                      ? newUserForm.anosLecionados.filter((item) => normalizeClassKey(item) !== clsKey)
+                                      : dedupeClassNames([...newUserForm.anosLecionados, cls.name], canonicalClasses)
+                                  });
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300'
+                                    : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-neutral-200'
+                                }`}
+                              >
+                                {isSelected ? '✓ ' : ''}{cls.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2276,14 +2343,24 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                 {editingUser.role === 'student' ? (
                   <div className="grid grid-cols-2 gap-3 p-3 bg-neutral-900/40 rounded-xl border border-neutral-850 animate-fadeIn">
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Escolher Turma</label>
-                      <input
-                        type="text"
-                        value={editingUser.turma || ''}
+                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Turma (Cadastro Único)</label>
+                      <select
+                        value={resolveCanonicalClassName(editingUser.turma, canonicalClasses)}
                         onChange={(e) => setEditingUser({ ...editingUser, turma: e.target.value })}
-                        placeholder="Ex: 8ºA, Sala 101"
-                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none"
-                      />
+                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none text-xs text-neutral-200"
+                      >
+                        <option value="">Sem turma vinculada</option>
+                        {canonicalClasses.map((cls) => (
+                          <option key={cls.id} value={cls.name}>
+                            {cls.name}{cls.access_code ? ` (#${cls.access_code})` : ''}
+                          </option>
+                        ))}
+                        {editingUser.turma && !isRegisteredCanonicalClass(editingUser.turma, canonicalClasses) && (
+                          <option value={editingUser.turma}>
+                            {editingUser.turma} (legado)
+                          </option>
+                        )}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Nº Chamada</label>
@@ -2308,17 +2385,66 @@ Professora Roberta,roberta.bio@escola.com,teacher,9A, ,Biologia`);
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1">Classes Atribuídas</label>
-                      <input
-                        type="text"
-                        placeholder="Ex: 8ºA, 1º Ano B"
-                        value={(editingUser.anos_lecionados || []).join(', ')}
-                        onChange={(e) => {
-                          const val = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                          setEditingUser({ ...editingUser, anos_lecionados: val });
-                        }}
-                        className="w-full px-3 py-2 bg-neutral-900 border border-neutral-800 rounded-lg outline-none"
-                      />
+                      <label className="block text-[10px] font-mono uppercase text-neutral-400 mb-1.5">Classes Atribuídas (Cadastro Único)</label>
+                      {canonicalClasses.length === 0 ? (
+                        <p className="text-[11px] text-neutral-500">Nenhuma sala cadastrada ainda.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {canonicalClasses.map((cls) => {
+                            const currentList: string[] = Array.isArray(editingUser.anos_lecionados) ? editingUser.anos_lecionados : [];
+                            const clsKey = normalizeClassKey(cls.name);
+                            const isSelected = currentList.some((item) => normalizeClassKey(item) === clsKey);
+                            return (
+                              <button
+                                key={cls.id}
+                                type="button"
+                                onClick={() => {
+                                  const nextList = isSelected
+                                    ? currentList.filter((item) => normalizeClassKey(item) !== clsKey)
+                                    : dedupeClassNames([...currentList, cls.name], canonicalClasses);
+                                  setEditingUser({ ...editingUser, anos_lecionados: nextList });
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-blue-500/20 border-blue-400 text-blue-200'
+                                    : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-neutral-200'
+                                }`}
+                              >
+                                {isSelected ? '✓ ' : ''}{cls.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {Array.isArray(editingUser.anos_lecionados) &&
+                        editingUser.anos_lecionados.some((item: string) => !isRegisteredCanonicalClass(item, canonicalClasses)) && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {editingUser.anos_lecionados
+                              .filter((item: string) => !isRegisteredCanonicalClass(item, canonicalClasses))
+                              .map((legacyName: string) => (
+                                <span
+                                  key={legacyName}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-950/40 border border-amber-500/40 text-amber-300 text-[10px] font-semibold"
+                                >
+                                  <span>{legacyName} (legado)</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingUser({
+                                        ...editingUser,
+                                        anos_lecionados: editingUser.anos_lecionados.filter(
+                                          (item: string) => normalizeClassKey(item) !== normalizeClassKey(legacyName)
+                                        )
+                                      })
+                                    }
+                                    className="hover:text-white cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                          </div>
+                        )}
                     </div>
                   </div>
                 )}

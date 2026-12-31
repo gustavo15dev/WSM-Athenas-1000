@@ -66,6 +66,13 @@ import { supabase } from '../supabase';
 import { safeUpsertUserProfile, safeFetchUserProfile, areTurmasMatching } from '../utils/profileDb';
 import { cleanExamContent, formatExamDateDisplay, cleanExamObservations, serializeExamObservations, extractExamTime, parseExamSettings } from '../utils/examSettings';
 import { formatTargetDisplayName, matchesStudentTarget, getStudentVirtualClassIdentifiers, parseExamTargets } from '../utils/targetMatcher';
+import {
+  CanonicalClass,
+  fetchCanonicalClasses,
+  dedupeClassNames,
+  isRegisteredCanonicalClass,
+  normalizeClassKey
+} from '../utils/classRegistry';
 
 interface TeacherDashboardProps {
   email: string;
@@ -240,19 +247,25 @@ export default function TeacherDashboard({
   // Lists fetched from DB
   const [postedExams, setPostedExams] = useState<any[]>([]);
   const [studentsUnderMentorship, setStudentsUnderMentorship] = useState<any[]>([]);
+  const [allCanonicalClasses, setAllCanonicalClasses] = useState<CanonicalClass[]>([]);
+  const examsLoadSeqRef = useRef(0);
+  const simuladosLoadSeqRef = useRef(0);
 
-  // Derived helper for all classes taught by teacher (legacy + virtual)
+  // Derived helper for all classes taught by teacher (legacy + virtual, deduplicated canonically)
   const legacyClasses = useMemo(() => {
-    return (profile?.anos_lecionados || []).map((cls: string) => cls.trim()).filter(Boolean);
-  }, [profile?.anos_lecionados]);
+    return dedupeClassNames(profile?.anos_lecionados || [], allCanonicalClasses);
+  }, [profile?.anos_lecionados, allCanonicalClasses]);
 
   const virtualClassesNames = useMemo(() => {
-    return (virtualClasses || []).map((vc: any) => vc.name).filter(Boolean);
-  }, [virtualClasses]);
+    return dedupeClassNames(
+      (virtualClasses || []).map((vc: any) => vc.name).filter(Boolean),
+      allCanonicalClasses
+    );
+  }, [virtualClasses, allCanonicalClasses]);
 
   const allTeacherClasses = useMemo(() => {
-    return Array.from(new Set([...legacyClasses, ...virtualClassesNames]));
-  }, [legacyClasses, virtualClassesNames]);
+    return dedupeClassNames([...virtualClassesNames, ...legacyClasses], allCanonicalClasses);
+  }, [legacyClasses, virtualClassesNames, allCanonicalClasses]);
 
   const publishedTeacherSimulados = useMemo(() => {
     return teacherSimulados.filter(sim => {
@@ -409,9 +422,13 @@ export default function TeacherDashboard({
       setSetEscola(profile.escola || '');
       setSetMail(profile.email || email);
       setSetMateria(profile.materia || 'Biologia');
-      setSetAnosLecionados(profile.anos_lecionados || []);
+      setSetAnosLecionados(dedupeClassNames(profile.anos_lecionados || [], allCanonicalClasses));
       setSetPassword('');
       setSettingsStatus(null);
+      fetchCanonicalClasses().then((list) => {
+        setAllCanonicalClasses(list);
+        setSetAnosLecionados((prev) => dedupeClassNames(prev.length > 0 ? prev : (profile.anos_lecionados || []), list));
+      });
     }
   }, [isSettingsOpen, profile, email]);
 
@@ -424,7 +441,7 @@ export default function TeacherDashboard({
       const cleanMail = (setMail.trim() || profile?.email || email || '').toLowerCase();
       const cleanMateria = setMateria.trim() || 'Biologia';
       const cleanEscola = setEscola.trim();
-      const cleanAnos = setAnosLecionados.filter(Boolean);
+      const cleanAnos = dedupeClassNames(setAnosLecionados, allCanonicalClasses);
 
       if (!cleanName) {
         throw new Error('Por favor, informe seu nome completo.');
@@ -518,36 +535,49 @@ export default function TeacherDashboard({
 
   const loadTeacherData = async () => {
     if (!email) return;
+    const normalizedEmail = email.toLowerCase().trim();
+    const examsSeq = ++examsLoadSeqRef.current;
+    const simuladosSeq = ++simuladosLoadSeqRef.current;
     try {
       // 1. Fetch exams marked by this teacher
       const { data: dbExams } = await supabase
         .from('wsm_exams')
         .select('*')
-        .eq('teacher_email', email.toLowerCase())
+        .ilike('teacher_email', normalizedEmail)
         .order('exam_date', { ascending: true });
 
-      // Fetch recent notifications to cross-reference time if missing from legacy db rows
-      let recentNotifs: any[] = [];
-      try {
-        const { data: dbNotifs } = await supabase
-          .from('wsm_notifications')
-          .select('title, message')
-          .order('created_at', { ascending: false })
-          .limit(150);
-        if (dbNotifs) recentNotifs = dbNotifs;
-      } catch {
-        // ignore
-      }
-      
-      if (dbExams) {
-        const enrichedExams = dbExams.map((ex: any) => {
-          const time = extractExamTime(ex, recentNotifs);
+      if (dbExams && examsSeq === examsLoadSeqRef.current) {
+        const quickEnriched = dbExams.map((ex: any) => {
+          const time = extractExamTime(ex, []);
           return {
             ...ex,
             exam_time: time || ex.exam_time || null,
           };
         });
-        setPostedExams(enrichedExams);
+        setPostedExams(quickEnriched);
+      }
+
+      // Fetch recent notifications to cross-reference time if missing from legacy db rows
+      if (dbExams && dbExams.some((ex: any) => !extractExamTime(ex, []) && !ex.exam_time)) {
+        try {
+          const { data: dbNotifs } = await supabase
+            .from('wsm_notifications')
+            .select('title, message')
+            .order('created_at', { ascending: false })
+            .limit(150);
+          if (dbNotifs && examsSeq === examsLoadSeqRef.current) {
+            const enrichedExams = dbExams.map((ex: any) => {
+              const time = extractExamTime(ex, dbNotifs);
+              return {
+                ...ex,
+                exam_time: time || ex.exam_time || null,
+              };
+            });
+            setPostedExams(enrichedExams);
+          }
+        } catch {
+          // ignore
+        }
       }
 
       // 2. Fetch students (all students as requested for the general table and selections)
@@ -569,10 +599,25 @@ export default function TeacherDashboard({
           .select('*')
           .order('name', { ascending: true });
         if (dbVirtualClasses) {
-          const teacherAnos = (profile?.anos_lecionados || []).map((a: string) => a.toLowerCase().trim());
+          const seenCanonical = new Set<string>();
+          const canonicalList: CanonicalClass[] = [];
+          dbVirtualClasses.forEach((vc: any) => {
+            const name = String(vc?.name || '').trim();
+            if (!name) return;
+            const key = normalizeClassKey(name);
+            if (seenCanonical.has(key)) return;
+            seenCanonical.add(key);
+            canonicalList.push({
+              id: String(vc.id),
+              name,
+              access_code: vc.access_code || null,
+              teacher_email: vc.teacher_email ? String(vc.teacher_email).toLowerCase().trim() : null
+            });
+          });
+          setAllCanonicalClasses(canonicalList);
+
           const emailLower = email.toLowerCase().trim();
           const profileEmailLower = (profile?.email || '').toLowerCase().trim();
-          const profileNameLower = (profile?.nome_completo || '').toLowerCase().trim();
 
           resolvedVirtualClasses = dbVirtualClasses.filter((vc: any) => {
             const vcMail = (vc.teacher_email || '').toLowerCase().trim();
@@ -662,7 +707,9 @@ export default function TeacherDashboard({
             };
           });
 
-          setTeacherSimulados(filteredExams);
+          if (simuladosSeq === simuladosLoadSeqRef.current) {
+            setTeacherSimulados(filteredExams);
+          }
 
           // 4. Load submissions for these exams
           if (filteredExams.length > 0) {
@@ -673,10 +720,10 @@ export default function TeacherDashboard({
               .in('mock_exam_id', examIds)
               .order('submitted_at', { ascending: false });
             
-            if (!subsErr && dbSubs) {
+            if (!subsErr && dbSubs && simuladosSeq === simuladosLoadSeqRef.current) {
               setAllSubmissions(dbSubs);
             }
-          } else {
+          } else if (simuladosSeq === simuladosLoadSeqRef.current) {
             setAllSubmissions([]);
           }
         }
@@ -896,7 +943,7 @@ export default function TeacherDashboard({
   }, [profile]);
 
   useEffect(() => {
-    if (activeTab === 'inicio') {
+    if (activeTab === 'inicio' || activeTab === 'marcar_prova' || activeTab === 'calendario') {
       loadTeacherData();
     }
   }, [activeTab]);
@@ -987,7 +1034,7 @@ export default function TeacherDashboard({
 
       if (editingExamId) {
         // Edit existing exam
-        const { error } = await supabase
+        const { data: updatedRows, error } = await supabase
           .from('wsm_exams')
           .update({
             title: examTitle.trim(),
@@ -996,27 +1043,68 @@ export default function TeacherDashboard({
             observations: serializedObservations,
             classes: classesToPost
           })
-          .eq('id', editingExamId);
+          .eq('id', editingExamId)
+          .select();
 
         if (error) throw error;
+
+        examsLoadSeqRef.current += 1;
+        const updatedRow = updatedRows?.[0];
+        setPostedExams(prev => {
+          const next = prev.map(ex =>
+            ex.id === editingExamId
+              ? {
+                  ...ex,
+                  ...(updatedRow || {
+                    title: examTitle.trim(),
+                    exam_date: fullExamDate,
+                    content: sanitizedContent,
+                    observations: serializedObservations,
+                    classes: classesToPost
+                  }),
+                  exam_time: examTime || ex.exam_time || null
+                }
+              : ex
+          );
+          return [...next].sort((a, b) => String(a.exam_date || '').localeCompare(String(b.exam_date || '')));
+        });
+
         setPostingSuccess('Informações da prova atualizadas com sucesso!');
         setEditingExamId(null);
       } else {
         // Create new exam
-        const { error } = await supabase
+        const newExamPayload = {
+          title: examTitle.trim(),
+          exam_date: fullExamDate,
+          content: sanitizedContent,
+          observations: serializedObservations,
+          teacher_email: email.toLowerCase().trim(),
+          teacher_name: profile?.nome_completo || 'Professor',
+          materia: profile?.materia || 'Biologia',
+          classes: classesToPost
+        };
+        const { data: insertedRows, error } = await supabase
           .from('wsm_exams')
-          .insert({
-            title: examTitle.trim(),
-            exam_date: fullExamDate,
-            content: sanitizedContent,
-            observations: serializedObservations,
-            teacher_email: email.toLowerCase(),
-            teacher_name: profile?.nome_completo || 'Professor',
-            materia: profile?.materia || 'Biologia',
-            classes: classesToPost
-          });
+          .insert(newExamPayload)
+          .select();
 
         if (error) throw error;
+
+        // Immediately reflect the scheduled exam in the list before showing success
+        const insertedRow = insertedRows?.[0];
+        if (insertedRow) {
+          examsLoadSeqRef.current += 1;
+          const enrichedNew = {
+            ...insertedRow,
+            exam_time: extractExamTime(insertedRow, []) || examTime || null
+          };
+          setPostedExams(prev => {
+            const withoutDup = prev.filter(ex => ex.id !== enrichedNew.id);
+            return [...withoutDup, enrichedNew].sort((a, b) =>
+              String(a.exam_date || '').localeCompare(String(b.exam_date || ''))
+            );
+          });
+        }
 
         // Dispatch notifications to students of selected classes (handling official cohorts, virtual classes, and individual student emails)
         const targetStudents = studentsUnderMentorship.filter(student => {
@@ -1034,7 +1122,7 @@ export default function TeacherDashboard({
           const notificationInserts = targetStudents.map(student => ({
             user_id: student.id,
             title: `Nova Prova: ${profile?.materia || 'Geral'}`,
-            message: `O(A) professor(a) ${profile?.nome_completo} marcou uma prova presencial para o dia ${new Date(examDate).toLocaleDateString('pt-BR')}${examTime ? ` às ${examTime}` : ''}.\n\nTítulo: ${examTitle.trim()}\n\nConteúdo:\n${sanitizedContent}\n\nObservações: ${cleanExamObservations(examObservations) || 'Nenhuma'}\n\nLembrete de nível: Prova Presencial Escolar.`,
+            message: `O(A) professor(a) ${profile?.nome_completo} marcou uma prova presencial para o dia ${new Date(`${examDate}T12:00:00`).toLocaleDateString('pt-BR')}${examTime ? ` às ${examTime}` : ''}.\n\nTítulo: ${examTitle.trim()}\n\nConteúdo:\n${sanitizedContent}\n\nObservações: ${cleanExamObservations(examObservations) || 'Nenhuma'}\n\nLembrete de nível: Prova Presencial Escolar.`,
             is_read: false
           }));
 
@@ -1060,7 +1148,7 @@ export default function TeacherDashboard({
       setExamContent('');
       setExamObservations('');
       setSelectedClasses(profile?.anos_lecionados || []);
-      loadTeacherData();
+      await loadTeacherData();
     } catch (err: any) {
       console.error(err);
       setPostingError('Ocorreu um erro ao salvar a prova. Tente novamente.');
@@ -1107,7 +1195,9 @@ export default function TeacherDashboard({
         .eq('id', id);
       
       if (error) throw error;
-      loadTeacherData();
+      examsLoadSeqRef.current += 1;
+      setPostedExams(prev => prev.filter(ex => ex.id !== id));
+      await loadTeacherData();
     } catch (err) {
       console.error("Error deleting exam:", err);
       alert('Erro ao apagar prova.');
@@ -1192,20 +1282,30 @@ export default function TeacherDashboard({
     }
 
     try {
-      const { error: simErr } = await supabase
+      const { data: insertedSimRows, error: simErr } = await supabase
         .from('wsm_mock_exams')
         .insert({
           title: simTitle.trim(),
           description: simDescription.trim(),
           subject: profile?.materia || 'Biologia',
           class_name: simClass,
-          teacher_email: email.toLowerCase(),
+          teacher_email: email.toLowerCase().trim(),
           teacher_name: profile?.nome_completo || 'Professor',
           deadline: simDeadline ? new Date(simDeadline).toISOString() : null,
           questions: simQuestions
-        });
+        })
+        .select();
 
       if (simErr) throw simErr;
+
+      const insertedSim = insertedSimRows?.[0];
+      if (insertedSim) {
+        simuladosLoadSeqRef.current += 1;
+        setTeacherSimulados(prev => [
+          { ...insertedSim, questions: Array.isArray(insertedSim.questions) ? insertedSim.questions : simQuestions },
+          ...prev.filter(s => s.id !== insertedSim.id)
+        ]);
+      }
 
       // Notify students of this class
       try {
@@ -1262,7 +1362,7 @@ export default function TeacherDashboard({
       setSimClass(profile?.anos_lecionados?.[0] || '');
       setSimDeadline('');
       setSimQuestions([]);
-      loadTeacherData();
+      await loadTeacherData();
     } catch (err: any) {
       console.error(err);
       setSimError(`Ocorreu um erro ao publicar o simulado: ${err.message || 'Tente novamente.'}`);
@@ -1280,8 +1380,10 @@ export default function TeacherDashboard({
         .eq('id', simId);
 
       if (error) throw error;
+      simuladosLoadSeqRef.current += 1;
+      setTeacherSimulados(prev => prev.filter(s => s.id !== simId));
       setSimSuccess('Simulado deletado com sucesso.');
-      loadTeacherData();
+      await loadTeacherData();
     } catch (err: any) {
       console.error("Error deleting simulado:", err);
       alert(`Erro ao deletar simulado: ${err.message}`);
@@ -3674,16 +3776,93 @@ export default function TeacherDashboard({
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] text-[#A5B0AA] uppercase font-semibold tracking-wider mb-2">Turmas Lecionadas (Separadas por vírgula)</label>
-                    <input
-                      type="text"
-                      required
-                      value={setAnosLecionados.join(', ')}
-                      onChange={(e) => setSetAnosLecionados(e.target.value.split(',').map(cls => cls.trim()).filter(Boolean))}
-                      className="w-full bg-[#171E1B] border border-[#27322D] rounded-xl px-4 py-2.5 text-xs text-[#F1F5F3] focus:outline-none focus:border-[#55E6B5]"
-                      placeholder="Ex: 1º Ano A, 2º Ano B"
-                    />
+                  <div className="sm:col-span-2">
+                    <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                      <label className="block text-[11px] text-[#A5B0AA] uppercase font-semibold tracking-wider">
+                        Turmas Lecionadas (Cadastro Único)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsOpen(false);
+                          setActiveTab('salas');
+                        }}
+                        className="text-[11px] font-semibold text-[#55E6B5] hover:underline cursor-pointer"
+                      >
+                        Gerenciar salas cadastradas →
+                      </button>
+                    </div>
+
+                    {allCanonicalClasses.length === 0 ? (
+                      <div className="p-3.5 rounded-xl bg-[#171E1B] border border-[#27322D] text-xs text-[#A5B0AA]">
+                        Nenhuma sala oficial cadastrada ainda. Crie suas turmas em <strong className="text-[#F1F5F3]">Salas / Turmas</strong> para selecioná-las aqui sem texto livre.
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-xl bg-[#171E1B] border border-[#27322D] flex flex-wrap gap-2">
+                        {allCanonicalClasses.map((cls) => {
+                          const clsKey = normalizeClassKey(cls.name);
+                          const isSelected = setAnosLecionados.some((item) => normalizeClassKey(item) === clsKey);
+                          return (
+                            <button
+                              key={cls.id}
+                              type="button"
+                              onClick={() => {
+                                setSetAnosLecionados((prev) =>
+                                  isSelected
+                                    ? prev.filter((item) => normalizeClassKey(item) !== clsKey)
+                                    : dedupeClassNames([...prev, cls.name], allCanonicalClasses)
+                                );
+                              }}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#55E6B5]/15 border-[#55E6B5] text-[#55E6B5]'
+                                  : 'bg-[#111715] border-[#27322D] text-[#A5B0AA] hover:text-[#F1F5F3] hover:border-[#3d4d46]'
+                              }`}
+                            >
+                              <Check className={`w-3.5 h-3.5 ${isSelected ? 'opacity-100' : 'opacity-25'}`} />
+                              <span>{cls.name}</span>
+                              {cls.access_code && (
+                                <span className="text-[10px] font-mono opacity-65">#{cls.access_code}</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Legacy free-text class entries that are not yet in the canonical registry */}
+                    {setAnosLecionados.some((item) => !isRegisteredCanonicalClass(item, allCanonicalClasses)) && (
+                      <div className="mt-2.5 p-3 rounded-xl bg-[#201C14] border border-[#3B3220] space-y-2">
+                        <p className="text-[11px] text-[#FFD175] font-medium">
+                          Turmas antigas fora do cadastro único (clique no × para remover duplicatas ou nomes divergentes):
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {setAnosLecionados
+                            .filter((item) => !isRegisteredCanonicalClass(item, allCanonicalClasses))
+                            .map((legacyName) => (
+                              <span
+                                key={legacyName}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#171E1B] border border-[#FFD175]/40 text-[#FFD175] text-[11px] font-semibold"
+                              >
+                                <span>{legacyName}</span>
+                                <span className="text-[9px] uppercase opacity-75">legado</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSetAnosLecionados((prev) =>
+                                      prev.filter((item) => normalizeClassKey(item) !== normalizeClassKey(legacyName))
+                                    )
+                                  }
+                                  className="hover:text-white cursor-pointer"
+                                  title="Remover turma legado"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

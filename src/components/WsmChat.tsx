@@ -1242,10 +1242,11 @@ export default function WsmChat({
       if (userEmail) {
         setIsLoadingSessions(true);
         try {
+          const cleanEmail = userEmail.toLowerCase().trim();
           const { data, error } = await supabase
             .from('wsm_chat_sessions')
             .select('*')
-            .eq('user_email', userEmail)
+            .ilike('user_email', cleanEmail)
             .order('created_at', { ascending: false });
 
           if (error) throw error;
@@ -1385,7 +1386,7 @@ export default function WsmChat({
             if (title.length > 25) title = title.substring(0, 25) + "...";
             const { data: newSess } = await supabase
               .from('wsm_chat_sessions')
-              .insert([{ user_email: userEmail, title }])
+              .insert([{ user_email: (userEmail || '').toLowerCase().trim(), title }])
               .select()
               .single();
             if (newSess) {
@@ -1449,7 +1450,7 @@ export default function WsmChat({
         }
         const { data: newSess, error: sessErr } = await supabase
           .from('wsm_chat_sessions')
-          .insert([{ user_email: userEmail, title }])
+          .insert([{ user_email: (userEmail || '').toLowerCase().trim(), title }])
           .select()
           .single();
 

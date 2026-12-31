@@ -21,6 +21,15 @@ import {
 } from 'recharts';
 import { MockSubmission, MockExam } from '../types';
 import { supabase } from '../supabase';
+import {
+  normalizeScoreTo10,
+  getSubmissionAccuracy,
+  buildUniqueChartPoints,
+} from '../utils/scoreUtils';
+import {
+  fetchStudentChatMetrics,
+  fetchStudentNotebookMetrics,
+} from '../utils/studentMetrics';
 
 interface StudentProgressProps {
   userEmail: string;
@@ -30,6 +39,7 @@ interface StudentProgressProps {
   mockExams?: MockExam[];
   openTimeSeconds?: number;
   activeTimeSeconds?: number;
+  viewerRole?: 'student' | 'parent' | 'teacher';
 }
 
 const parseTelemetry = (raw: any): Record<string, any> | null => {
@@ -50,7 +60,20 @@ const getSubmissionTimestamp = (sub: any): number => {
   const tel = parseTelemetry(sub?.telemetry);
   const raw = sub?.submitted_at || sub?.created_at || sub?.updated_at || tel?.started_at;
   if (!raw) return 0;
-  const ms = new Date(raw).getTime();
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  const str = String(raw).trim();
+  if (!str) return 0;
+  if (/^\d{10,13}$/.test(str)) {
+    const n = Number(str);
+    return str.length === 10 ? n * 1000 : n;
+  }
+  const brMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (brMatch) {
+    const [, dd, mm, yyyy, hh = '0', min = '0'] = brMatch;
+    return new Date(Number(yyyy), Number(mm) - 1, Number(dd), Number(hh), Number(min)).getTime();
+  }
+  const normalized = str.includes(' ') && !str.includes('T') ? str.replace(' ', 'T') : str;
+  const ms = new Date(normalized).getTime();
   return Number.isNaN(ms) ? 0 : ms;
 };
 
@@ -129,8 +152,11 @@ export default function StudentProgress({
   mockExams = [],
   openTimeSeconds,
   activeTimeSeconds,
+  viewerRole = 'student',
 }: StudentProgressProps) {
   const cleanEmail = (userEmail || '').toLowerCase().trim();
+  const isParent = viewerRole === 'parent';
+  const studentFirstName = (userName || '').trim().split(/\s+/)[0] || 'o aluno';
 
   const [period, setPeriod] = useState<'30' | '90' | 'all'>('all');
   const [chartRange, setChartRange] = useState<'6' | '10' | 'all'>('10');
@@ -153,6 +179,7 @@ export default function StudentProgress({
   });
 
   const [chatMessageTimestamps, setChatMessageTimestamps] = useState<number[]>([]);
+  const [chatSessionCount, setChatSessionCount] = useState<number>(0);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -168,6 +195,14 @@ export default function StudentProgress({
     async function loadAccountStats() {
       if (!cleanEmail) return;
 
+      // Reset account-scoped states immediately so switching students never leaks stale metrics
+      setDbSubmissions([]);
+      setDbMockExams([]);
+      setDbAnalyticsTimes({ open: 0, active: 0 });
+      setNotebookStats({ count: 0, pagesCount: 0, stampedCount: 0, pendingReview: 0 });
+      setChatMessageTimestamps([]);
+      setChatSessionCount(0);
+
       // 0. Always fetch real mock submissions & mock exams directly from Supabase
       // so data is never stale or missing when switching tabs or after finishing an exam
       try {
@@ -179,7 +214,7 @@ export default function StudentProgress({
             .order('submitted_at', { ascending: false }),
           supabase
             .from('wsm_mock_exams')
-            .select('id, title, subject, class_name, deadline, description, teacher_name, teacher_email, created_at')
+            .select('id, title, subject, class_name, deadline, description, teacher_name, teacher_email, created_at, questions')
             .order('created_at', { ascending: false }),
         ]);
 
@@ -200,60 +235,14 @@ export default function StudentProgress({
         // fallback to props if request fails
       }
 
-      // 1. Saved notebooks & teacher stamps
+      // 1. Saved notebooks & teacher stamps from real `student_notebooks` table (no localStorage fallback)
       try {
-        const { data: dbNotebooks } = await supabase
-          .from('wsm_saved_notebooks')
-          .select('id, student_email, title, pages, status, last_stamp')
-          .ilike('student_email', cleanEmail)
-          .limit(30);
-
-        let nList = dbNotebooks || [];
-        if (nList.length === 0) {
-          const rawLocal = localStorage.getItem(`athenas_notebook_bio_${cleanEmail}`);
-          if (rawLocal) {
-            try {
-              const parsed = JSON.parse(rawLocal);
-              if (parsed) nList = [parsed];
-            } catch {
-              // ignore invalid localStorage data
-            }
-          }
-        }
-
-        let totalPages = 0;
-        let stamped = 0;
-        let pending = 0;
-
-        nList.forEach((nb: any) => {
-          if (Array.isArray(nb.pages)) totalPages += nb.pages.length;
-          if (nb.last_stamp || nb.status === 'reviewed') stamped += 1;
-          if (nb.status === 'pending_review') pending += 1;
-        });
-
-        try {
-          const { data: dbReviews } = await supabase
-            .from('notebook_reviews')
-            .select('id, stamp_type')
-            .ilike('student_email', cleanEmail)
-            .limit(50);
-          if (dbReviews && dbReviews.length > 0) {
-            stamped = Math.max(stamped, dbReviews.length);
-          }
-        } catch {
-          // ignore if table unavailable
-        }
-
+        const nbMetrics = await fetchStudentNotebookMetrics(cleanEmail);
         if (isMounted) {
-          setNotebookStats({
-            count: nList.length,
-            pagesCount: totalPages,
-            stampedCount: stamped,
-            pendingReview: pending,
-          });
+          setNotebookStats(nbMetrics);
         }
       } catch {
-        // ignore
+        // leave empty state if request fails instead of oscillating with localStorage drafts
       }
 
       // 2. Real platform time analytics from DB
@@ -275,51 +264,12 @@ export default function StudentProgress({
         // ignore
       }
 
-      // 3. Real Athenas AI chat messages timestamps (Supabase first, localStorage fallback)
+      // 3. Real Athenas AI chat messages timestamps (chunked & paginated, no localStorage fallback)
       try {
-        let timestamps: number[] = [];
-        const { data: sessions } = await supabase
-          .from('wsm_chat_sessions')
-          .select('id')
-          .ilike('user_email', cleanEmail);
-
-        if (sessions && sessions.length > 0) {
-          const sessionIds = sessions.map((s: any) => s.id);
-          const { data: msgData } = await supabase
-            .from('wsm_chat_messages')
-            .select('created_at')
-            .eq('role', 'user')
-            .in('session_id', sessionIds);
-
-          if (msgData && msgData.length > 0) {
-            timestamps = msgData
-              .map((m: any) => (m.created_at ? new Date(m.created_at).getTime() : NaN))
-              .filter((t: number) => !Number.isNaN(t));
-          }
-        }
-
-        if (timestamps.length === 0) {
-          const rawChat = localStorage.getItem(`athenas_chat_history_${cleanEmail}`);
-          if (rawChat) {
-            try {
-              const parsed = JSON.parse(rawChat);
-              if (Array.isArray(parsed)) {
-                timestamps = parsed
-                  .filter((m: any) => m.sender === 'user' || m.role === 'user')
-                  .map((m: any) => {
-                    const dt = m.timestamp || m.created_at;
-                    return dt ? new Date(dt).getTime() : NaN;
-                  })
-                  .filter((t: number) => !Number.isNaN(t));
-              }
-            } catch {
-              // ignore
-            }
-          }
-        }
-
+        const chatMetrics = await fetchStudentChatMetrics(cleanEmail);
         if (isMounted) {
-          setChatMessageTimestamps(timestamps);
+          setChatMessageTimestamps(chatMetrics.userMessageTimestamps);
+          setChatSessionCount(chatMetrics.sessionCount);
         }
       } catch {
         // ignore
@@ -405,10 +355,12 @@ export default function StudentProgress({
       return { filteredSubmissions: allCompletedSubmissions, previousPeriodSubmissions: [] };
     }
 
-    const nowMs = Date.now();
-    const daysMs = (period === '30' ? 30 : 90) * 24 * 60 * 60 * 1000;
-    const cutoff = nowMs - daysMs;
-    const prevCutoff = cutoff - daysMs;
+    const days = period === '30' ? 30 : 90;
+    const cutoffDate = new Date();
+    cutoffDate.setHours(0, 0, 0, 0);
+    cutoffDate.setDate(cutoffDate.getDate() - days);
+    const cutoff = cutoffDate.getTime();
+    const prevCutoff = cutoff - days * 24 * 60 * 60 * 1000;
 
     const current = allCompletedSubmissions.filter((sub) => {
       const ts = getSubmissionTimestamp(sub);
@@ -422,37 +374,47 @@ export default function StudentProgress({
     return { filteredSubmissions: current, previousPeriodSubmissions: previous };
   }, [allCompletedSubmissions, period]);
 
+  const latestSubmissionDateLabel = useMemo(() => {
+    if (allCompletedSubmissions.length === 0) return null;
+    const latest = allCompletedSubmissions[allCompletedSubmissions.length - 1];
+    const ts = getSubmissionTimestamp(latest);
+    if (!ts) return null;
+    return new Date(ts).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }, [allCompletedSubmissions]);
+
   const hasSubmissions = filteredSubmissions.length > 0;
 
-  // 4. Real Score & Question Metrics
+  // 4. Real Score (normalized 0–10) & Question Accuracy Metrics
   const averageScore = useMemo(() => {
     if (!hasSubmissions) return 0;
-    const sum = filteredSubmissions.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
-    return Math.round((sum / filteredSubmissions.length) * 10) / 10;
-  }, [filteredSubmissions, hasSubmissions]);
+    const examMap = new Map<string, MockExam>();
+    effectiveMockExams.forEach((m) => { if (m?.id) examMap.set(m.id, m); });
+    const normalizedScores = filteredSubmissions
+      .map((curr) => normalizeScoreTo10(curr, curr.mock_exam_id ? examMap.get(curr.mock_exam_id) : undefined))
+      .filter((v): v is number => v !== null);
+    if (normalizedScores.length === 0) return 0;
+    const sum = normalizedScores.reduce((acc, v) => acc + v, 0);
+    return Math.round((sum / normalizedScores.length) * 10) / 10;
+  }, [filteredSubmissions, hasSubmissions, effectiveMockExams]);
 
   const previousAverageDelta = useMemo(() => {
     if (period === 'all' || !hasSubmissions || previousPeriodSubmissions.length === 0) return null;
-    const prevSum = previousPeriodSubmissions.reduce(
-      (acc, curr) => acc + (Number(curr.score) || 0),
-      0
-    );
-    const prevAvg = prevSum / previousPeriodSubmissions.length;
+    const examMap = new Map<string, MockExam>();
+    effectiveMockExams.forEach((m) => { if (m?.id) examMap.set(m.id, m); });
+    const prevScores = previousPeriodSubmissions
+      .map((curr) => normalizeScoreTo10(curr, curr.mock_exam_id ? examMap.get(curr.mock_exam_id) : undefined))
+      .filter((v): v is number => v !== null);
+    if (prevScores.length === 0) return null;
+    const prevAvg = prevScores.reduce((acc, v) => acc + v, 0) / prevScores.length;
     return Math.round((averageScore - prevAvg) * 10) / 10;
-  }, [period, hasSubmissions, previousPeriodSubmissions, averageScore]);
+  }, [period, hasSubmissions, previousPeriodSubmissions, averageScore, effectiveMockExams]);
 
   const questionMetrics = useMemo(() => {
-    let totalQuestions = 0;
-    let totalCorrect = 0;
-
-    filteredSubmissions.forEach((sub) => {
-      totalQuestions += Number(sub.total_questions) || 0;
-      totalCorrect += Number(sub.correct_count) || 0;
-    });
-
-    const accuracyRate =
-      totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-    return { totalQuestions, totalCorrect, accuracyRate };
+    return getSubmissionAccuracy(filteredSubmissions);
   }, [filteredSubmissions]);
 
   // 5. Biology Breakdown (real completed simulados — NO fake multi-subject data!)
@@ -467,7 +429,7 @@ export default function StudentProgress({
         const title = sub.mock_exam_title || matchExam?.title || `Simulado de Biologia #${idx + 1}`;
         const questions = Number(sub.total_questions) || 0;
         const correct = Number(sub.correct_count) || 0;
-        const score = Number(sub.score) || 0;
+        const score = normalizeScoreTo10(sub, matchExam) ?? 0;
         const accuracy =
           questions > 0
             ? Math.min(100, Math.max(0, Math.round((correct / questions) * 100)))
@@ -484,30 +446,12 @@ export default function StudentProgress({
       });
   }, [filteredSubmissions, hasSubmissions, effectiveMockExams]);
 
-  // 6. Score Evolution Chart Data (strictly real submissions)
+  // 6. Score Evolution Chart Data (strictly real submissions, normalized 0–10, unique date labels)
   const scoreEvolutionData = useMemo(() => {
     if (!hasSubmissions) return [];
-
     const sliceCount =
-      chartRange === '6' ? 6 : chartRange === '10' ? 10 : filteredSubmissions.length;
-    const targetSlice = filteredSubmissions.slice(-sliceCount);
-
-    return targetSlice.map((sub: any, idx: number) => {
-      const matchExam = effectiveMockExams.find((m) => m.id === sub.mock_exam_id);
-      const title = sub.mock_exam_title || matchExam?.title || `Simulado #${idx + 1}`;
-      const ts = getSubmissionTimestamp(sub);
-      const dtStr = ts
-        ? new Date(ts)
-            .toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
-            .replace('.', '')
-        : `P${idx + 1}`;
-      return {
-        name: dtStr,
-        nota: Number(sub.score) || 0,
-        fullTitle: title,
-        date: dtStr,
-      };
-    });
+      chartRange === '6' ? 6 : chartRange === '10' ? 10 : undefined;
+    return buildUniqueChartPoints(filteredSubmissions, effectiveMockExams, sliceCount);
   }, [filteredSubmissions, hasSubmissions, effectiveMockExams, chartRange]);
 
   // 7. Real 4-Week Heatmap (from submissions, chat messages & today's active time)
@@ -681,10 +625,11 @@ export default function StudentProgress({
             })
           : 'Recente';
         const durMin = getSubmissionDurationMinutes(sub);
+        const score10 = normalizeScoreTo10(sub, matchExam);
         return {
           title: sub.mock_exam_title || matchExam?.title || 'Simulado de Biologia',
           date: dt,
-          grade: Number(sub.score || 0).toFixed(1).replace('.', ','),
+          grade: score10 !== null ? `${score10.toFixed(1).replace('.', ',')}/10` : '—',
           time: durMin > 0 ? `${durMin} min` : '—',
         };
       });
@@ -736,7 +681,7 @@ export default function StudentProgress({
       `Tempo ativo: ${formatDurationReal(currentActiveSeconds)}\n` +
       `Simulados concluídos: ${filteredSubmissions.length}\n` +
       `Cadernos virtuais: ${notebookStats.count} (${notebookStats.pagesCount} páginas · ${notebookStats.stampedCount} com visto)\n` +
-      `Perguntas ao Athenas IA: ${chatMessageTimestamps.length}\n` +
+      `Perguntas ao Athenas IA: ${chatMessageTimestamps.length} (${chatSessionCount} ${chatSessionCount === 1 ? 'sessão' : 'sessões'})\n` +
       `Engajamento na plataforma: ${engagementRatio}%\n` +
       `--------------------------------------------------\n` +
       `Relatório gerado em: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}\n`;
@@ -765,9 +710,11 @@ export default function StudentProgress({
       {/* Top Crumb & Period Pill Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-[13px] text-[#6e6e73]">
-          <span>Área do aluno</span>
+          <span>{isParent ? 'Área dos pais' : 'Área do aluno'}</span>
           <span className="text-white/25">/</span>
-          <span className="text-[#f5f5f7] font-medium">Meu desempenho</span>
+          <span className="text-[#f5f5f7] font-medium">
+            {isParent ? `Desempenho de ${studentFirstName}` : 'Meu desempenho'}
+          </span>
         </div>
 
         <div className="relative inline-flex items-center self-start sm:self-auto">
@@ -794,10 +741,12 @@ export default function StudentProgress({
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1 pb-1">
         <div>
           <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.025em] leading-[1.12] text-[#f5f5f7]">
-            Meu desempenho
+            {isParent ? `Desempenho de ${studentFirstName}` : 'Meu desempenho'}
           </h1>
           <p className="text-[14px] text-[#98989f] mt-1.5 leading-relaxed">
-            Acompanhe sua evolução em Biologia e descubra onde concentrar seus estudos
+            {isParent
+              ? `Acompanhe a evolução de ${studentFirstName} em Biologia e onde concentrar os estudos`
+              : 'Acompanhe sua evolução em Biologia e descubra onde concentrar seus estudos'}
           </p>
         </div>
 
@@ -872,7 +821,7 @@ export default function StudentProgress({
                   · {questionMetrics.totalCorrect} corretas
                 </>
               ) : (
-                <span>Faça um simulado para medir</span>
+                <span>{isParent ? 'Aguardando simulado concluído' : 'Faça um simulado para medir'}</span>
               )}
             </div>
           </div>
@@ -1003,8 +952,12 @@ export default function StudentProgress({
               </p>
               <p className="text-[12.5px] text-[#6e6e73] max-w-[300px]">
                 {allCompletedSubmissions.length > 0
-                  ? `Você tem ${allCompletedSubmissions.length} simulado(s) no histórico completo.`
-                  : 'Suas notas reais aparecerão aqui assim que você finalizar seu primeiro simulado.'}
+                  ? isParent
+                    ? `${studentFirstName} tem ${allCompletedSubmissions.length} simulado(s) no histórico completo.`
+                    : `Você tem ${allCompletedSubmissions.length} simulado(s) no histórico completo.`
+                  : isParent
+                    ? `As notas reais de ${studentFirstName} aparecerão aqui assim que o primeiro simulado for finalizado.`
+                    : 'Suas notas reais aparecerão aqui assim que você finalizar seu primeiro simulado.'}
               </p>
               {allCompletedSubmissions.length > 0 && period !== 'all' && (
                 <button
@@ -1084,7 +1037,9 @@ export default function StudentProgress({
                 Ainda sem avaliações
               </p>
               <p className="text-[12px] text-[#6e6e73] mt-1 leading-relaxed">
-                O WSM Athenas é exclusivo de Biologia. Seus resultados reais aparecerão aqui.
+                {isParent
+                  ? `O WSM Athenas é exclusivo de Biologia. Os resultados reais de ${studentFirstName} aparecerão aqui.`
+                  : 'O WSM Athenas é exclusivo de Biologia. Seus resultados reais aparecerão aqui.'}
               </p>
             </div>
           )}
@@ -1281,7 +1236,7 @@ export default function StudentProgress({
           <div className="text-[12.5px] text-[#98989f]">
             {hourlyStats.peakLabel ? (
               <>
-                Seu pico de atividade é{' '}
+                {isParent ? `O pico de atividade de ${studentFirstName} é ` : 'Seu pico de atividade é '}
                 <strong className="text-[#3ee6a8] font-semibold">{hourlyStats.peakLabel}</strong>
               </>
             ) : (
@@ -1298,7 +1253,9 @@ export default function StudentProgress({
           <div>
             <h3 className="text-[16px] font-semibold text-[#f5f5f7]">Simulados recentes</h3>
             <p className="text-[12.5px] text-[#6e6e73] mt-0.5">
-              Resultados e duração das suas últimas provas de Biologia
+              {isParent
+                ? `Resultados e duração das últimas provas de Biologia de ${studentFirstName}`
+                : 'Resultados e duração das suas últimas provas de Biologia'}
             </p>
           </div>
 
@@ -1338,7 +1295,24 @@ export default function StudentProgress({
                       colSpan={5}
                       className="py-10 text-center text-[13px] text-[#6e6e73]"
                     >
-                      Você ainda não concluiu nenhum simulado de Biologia neste período.
+                      <div className="space-y-2">
+                        <p>
+                          {isParent
+                            ? `${studentFirstName} ainda não concluiu nenhum simulado de Biologia neste período`
+                            : 'Você ainda não concluiu nenhum simulado de Biologia neste período'}
+                          {latestSubmissionDateLabel && period !== 'all'
+                            ? ` (último envio em ${latestSubmissionDateLabel}).`
+                            : '.'}
+                        </p>
+                        {allCompletedSubmissions.length > 0 && period !== 'all' && (
+                          <button
+                            onClick={() => setPeriod('all')}
+                            className="h-[32px] px-4 rounded-full bg-[rgba(48,209,88,0.14)] hover:bg-[rgba(48,209,88,0.22)] text-[12px] font-semibold text-[#3ee6a8] cursor-pointer transition-colors"
+                          >
+                            Ver todo o período
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -1388,7 +1362,10 @@ export default function StudentProgress({
             <div className="py-3 flex items-center justify-between gap-3">
               <div>
                 <div className="text-[13px] font-medium text-[#f5f5f7]">Conversas com Athenas IA</div>
-                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">Perguntas enviadas ao tutor</div>
+                <div className="text-[11.5px] text-[#6e6e73] mt-0.5">
+                  Perguntas enviadas · {chatSessionCount}{' '}
+                  {chatSessionCount === 1 ? 'sessão' : 'sessões'}
+                </div>
               </div>
               <div className="text-[20px] font-bold text-[#f5f5f7] tabular-nums">
                 {chatMessageTimestamps.length}

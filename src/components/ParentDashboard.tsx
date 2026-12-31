@@ -39,9 +39,34 @@ import { supabase } from '../supabase';
 import { fetchParentLinkedStudents, linkParentWithCode, removeStudentParentLink } from '../utils/profileDb';
 import StudentProgress from './StudentProgress';
 import AthenasMarkdownRenderer from './AthenasMarkdownRenderer';
+import {
+  normalizeScoreTo10,
+  getExamMaxPoints,
+  formatScorePtBR,
+} from '../utils/scoreUtils';
 
 const LOGO_OPEN = "https://res.cloudinary.com/dqx8p8orf/image/upload/f_auto/q_auto/gallery_image_20260927_114822-sem-mexer-em-mais-nada-nesse-boneco-mantenha-a-con-removebg-preview_3_ewaz6x.png";
 const LOGO_CLOSED = "https://res.cloudinary.com/dqx8p8orf/image/upload/f_auto/q_auto/boneco_olhos_fechados_cutout_1_mmguon.png";
+
+const DELETED_MESSAGE_SENTINEL = '__ATHENAS_DELETED_MESSAGE__';
+const LONG_MSG_PREVIEW_LIMIT = 800;
+
+const isDeletedMessage = (raw?: string | null): boolean =>
+  String(raw || '').trim() === DELETED_MESSAGE_SENTINEL;
+
+const hasModerationMask = (raw?: string | null): boolean =>
+  /#{5,}/.test(String(raw || ''));
+
+const formatMessagePreview = (raw?: string | null): string => {
+  const txt = String(raw || '').trim();
+  if (!txt) return '';
+  if (txt === DELETED_MESSAGE_SENTINEL) return 'Mensagem apagada';
+  const cleaned = txt.replace(/#{5,}/g, '[texto moderado]');
+  return cleaned.length > 90 ? `${cleaned.slice(0, 90)}…` : cleaned;
+};
+
+const formatModeratedText = (raw?: string | null): string =>
+  String(raw || '').replace(/#{5,}/g, '[palavra ocultada]');
 
 interface ParentDashboardProps {
   email: string;
@@ -206,7 +231,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
 
     const cleanCode = linkCodeInput.trim().toUpperCase();
     if (cleanCode.length !== 4) {
-      setLinkError('O código de vínculo deve conter exatamente 4 dígitos.');
+      setLinkError('O código de vínculo deve conter exatamente 4 caracteres (letras e números).');
       return;
     }
 
@@ -301,6 +326,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
   const [selectedContactEmail, setSelectedContactEmail] = useState<string | null>(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [searchPersonQuery, setSearchPersonQuery] = useState('');
+  const [expandedMsgIds, setExpandedMsgIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!currentStudent?.email) return;
@@ -400,7 +426,9 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
 
           const conv = convMap.get(otherEmail)!;
           conv.messages.push(msg);
-          conv.lastMessage = msg.content || (msg.attachment_name ? `Anexo: ${msg.attachment_name}` : 'Mensagem');
+          conv.lastMessage = msg.content
+            ? formatMessagePreview(msg.content)
+            : (msg.attachment_name ? `Anexo: ${msg.attachment_name}` : 'Mensagem');
           conv.lastMessageTime = msg.created_at;
           if (otherName && otherName !== otherEmail) {
             conv.contactName = otherName;
@@ -458,7 +486,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
           const { data, error } = await supabase
             .from('wsm_chat_sessions')
             .select('*')
-            .eq('user_email', currentStudent.email.toLowerCase().trim())
+            .ilike('user_email', currentStudent.email.toLowerCase().trim())
             .order('created_at', { ascending: false });
 
           if (error) throw error;
@@ -583,10 +611,10 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                 Vinculação de Conta de Aluno
               </div>
               <h2 className="text-2xl font-bold text-[#F1F5F3] tracking-tight">
-                Digite o Código de 4 Dígitos
+                Digite o Código de 4 Caracteres
               </h2>
               <p className="text-xs text-[#A5B0AA] max-w-md mx-auto leading-relaxed">
-                Para ter acesso às métricas, notas dos simulados e conversas de estudo do seu filho(a), solicite o código de 4 caracteres gerado na conta de aluno.
+                Para acompanhar o desempenho, os simulados e as atividades do seu filho(a), informe o código alfanumérico (letras e números) gerado na conta do aluno.
               </p>
             </div>
 
@@ -636,10 +664,10 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                 Onde encontrar esse código?
               </span>
               <ol className="text-xs text-[#A5B0AA] space-y-1 list-decimal list-inside leading-relaxed">
-                <li>O aluno entra na conta dele no Athenas.</li>
-                <li>Na seção de Perfil, clica em <strong>"Vincular Responsável"</strong>.</li>
-                <li>O sistema gera um código de 4 caracteres.</li>
-                <li>Digite o código no campo acima para vincular.</li>
+                <li>Seu filho(a) entra na própria conta no Athenas.</li>
+                <li>Abre <strong>Configurações</strong> e seleciona a aba <strong>"Vínculo com Pais"</strong>.</li>
+                <li>Clica em <strong>"Gerar Código"</strong> para criar um código de 4 caracteres (letras e números).</li>
+                <li>Informe esse código no campo acima para vincular a conta.</li>
               </ol>
             </div>
           </div>
@@ -903,6 +931,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                 mockExams={studentMockExams}
                 openTimeSeconds={studentOpenTime}
                 activeTimeSeconds={studentActiveTime}
+                viewerRole="parent"
               />
             </div>
           </div>
@@ -945,9 +974,21 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                   const exam = studentMockExams.find(m => m.id === sub.mock_exam_id);
                   const examTitle = sub.mock_exam_title || exam?.title || 'Simulado Acadêmico';
                   const subject = exam?.subject || 'Geral';
-                  const score = typeof sub.score === 'number' ? sub.score.toFixed(1) : sub.score;
-                  const correctCount = sub.correct_count ?? 0;
-                  const totalQuestions = sub.total_questions ?? 0;
+                  const correctCount = Number(sub.correct_count) || 0;
+                  const totalQuestions = Number(sub.total_questions) || 0;
+                  const accuracyPct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : null;
+                  const rawScoreNum = sub.score !== null && sub.score !== undefined && sub.score !== '' ? Number(sub.score) : null;
+                  const maxPts = getExamMaxPoints(exam, sub);
+                  const score10 = normalizeScoreTo10(sub, exam);
+                  const showRawScale = maxPts !== null && Math.abs(maxPts - 10) > 0.05 && rawScoreNum !== null && Number.isFinite(rawScoreNum);
+                  const scoreColorClass =
+                    score10 === null
+                      ? 'text-neutral-300'
+                      : score10 >= 7
+                        ? 'text-emerald-400'
+                        : score10 >= 5
+                          ? 'text-amber-300'
+                          : 'text-rose-400';
                   const submittedDate = sub.submitted_at || sub.created_at;
 
                   return (
@@ -969,16 +1010,33 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                       </div>
 
                       <div className="pt-3 border-t border-neutral-800/80 grid grid-cols-2 gap-2">
-                        <div className="p-2.5 rounded-xl bg-neutral-950/80 border border-neutral-850 text-center">
-                          <span className="text-[10px] uppercase font-mono text-neutral-450 block font-bold">Nota Final</span>
-                          <span className="text-xl font-black font-mono text-[#02c39a]">{score ?? '—'}</span>
+                        <div className="p-2.5 rounded-xl bg-neutral-950/80 border border-neutral-850 text-center flex flex-col justify-center">
+                          <span className="text-[10px] uppercase font-mono text-neutral-450 block font-bold">Nota (0 a 10)</span>
+                          <span className={`text-lg font-black font-mono tabular-nums mt-0.5 ${scoreColorClass}`}>
+                            {score10 !== null ? (
+                              <>
+                                {formatScorePtBR(score10)}
+                                <span className="text-[11px] font-semibold text-neutral-500"> / 10</span>
+                              </>
+                            ) : '—'}
+                          </span>
+                          {showRawScale && (
+                            <span className="text-[10px] font-mono text-neutral-500 mt-0.5 tabular-nums">
+                              {formatScorePtBR(rawScoreNum)} de {Number.isInteger(maxPts) ? maxPts : formatScorePtBR(maxPts)} pts
+                            </span>
+                          )}
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-neutral-950/80 border border-neutral-850 text-center">
+                        <div className="p-2.5 rounded-xl bg-neutral-950/80 border border-neutral-850 text-center flex flex-col justify-center">
                           <span className="text-[10px] uppercase font-mono text-neutral-450 block font-bold">Acertos</span>
-                          <span className="text-sm font-black font-mono text-neutral-200 mt-0.5 block">
+                          <span className="text-sm font-black font-mono text-neutral-200 mt-0.5 block tabular-nums">
                             {correctCount} / {totalQuestions}
                           </span>
+                          {accuracyPct !== null && (
+                            <span className="text-[10px] font-mono text-neutral-400 mt-0.5 tabular-nums">
+                              {accuracyPct}% de acerto
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1139,33 +1197,61 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                     <div className="flex-1 overflow-y-auto space-y-3.5 pr-2 custom-scrollbar">
                       {activePersonConversation.messages.map((msg) => {
                         const isStudentSender = (msg.sender_email || '').toLowerCase().trim() === currentStudent.email.toLowerCase().trim();
+                        const deleted = isDeletedMessage(msg.content);
+                        const moderated = !deleted && hasModerationMask(msg.content);
+                        const displayText = deleted ? '' : formatModeratedText(msg.content);
+                        const isLong = displayText.length > LONG_MSG_PREVIEW_LIMIT;
+                        const isMsgExpanded = Boolean(expandedMsgIds[msg.id]);
+                        const visibleText = isLong && !isMsgExpanded
+                          ? `${displayText.slice(0, LONG_MSG_PREVIEW_LIMIT)}…`
+                          : displayText;
 
                         return (
                           <div
                             key={msg.id}
-                            className={`flex ${isStudentSender ? 'justify-end' : 'justify-start'} animate-fadeIn`}
+                            className={`flex min-w-0 ${isStudentSender ? 'justify-end' : 'justify-start'} animate-fadeIn`}
                           >
-                            <div className={`max-w-lg rounded-2xl p-3.5 space-y-1.5 text-xs shadow-md select-text ${
+                            <div className={`min-w-0 max-w-[85%] sm:max-w-lg overflow-hidden rounded-2xl p-3.5 space-y-1.5 text-xs shadow-md select-text ${
                               isStudentSender
                                 ? 'bg-[#0b3b32] text-emerald-50 border border-[#02c39a]/35 rounded-tr-sm'
                                 : 'bg-neutral-900 text-neutral-200 border border-neutral-800 rounded-tl-sm'
                             }`}>
                               {/* Sender Identification */}
                               <div className="flex items-center justify-between gap-3 text-[10px] font-mono pb-1 border-b border-white/10">
-                                <span className={isStudentSender ? 'text-[#02c39a] font-bold' : 'text-neutral-400 font-bold'}>
+                                <span className={`truncate ${isStudentSender ? 'text-[#02c39a] font-bold' : 'text-neutral-400 font-bold'}`}>
                                   {isStudentSender ? `${currentStudent.name} (Seu filho)` : activePersonConversation.contactName}
                                 </span>
-                                <span className="text-neutral-400 text-[10px]">
+                                <span className="text-neutral-400 text-[10px] shrink-0">
                                   {formatRealChatTime(msg.created_at)}
                                 </span>
                               </div>
 
                               {/* Content */}
-                              {msg.content && (
-                                <p className="text-sm whitespace-pre-wrap leading-relaxed text-neutral-100">
-                                  {msg.content}
+                              {deleted ? (
+                                <p className="text-xs italic text-neutral-400 leading-relaxed">
+                                  Mensagem apagada pelo remetente.
                                 </p>
-                              )}
+                              ) : displayText ? (
+                                <div className="space-y-1.5 min-w-0">
+                                  <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed text-neutral-100">
+                                    {visibleText}
+                                  </p>
+                                  {isLong && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedMsgIds(prev => ({ ...prev, [msg.id]: !prev[msg.id] }))}
+                                      className="text-[11px] font-mono text-[#02c39a] hover:underline cursor-pointer"
+                                    >
+                                      {isMsgExpanded ? 'Recolher mensagem' : `Ver mensagem completa (${displayText.length.toLocaleString('pt-BR')} caracteres)`}
+                                    </button>
+                                  )}
+                                  {moderated && (
+                                    <p className="text-[10.5px] font-mono text-amber-300/80 pt-1 border-t border-white/10">
+                                      Parte do texto foi ocultada automaticamente pelo filtro de linguagem.
+                                    </p>
+                                  )}
+                                </div>
+                              ) : null}
 
                               {/* Attachments if present */}
                               {msg.attachment_url && (
@@ -1326,15 +1412,22 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                       const isAssistant = msg.role === 'assistant';
                       const { clean, thinkingSeconds, reasoning } = parseMessageContent(msg.content);
                       const isExpanded = Boolean(expandedReasoningMap[msg.id]);
+                      const aiMsgModerated = !isAssistant && hasModerationMask(clean);
+                      const displayStudentPrompt = formatModeratedText(clean);
+                      const isPromptLong = !isAssistant && displayStudentPrompt.length > LONG_MSG_PREVIEW_LIMIT;
+                      const isPromptExpanded = Boolean(expandedMsgIds[`ia-${msg.id}`]);
+                      const visiblePrompt = isPromptLong && !isPromptExpanded
+                        ? `${displayStudentPrompt.slice(0, LONG_MSG_PREVIEW_LIMIT)}…`
+                        : displayStudentPrompt;
 
                       return (
                         <div
                           key={msg.id}
-                          className={`flex ${isAssistant ? 'justify-start' : 'justify-end'} animate-fadeIn`}
+                          className={`flex min-w-0 ${isAssistant ? 'justify-start' : 'justify-end'} animate-fadeIn`}
                         >
-                          <div className={`max-w-2xl ${isAssistant ? 'w-full' : 'max-w-lg'}`}>
+                          <div className={`min-w-0 ${isAssistant ? 'max-w-2xl w-full' : 'max-w-[85%] sm:max-w-lg'}`}>
                             {isAssistant ? (
-                              <div className="space-y-2">
+                              <div className="space-y-2 min-w-0">
                                 {/* Mascot Header with Thinking Badge */}
                                 <div className="flex items-center gap-2">
                                   <img
@@ -1352,7 +1445,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
 
                                 {/* Reasoning Dropdown (if present) */}
                                 {reasoning && (
-                                  <div className="pl-8">
+                                  <div className="pl-8 min-w-0 overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => setExpandedReasoningMap(prev => ({ ...prev, [msg.id]: !prev[msg.id] }))}
@@ -1363,7 +1456,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                                     </button>
 
                                     {isExpanded && (
-                                      <div className="mt-2 p-3 bg-neutral-900/80 border border-teal-500/25 rounded-xl text-xs text-neutral-300 leading-relaxed font-sans">
+                                      <div className="mt-2 p-3 bg-neutral-900/80 border border-teal-500/25 rounded-xl text-xs text-neutral-300 leading-relaxed font-sans break-words [overflow-wrap:anywhere] overflow-x-auto">
                                         <AthenasMarkdownRenderer content={reasoning} />
                                       </div>
                                     )}
@@ -1371,17 +1464,31 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                                 )}
 
                                 {/* Main Assistant Response Bubble */}
-                                <div className="pl-8 text-neutral-200 text-sm leading-relaxed select-text">
+                                <div className="pl-8 text-neutral-200 text-sm leading-relaxed select-text min-w-0 break-words [overflow-wrap:anywhere] overflow-x-auto">
                                   <AthenasMarkdownRenderer content={clean} />
                                 </div>
                               </div>
                             ) : (
                               /* Student Message Bubble (right-aligned) */
-                              <div className="bg-[#1b4332]/90 text-emerald-50 border border-teal-500/25 px-4 py-3 rounded-2xl rounded-tr-md shadow-md select-text">
-                                <p className="text-xs text-teal-300/80 font-mono mb-1 font-bold">
+                              <div className="bg-[#1b4332]/90 text-emerald-50 border border-teal-500/25 px-4 py-3 rounded-2xl rounded-tr-md shadow-md select-text overflow-hidden space-y-1.5">
+                                <p className="text-xs text-teal-300/80 font-mono font-bold">
                                   {currentStudent.name} (Aluno):
                                 </p>
-                                <p className="text-sm whitespace-pre-wrap leading-relaxed">{clean}</p>
+                                <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">{visiblePrompt}</p>
+                                {isPromptLong && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedMsgIds(prev => ({ ...prev, [`ia-${msg.id}`]: !prev[`ia-${msg.id}`] }))}
+                                    className="text-[11px] font-mono text-teal-300 hover:underline cursor-pointer"
+                                  >
+                                    {isPromptExpanded ? 'Recolher mensagem' : `Ver mensagem completa (${displayStudentPrompt.length.toLocaleString('pt-BR')} caracteres)`}
+                                  </button>
+                                )}
+                                {aiMsgModerated && (
+                                  <p className="text-[10.5px] font-mono text-amber-300/80 pt-1 border-t border-white/10">
+                                    Parte do texto foi ocultada automaticamente pelo filtro de linguagem.
+                                  </p>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1421,7 +1528,7 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
 
             <div className="p-6 rounded-3xl bg-neutral-900/90 border border-[#02c39a]/30 space-y-4">
               <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 font-mono text-center">
-                Código de 4 Dígitos do seu outro filho(a):
+                Código de 4 caracteres (letras e números) do seu outro filho(a):
               </label>
 
               <form onSubmit={handleLinkSubmit} className="space-y-4">
@@ -1459,6 +1566,19 @@ export default function ParentDashboard({ email, onLogout }: ParentDashboardProp
                   {linkingLoading ? 'Verificando...' : 'Conectar Novo Filho'}
                 </button>
               </form>
+
+              <div className="p-4 rounded-2xl bg-neutral-950/70 border border-neutral-800 space-y-2 text-left">
+                <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
+                  <HelpCircle className="w-3.5 h-3.5 text-[#02c39a]" />
+                  Onde seu filho encontra esse código?
+                </span>
+                <ol className="text-xs text-neutral-400 space-y-1 list-decimal list-inside leading-relaxed">
+                  <li>Seu filho(a) entra na própria conta no Athenas.</li>
+                  <li>Abre <strong>Configurações</strong> e acessa a aba <strong>"Vínculo com Pais"</strong>.</li>
+                  <li>Clica em <strong>"Gerar Código"</strong> para gerar um código de 4 caracteres (letras e números, ex.: <strong>8X2A</strong>).</li>
+                  <li>Digite esse código acima para concluir o vínculo.</li>
+                </ol>
+              </div>
             </div>
 
             {/* List of currently linked children with option to remove */}

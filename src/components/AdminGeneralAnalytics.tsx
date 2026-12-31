@@ -43,6 +43,7 @@ import {
 } from 'recharts';
 import { supabase } from '../supabase';
 import { subscribeToAllActivePresences, ActiveUserPresence } from '../utils/presenceTracker';
+import { normalizeScoreTo10 } from '../utils/scoreUtils';
 
 interface AdminGeneralAnalyticsProps {
   users: any[];
@@ -286,11 +287,17 @@ export default function AdminGeneralAnalytics({
     return list;
   }, [users]);
 
-  // REAL Academic activity metrics strictly calculated from actual database records
+  // REAL Academic activity metrics strictly calculated from actual database records (normalized 0–10)
   const academicActivityStats = useMemo(() => {
     const studentCount = users.filter((u) => u.role === 'student').length;
-    const totalScores = mockSubmissions.reduce((acc, curr) => acc + (Number(curr.score) || 0), 0);
-    const avgScore = mockSubmissions.length > 0 ? (totalScores / mockSubmissions.length).toFixed(1) : '0.0';
+    const examMap = new Map<string, any>();
+    (mockExams || []).forEach((ex) => { if (ex?.id) examMap.set(ex.id, ex); });
+    const normalized = mockSubmissions
+      .map((curr) => normalizeScoreTo10(curr, curr.mock_exam_id ? examMap.get(curr.mock_exam_id) : undefined))
+      .filter((v): v is number => v !== null);
+    const avgScore = normalized.length > 0
+      ? (normalized.reduce((acc, v) => acc + v, 0) / normalized.length).toFixed(1).replace('.', ',')
+      : '0,0';
     const completionRate = studentCount > 0 ? Math.min(100, Math.round((mockSubmissions.length / studentCount) * 100)) : 0;
 
     return {
@@ -298,7 +305,7 @@ export default function AdminGeneralAnalytics({
       completionRate,
       activeChatUsers: new Set(chatSessions.map((c) => c.student_email || c.user_email).filter(Boolean)).size
     };
-  }, [mockSubmissions, users, chatSessions]);
+  }, [mockSubmissions, mockExams, users, chatSessions]);
 
   // Database Table Breakdown List strictly based on real fetched row counts
   const dbTablesList = [

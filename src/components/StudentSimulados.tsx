@@ -28,6 +28,7 @@ import { parseExamSettings } from '../utils/examSettings';
 import { matchesStudentTarget } from '../utils/targetMatcher';
 import { areTurmasMatching } from '../utils/profileDb';
 import { computeSubmissionXP } from '../utils/weeklyRanking';
+import { normalizeScoreTo10, formatScorePtBR } from '../utils/scoreUtils';
 
 interface StudentSimuladosProps {
   email: string;
@@ -2039,16 +2040,22 @@ export default function StudentSimulados({
                 return !status.hasPendingWritten;
               });
 
+              const normalizedScores = gradedSubmissions
+                .map((sub) => {
+                  const exam = availableExams.find((ex) => ex.id === sub.mock_exam_id);
+                  return normalizeScoreTo10(sub, exam);
+                })
+                .filter((v): v is number => v !== null);
               const avgNumeric =
-                gradedSubmissions.length > 0
-                  ? gradedSubmissions.reduce((a, b) => a + b.score, 0) / gradedSubmissions.length
+                normalizedScores.length > 0
+                  ? normalizedScores.reduce((a, b) => a + b, 0) / normalizedScores.length
                   : null;
               const avgDisplay =
                 avgNumeric !== null
-                  ? avgNumeric.toFixed(1)
+                  ? avgNumeric.toFixed(1).replace('.', ',')
                   : mySubmissions.length > 0
                     ? '—'
-                    : '0.0';
+                    : '0,0';
               const avgPct =
                 avgNumeric !== null ? Math.min(100, Math.max(0, (avgNumeric / 10) * 100)) : 0;
 
@@ -2369,34 +2376,54 @@ export default function StudentSimulados({
                                   {status.hasPendingWritten ? 'Correção pendente' : 'Concluído'}
                                 </span>
 
-                                <div className="text-right shrink-0">
-                                  <div
-                                    className={`text-[18px] font-bold leading-none tabular-nums ${
-                                      status.hasPendingWritten
-                                        ? 'text-amber-300'
-                                        : submission.score >= 7
-                                          ? 'text-[#34d399]'
-                                          : 'text-amber-300'
-                                    }`}
-                                  >
-                                    {status.hasPendingWritten
-                                      ? status.isPurelyWritten
-                                        ? '—'
-                                        : `${status.objectiveEarned.toFixed(1)}*`
-                                      : submission.score.toFixed(1)}
-                                    <span className="text-[12px] font-medium text-[rgba(235,235,245,0.45)]">
-                                      {' '}
-                                      / {status.totalExamPoints.toFixed(1)}
-                                    </span>
-                                  </div>
-                                  <span className="text-[10.5px] text-[rgba(235,235,245,0.45)] block mt-0.5">
-                                    {status.hasPendingWritten
-                                      ? status.isPurelyWritten
-                                        ? 'Aguardando nota'
-                                        : 'Nota parcial'
-                                      : 'Nota final'}
-                                  </span>
-                                </div>
+                                {(() => {
+                                  const score10 = normalizeScoreTo10(submission, exam);
+                                  const showRawPts = !status.hasPendingWritten && Math.abs(status.totalExamPoints - 10) > 0.05;
+                                  return (
+                                    <div className="text-right shrink-0">
+                                      <div
+                                        className={`text-[18px] font-bold leading-none tabular-nums ${
+                                          status.hasPendingWritten
+                                            ? 'text-amber-300'
+                                            : score10 !== null && score10 >= 7
+                                              ? 'text-[#34d399]'
+                                              : score10 !== null && score10 >= 5
+                                                ? 'text-amber-300'
+                                                : 'text-rose-400'
+                                        }`}
+                                      >
+                                        {status.hasPendingWritten ? (
+                                          <>
+                                            {status.isPurelyWritten
+                                              ? '—'
+                                              : `${status.objectiveEarned.toFixed(1).replace('.', ',')}*`}
+                                            <span className="text-[12px] font-medium text-[rgba(235,235,245,0.45)]">
+                                              {' '}
+                                              / {status.totalExamPoints.toFixed(1).replace('.', ',')} pts
+                                            </span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            {score10 !== null ? formatScorePtBR(score10) : '—'}
+                                            <span className="text-[12px] font-medium text-[rgba(235,235,245,0.45)]">
+                                              {' '}
+                                              / 10
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                      <span className="text-[10.5px] text-[rgba(235,235,245,0.45)] block mt-0.5 tabular-nums">
+                                        {status.hasPendingWritten
+                                          ? status.isPurelyWritten
+                                            ? 'Aguardando nota'
+                                            : 'Nota parcial'
+                                          : showRawPts
+                                            ? `${formatScorePtBR(Number(submission.score) || 0)} de ${Number.isInteger(status.totalExamPoints) ? status.totalExamPoints : formatScorePtBR(status.totalExamPoints)} pts`
+                                            : 'Nota (0 a 10)'}
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
                               </div>
 
                               <div>
@@ -2547,19 +2574,29 @@ export default function StudentSimulados({
                               </div>
                             </div>
 
-                            <span
-                              className={`px-2.5 h-[24px] inline-flex items-center rounded-full text-[11.5px] font-semibold shrink-0 tabular-nums ${
-                                status.hasPendingWritten
-                                  ? 'bg-amber-500/15 text-amber-300'
-                                  : 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
-                              }`}
-                            >
-                              {status.hasPendingWritten
-                                ? status.isPurelyWritten
-                                  ? 'Pendente'
-                                  : `${status.objectiveEarned.toFixed(1)}*`
-                                : `Nota ${sub.score.toFixed(1)}`}
-                            </span>
+                            {(() => {
+                              const pillScore10 = normalizeScoreTo10(sub, exam);
+                              const pillColor = status.hasPendingWritten
+                                ? 'bg-amber-500/15 text-amber-300'
+                                : pillScore10 !== null && pillScore10 >= 7
+                                  ? 'bg-[rgba(52,211,153,0.14)] text-[#34d399]'
+                                  : pillScore10 !== null && pillScore10 >= 5
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : 'bg-rose-500/15 text-rose-400';
+                              return (
+                                <span
+                                  className={`px-2.5 h-[24px] inline-flex items-center rounded-full text-[11.5px] font-semibold shrink-0 tabular-nums ${pillColor}`}
+                                >
+                                  {status.hasPendingWritten
+                                    ? status.isPurelyWritten
+                                      ? 'Pendente'
+                                      : `${status.objectiveEarned.toFixed(1).replace('.', ',')}* pts`
+                                    : pillScore10 !== null
+                                      ? `${formatScorePtBR(pillScore10)}/10`
+                                      : '—'}
+                                </span>
+                              );
+                            })()}
 
                             {canOpen && (
                               <ChevronRight className="w-4 h-4 text-[rgba(235,235,245,0.3)] shrink-0" />

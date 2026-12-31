@@ -47,6 +47,13 @@ import { sendBrowserNotification } from "../utils/browserNotifications";
 import PublishSuccessModal from "./PublishSuccessModal";
 import { getUniqueRA } from "../types";
 import { ClassIconDisplay, CLASS_ICON_OPTIONS } from "./ClassIconDisplay";
+import {
+  normalizeScoreTo10,
+  getSubmissionAccuracy,
+  buildUniqueChartPoints,
+  formatScorePtBR,
+} from "../utils/scoreUtils";
+import { fetchStudentChatMetrics, chunkArray } from "../utils/studentMetrics";
 
 // Recharts components
 import {
@@ -102,6 +109,7 @@ export default function TeacherVirtualClasses({
 
   // Class dashboard states
   const [classSubmissions, setClassSubmissions] = useState<any[]>([]);
+  const [classMockExams, setClassMockExams] = useState<any[]>([]);
   const [classChatSessions, setClassChatSessions] = useState<any[]>([]);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
 
@@ -109,6 +117,7 @@ export default function TeacherVirtualClasses({
   React.useEffect(() => {
     if (!selectedClass) {
       setClassSubmissions([]);
+      setClassMockExams([]);
       setClassChatSessions([]);
       return;
     }
@@ -147,15 +156,21 @@ export default function TeacherVirtualClasses({
           return;
         }
 
-        // Fetch submissions
-        const { data: subs, error: subsErr } = await supabase
-          .from("wsm_mock_submissions")
-          .select("*")
-          .in("student_email", emails);
+        // Fetch submissions and exam definitions in parallel for accurate score normalization
+        const [{ data: subs, error: subsErr }, { data: examsData }] = await Promise.all([
+          supabase
+            .from("wsm_mock_submissions")
+            .select("*")
+            .in("student_email", emails),
+          supabase
+            .from("wsm_mock_exams")
+            .select("id, title, questions"),
+        ]);
 
         if (subsErr) {
           console.warn("Error fetching class submissions:", subsErr);
         }
+        setClassMockExams(examsData || []);
 
         // Fetch chat sessions
         const { data: sessions, error: sessionsErr } = await supabase
@@ -169,17 +184,21 @@ export default function TeacherVirtualClasses({
 
         let activeSessions: any[] = [];
         if (sessions && sessions.length > 0) {
-          const sessionIds = sessions.map(s => s.id);
-          const { data: userMessages, error: msgsErr } = await supabase
-            .from("wsm_chat_messages")
-            .select("session_id")
-            .eq("role", "assistant")
-            .in("session_id", sessionIds);
-
-          if (!msgsErr && userMessages) {
-            const activeSessionIds = new Set(userMessages.map(m => m.session_id));
-            activeSessions = sessions.filter(s => activeSessionIds.has(s.id));
+          const sessionIds = sessions.map((s) => s.id).filter(Boolean);
+          const activeSessionIds = new Set<string>();
+          for (const chunk of chunkArray(sessionIds, 15)) {
+            const { data: assistantMsgs, error: msgsErr } = await supabase
+              .from("wsm_chat_messages")
+              .select("session_id")
+              .eq("role", "assistant")
+              .in("session_id", chunk);
+            if (!msgsErr && assistantMsgs) {
+              assistantMsgs.forEach((m: any) => {
+                if (m?.session_id) activeSessionIds.add(m.session_id);
+              });
+            }
           }
+          activeSessions = sessions.filter((s) => activeSessionIds.has(s.id));
         }
 
         setClassSubmissions(subs || []);
@@ -200,9 +219,9 @@ export default function TeacherVirtualClasses({
         totalStudents: 0,
         totalSubmissions: 0,
         classAverage: 0,
-        maxScale: 1.0,
-        isScaleOne: true,
-        riskThreshold: 0.5,
+        maxScale: 10.0,
+        isScaleOne: false,
+        riskThreshold: 5.0,
         avgAI: null,
         avgNonAI: null,
         aiSubmissionsCount: 0,
@@ -261,53 +280,51 @@ export default function TeacherVirtualClasses({
       (sub) => sub.student_email && !aiUserEmails.has(sub.student_email.toLowerCase())
     );
 
+    const examMap = new Map<string, any>();
+    (classMockExams || []).forEach((ex: any) => {
+      if (ex?.id) examMap.set(ex.id, ex);
+    });
+    const toScore10 = (sub: any): number | null =>
+      normalizeScoreTo10(sub, sub?.mock_exam_id ? examMap.get(sub.mock_exam_id) : undefined);
+
+    const validClassScores = curSubmissions.map(toScore10).filter((v): v is number => v !== null);
     const totalClassSubmissions = curSubmissions.length;
-    const totalClassScore = curSubmissions.reduce((sum, s) => sum + parseFloat(s.score || "0"), 0);
-    const classAverage = totalClassSubmissions > 0 ? totalClassScore / totalClassSubmissions : 0;
+    const classAverage =
+      validClassScores.length > 0
+        ? validClassScores.reduce((sum, v) => sum + v, 0) / validClassScores.length
+        : 0;
 
-    const sumAI = aiSubmissions.reduce((sum, s) => sum + parseFloat(s.score || "0"), 0);
-    const avgAI = aiSubmissions.length > 0 ? sumAI / aiSubmissions.length : null;
+    const validAIScores = aiSubmissions.map(toScore10).filter((v): v is number => v !== null);
+    const avgAI =
+      validAIScores.length > 0
+        ? validAIScores.reduce((sum, v) => sum + v, 0) / validAIScores.length
+        : null;
 
-    const sumNonAI = nonAiSubmissions.reduce((sum, s) => sum + parseFloat(s.score || "0"), 0);
-    const avgNonAI = nonAiSubmissions.length > 0 ? sumNonAI / nonAiSubmissions.length : null;
+    const validNonAIScores = nonAiSubmissions.map(toScore10).filter((v): v is number => v !== null);
+    const avgNonAI =
+      validNonAIScores.length > 0
+        ? validNonAIScores.reduce((sum, v) => sum + v, 0) / validNonAIScores.length
+        : null;
 
-    // Detect score scale (default to 1.0 in WSM Athenas, adjust if multi-question exams produce scores > 1.0)
-    const highestScore = curSubmissions.reduce((max, s) => Math.max(max, parseFloat(s.score || "0")), 0);
-    const maxScale = highestScore > 1.0 ? Math.max(1.0, Math.ceil(highestScore)) : 1.0;
-    const isScaleOne = maxScale <= 1.0;
-    const riskThreshold = isScaleOne ? 0.5 : maxScale * 0.5;
+    // Unified 0–10 scale across all portal views
+    const maxScale = 10.0;
+    const isScaleOne = false;
+    const riskThreshold = 5.0;
 
-    const histogram = isScaleOne
-      ? [
-          { range: "0.0 - 0.2", count: 0 },
-          { range: "0.3 - 0.4", count: 0 },
-          { range: "0.5 - 0.6", count: 0 },
-          { range: "0.7 - 0.8", count: 0 },
-          { range: "0.9 - 1.0", count: 0 },
-        ]
-      : [
-          { range: "0.0 - 2.0", count: 0 },
-          { range: "2.1 - 4.0", count: 0 },
-          { range: "4.1 - 6.0", count: 0 },
-          { range: "6.1 - 8.0", count: 0 },
-          { range: "8.1 - 10.0", count: 0 },
-        ];
+    const histogram = [
+      { range: "0,0 - 2,0", count: 0 },
+      { range: "2,1 - 4,0", count: 0 },
+      { range: "4,1 - 6,0", count: 0 },
+      { range: "6,1 - 8,0", count: 0 },
+      { range: "8,1 - 10,0", count: 0 },
+    ];
 
-    curSubmissions.forEach((sub) => {
-      const score = parseFloat(sub.score || "0");
-      if (isScaleOne) {
-        if (score <= 0.2) histogram[0].count++;
-        else if (score <= 0.4) histogram[1].count++;
-        else if (score <= 0.6) histogram[2].count++;
-        else if (score <= 0.8) histogram[3].count++;
-        else histogram[4].count++;
-      } else {
-        if (score <= 2.0) histogram[0].count++;
-        else if (score <= 4.0) histogram[1].count++;
-        else if (score <= 6.0) histogram[2].count++;
-        else if (score <= 8.0) histogram[3].count++;
-        else histogram[4].count++;
-      }
+    validClassScores.forEach((score) => {
+      if (score <= 2.0) histogram[0].count++;
+      else if (score <= 4.0) histogram[1].count++;
+      else if (score <= 6.0) histogram[2].count++;
+      else if (score <= 8.0) histogram[3].count++;
+      else histogram[4].count++;
     });
 
     const atRiskList = curClassStudents
@@ -315,14 +332,14 @@ export default function TeacherVirtualClasses({
         const subs = curSubmissions.filter(
           (sub) => (sub.student_email || "").toLowerCase() === student.email.toLowerCase()
         );
-        if (subs.length === 0) return null;
+        const scores = subs.map(toScore10).filter((v): v is number => v !== null);
+        if (scores.length === 0) return null;
 
-        const sum = subs.reduce((acc, s) => acc + parseFloat(s.score || "0"), 0);
-        const avg = sum / subs.length;
+        const avg = scores.reduce((acc, v) => acc + v, 0) / scores.length;
         return {
           student,
           avgScore: avg,
-          totalTests: subs.length,
+          totalTests: scores.length,
         };
       })
       .filter((item): item is { student: StudentProfile; avgScore: number; totalTests: number } => {
@@ -911,6 +928,7 @@ export default function TeacherVirtualClasses({
     sessions: any[],
     userMessages: any[],
     dbAnalytics: any,
+    mockExams: any[] = [],
   ) => {
     const openTimeSec = dbAnalytics?.hourly_distribution?.tempo_plataforma_aberta_s || 0;
     const activeTimeSec = dbAnalytics?.hourly_distribution?.tempo_ativo_mexendo_s || 0;
@@ -958,6 +976,7 @@ export default function TeacherVirtualClasses({
           { name: "S. Atual", tempo: 0 },
         ],
         totalQuestions: 0,
+        sessionsCount: 0,
         questionsPerDay: "0",
         questionsThisWeek: 0,
         mostAskedTopic: "Nenhum tema",
@@ -972,7 +991,10 @@ export default function TeacherVirtualClasses({
         openTimeText: "0 min",
         activeTimeText: "0 min",
         simuladosCount: 0,
-        avgScore: "0.0",
+        avgScore: "0,0",
+        accuracyRate: 0,
+        totalCorrect: 0,
+        totalExamQuestions: 0,
         examHistory: [],
       };
     }
@@ -983,42 +1005,38 @@ export default function TeacherVirtualClasses({
       ...submissions.map((s) => new Date(s.submitted_at || s.created_at)),
     ].filter((d) => !isNaN(d.getTime()));
 
-    const totalExams = submissions.length;
-
-    // Average score based on actual submissions scores
-    let avgExamScore = 0;
-    if (totalExams > 0) {
-      let totalNumerator = 0;
-      let totalDenominator = 0;
-      submissions.forEach((sub) => {
-        const scoreVal = parseFloat(sub.score || "0");
-        const questionsVal = sub.total_questions || 5;
-        totalNumerator += scoreVal;
-        totalDenominator += questionsVal;
-      });
-      avgExamScore =
-        totalDenominator > 0
-          ? Math.round((totalNumerator / totalDenominator) * 100)
-          : 0;
-    }
-
-    // Exam / Simulados stats
-    let totalExamScore = 0;
-    let validExamsCount = 0;
-    const examHistory: { name: string; score: number }[] = [];
-
-    submissions.forEach(s => {
-      if (s.score !== undefined && s.score !== null) {
-        totalExamScore += parseFloat(s.score);
-        validExamsCount++;
-        const dt = new Date(s.submitted_at || s.created_at);
-        examHistory.push({
-          name: dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
-          score: parseFloat(s.score)
-        });
+    const completedSubmissions = submissions.filter((sub) => {
+      let tel = sub?.telemetry;
+      if (typeof tel === "string") {
+        try { tel = JSON.parse(tel); } catch { tel = null; }
       }
+      return tel?.is_unfinished !== true;
     });
-    const avgScoreStr = validExamsCount > 0 ? (totalExamScore / validExamsCount).toFixed(1) : "0.0";
+
+    const totalExams = completedSubmissions.length;
+
+    // Real question accuracy strictly from correct_count / total_questions
+    const {
+      totalCorrect,
+      totalQuestions: totalExamQuestions,
+      accuracyRate,
+    } = getSubmissionAccuracy(completedSubmissions);
+    const avgExamScore = accuracyRate;
+
+    // Normalized 0–10 average & unique chronologically sorted examHistory
+    const examMap = new Map<string, any>();
+    (mockExams || []).forEach((ex: any) => {
+      if (ex?.id) examMap.set(ex.id, ex);
+    });
+    const normalizedScores = completedSubmissions
+      .map((s) => normalizeScoreTo10(s, s?.mock_exam_id ? examMap.get(s.mock_exam_id) : undefined))
+      .filter((v): v is number => v !== null);
+    const avgScore10 =
+      normalizedScores.length > 0
+        ? normalizedScores.reduce((acc, v) => acc + v, 0) / normalizedScores.length
+        : 0;
+    const avgScoreStr = normalizedScores.length > 0 ? formatScorePtBR(avgScore10) : "0,0";
+    const examHistory = buildUniqueChartPoints(completedSubmissions, mockExams);
 
     const realQuestions = userMessages.length;
 
@@ -1029,11 +1047,11 @@ export default function TeacherVirtualClasses({
     const mins = calculatedMinutes % 60;
     const totalTimeText = hrs > 0 ? `${hrs}h ${mins}min` : `${mins}min`;
 
-    // Calculate dynamic percentile: base top performance tier on average exam scores vs standard
+    // Percentile estimate only when student has completed exams (no fake default 80%)
     const calculatedPercentile =
       totalExams > 0
-        ? Math.max(5, Math.min(99, 100 - Math.round(avgExamScore * 0.45)))
-        : 80; // default benchmark top %
+        ? Math.max(5, Math.min(99, 100 - Math.round(accuracyRate * 0.85)))
+        : null;
 
     // Get the actual latest simulated exam theme
     const sortedSubmissions = [...submissions].sort((a, b) => {
@@ -1367,6 +1385,7 @@ export default function TeacherVirtualClasses({
       studyType,
       progressWeekToWeek,
       totalQuestions: realQuestions,
+      sessionsCount: sessions.length,
       questionsPerDay: (realQuestions / 20).toFixed(1),
       questionsThisWeek: Math.round(realQuestions * 0.3) || 1,
       mostAskedTopic,
@@ -1383,8 +1402,11 @@ export default function TeacherVirtualClasses({
       activeTimeSec,
       openTimeText: formatTrackingTime(openTimeSec),
       activeTimeText: formatTrackingTime(activeTimeSec),
-      simuladosCount: submissions.length,
+      simuladosCount: completedSubmissions.length,
       avgScore: avgScoreStr,
+      accuracyRate,
+      totalCorrect,
+      totalExamQuestions,
       examHistory,
     };
   };
@@ -1394,31 +1416,30 @@ export default function TeacherVirtualClasses({
     setLoadingAnalytics(true);
     setAnalyticsData(null);
     try {
-      // 1. Fetch real mock submissions for this student
-      const { data: submissions, error: subErr } = await supabase
-        .from("wsm_mock_submissions")
-        .select("*")
-        .eq("student_email", student.email);
-
-      // 2. Fetch real chat sessions for this student
-      const { data: sessions, error: sessErr } = await supabase
-        .from("wsm_chat_sessions")
-        .select("*")
-        .eq("user_email", student.email);
-
-      // 3. Count real chat messages of role 'user'
-      let userMessages: any[] = [];
-      if (sessions && sessions.length > 0) {
-        const sessionIds = sessions.map((s) => s.id);
-        const { data: msgData, error: msgErr } = await supabase
-          .from("wsm_chat_messages")
+      const cleanStudentEmail = (student.email || "").toLowerCase().trim();
+      // 1. Fetch real mock submissions and exam definitions for this student
+      const [{ data: submissions }, { data: examsData }, chatMetrics] = await Promise.all([
+        supabase
+          .from("wsm_mock_submissions")
           .select("*")
-          .eq("role", "user")
-          .in("session_id", sessionIds);
-        if (!msgErr && msgData) {
-          userMessages = msgData;
-        }
-      }
+          .ilike("student_email", cleanStudentEmail),
+        supabase
+          .from("wsm_mock_exams")
+          .select("id, title, questions"),
+        fetchStudentChatMetrics(cleanStudentEmail).catch((err) => {
+          console.warn("Error loading student chat metrics:", err);
+          return {
+            sessions: [],
+            sessionCount: 0,
+            userMessages: [],
+            userMessageCount: 0,
+            userMessageTimestamps: [],
+          };
+        }),
+      ]);
+
+      const sessions = chatMetrics.sessions;
+      const userMessages = chatMetrics.userMessages;
 
       // 4. Try fetching dedicated DB-saved student analytics if it exists
       let dbAnalytics = null;
@@ -1426,7 +1447,7 @@ export default function TeacherVirtualClasses({
         const { data, error: filterErr } = await supabase
           .from("wsm_student_analytics")
           .select("*")
-          .eq("student_email", student.email)
+          .ilike("student_email", cleanStudentEmail)
           .maybeSingle();
         if (!filterErr && data) {
           dbAnalytics = data;
@@ -1441,6 +1462,7 @@ export default function TeacherVirtualClasses({
         sessions || [],
         userMessages,
         dbAnalytics,
+        examsData || [],
       );
       setAnalyticsData(stableStats);
     } catch (err) {
@@ -1595,7 +1617,7 @@ export default function TeacherVirtualClasses({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="p-4 rounded-2xl bg-neutral-950/45 border border-neutral-900 flex items-center justify-between">
                       <div>
                         <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold mb-1">Simulados Feitos</span>
@@ -1607,18 +1629,41 @@ export default function TeacherVirtualClasses({
                     <div className="p-4 rounded-2xl bg-neutral-950/45 border border-neutral-900 flex items-center justify-between">
                       <div>
                         <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold mb-1">Média das Notas</span>
-                        <span className="text-2xl font-black text-emerald-400 font-display">{analyticsData.avgScore}</span>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-2xl font-black text-emerald-400 font-display tabular-nums">{analyticsData.avgScore}</span>
+                          <span className="text-xs font-mono text-neutral-500 font-semibold">/ 10</span>
+                        </div>
                       </div>
                       <TrendingUp className="w-8 h-8 text-neutral-800" />
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-neutral-950/45 border border-neutral-900 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold mb-1">Taxa de Acerto</span>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-2xl font-black text-neutral-100 font-display tabular-nums">
+                            {analyticsData.totalExamQuestions > 0 ? `${analyticsData.accuracyRate}%` : "—"}
+                          </span>
+                          {analyticsData.totalExamQuestions > 0 && (
+                            <span className="text-[10px] font-mono text-neutral-500">
+                              {analyticsData.totalCorrect} / {analyticsData.totalExamQuestions}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <CheckCircle className="w-8 h-8 text-neutral-800" />
                     </div>
                   </div>
 
                   {analyticsData.examHistory && analyticsData.examHistory.length > 0 && (
                     <div className="p-4 rounded-2xl bg-neutral-950/45 border border-neutral-900 mt-4">
-                      <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold mb-4">Evolução das Notas</span>
+                      <div className="flex items-center justify-between mb-4">
+                        <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold">Evolução das Notas</span>
+                        <span className="text-[10px] font-mono text-neutral-500">Escala 0 a 10</span>
+                      </div>
                       <div className="h-48 w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={analyticsData.examHistory} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
+                          <AreaChart data={analyticsData.examHistory} margin={{ top: 10, right: 8, left: -25, bottom: 0 }}>
                             <defs>
                               <linearGradient id="colorScoreTeacher" x1="0" y1="0" x2="0" y2="1">
                                 <stop offset="5%" stopColor="#1eb996" stopOpacity={0.3} />
@@ -1627,15 +1672,19 @@ export default function TeacherVirtualClasses({
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="#262626" vertical={false} />
                             <XAxis dataKey="name" stroke="#525252" fontSize={9} tickLine={false} axisLine={false} />
-                            <YAxis stroke="#525252" fontSize={9} tickLine={false} axisLine={false} domain={[0, 10]} />
+                            <YAxis stroke="#525252" fontSize={9} tickLine={false} axisLine={false} domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} />
                             <Tooltip 
                               cursor={{ stroke: '#3f3f46', strokeWidth: 1, strokeDasharray: '4 4' }} 
                               content={({ active, payload }) => {
                                 if (active && payload && payload.length) {
+                                  const pt = payload[0].payload;
                                   return (
-                                    <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl font-mono text-[11px] shadow-2xl">
-                                      <p className="text-neutral-400 font-bold mb-1 uppercase tracking-wider">{payload[0].payload.name}</p>
-                                      <p className="text-emerald-400 font-black">Nota: <span className="text-neutral-100">{payload[0].value}</span></p>
+                                    <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl font-mono text-[11px] shadow-2xl space-y-1">
+                                      <p className="text-neutral-200 font-bold leading-snug">{pt.fullTitle || pt.name}</p>
+                                      <p className="text-neutral-500 text-[10px]">{pt.date || pt.name}</p>
+                                      <p className="text-emerald-400 font-black pt-1 border-t border-neutral-850">
+                                        Nota: <span className="text-neutral-100">{formatScorePtBR(Number(payload[0].value))} / 10</span>
+                                      </p>
                                     </div>
                                   );
                                 }
@@ -2960,15 +3009,19 @@ export default function TeacherVirtualClasses({
 
                     <div className="p-5 rounded-2xl bg-neutral-900/30 border border-neutral-900 flex flex-col justify-between">
                       <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest block font-bold">
-                        Percentil Classe
+                        Taxa de Acerto
                       </span>
                       <div className="mt-2.5">
-                        <span className="text-2xl font-extrabold text-emerald-400 tracking-tight font-display">
-                          Top {analyticsData.percentile}%
+                        <span className="text-2xl font-extrabold text-emerald-400 tracking-tight font-display tabular-nums">
+                          {analyticsData.totalExamQuestions > 0 ? `${analyticsData.accuracyRate}%` : "—"}
                         </span>
                         <div className="flex items-center gap-1.5 text-[10px] text-neutral-400 mt-1 font-semibold">
-                          <TrendingUp className="w-3.5 h-3.5 text-emerald-400 animate-bounce" />
-                          <span>Acima da média</span>
+                          <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>
+                            {analyticsData.totalExamQuestions > 0
+                              ? `${analyticsData.totalCorrect} de ${analyticsData.totalExamQuestions} questões`
+                              : "Sem simulados concluídos"}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -3222,6 +3275,12 @@ export default function TeacherVirtualClasses({
                           <span>Perguntas Feitas:</span>
                           <span className="font-bold text-neutral-100">
                             {analyticsData.totalQuestions}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center py-2 border-b border-neutral-900/40">
+                          <span>Sessões de Conversa:</span>
+                          <span className="font-bold text-neutral-100">
+                            {analyticsData.sessionsCount ?? (analyticsData.sessionsDetails?.length || 0)}
                           </span>
                         </div>
                         <div className="flex justify-between items-center py-2 border-b border-neutral-900/40">

@@ -216,24 +216,29 @@ export default function StudentVirtualClasses({
         if (updateError) throw updateError;
       }
 
-      // Persist student profile update with turma and welcome_modal_dismissed
+      // Preserve student's official turma if already assigned; only set turma when empty
+      const existingOfficialTurma = (officialTurma || "").trim();
+      const canonicalTurmaToKeep = existingOfficialTurma || vClass.name;
+
       await safeUpsertUserProfile({
         email: cleanEmail,
         role: "student",
-        turma: vClass.name,
+        turma: canonicalTurmaToKeep,
         welcome_modal_dismissed: true,
         nome_completo: studentName || cleanEmail.split("@")[0]
       });
 
-      // Update local storage
+      // Update local storage without overwriting the official turma
       try {
-        localStorage.setItem(`wsm_active_student_class_${cleanEmail}`, vClass.name);
-        localStorage.setItem(`wsm_profile_turma_${cleanEmail}`, vClass.name);
+        localStorage.setItem(`wsm_profile_turma_${cleanEmail}`, canonicalTurmaToKeep);
+        if (!existingOfficialTurma) {
+          localStorage.setItem(`wsm_active_student_class_${cleanEmail}`, vClass.name);
+        }
         localStorage.setItem(`wsm_dismissed_welcome_modal_${cleanEmail}`, "true");
       } catch {}
 
       setWelcomeModalDismissedInDb(cleanEmail);
-      if (onSelectActiveTurma) {
+      if (onSelectActiveTurma && !existingOfficialTurma) {
         onSelectActiveTurma(vClass.name);
       }
       setSelectedClass(vClass.name);

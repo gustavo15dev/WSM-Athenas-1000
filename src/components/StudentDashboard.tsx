@@ -91,6 +91,12 @@ import {
   removeStudentParentLink
 } from '../utils/profileDb';
 import { getStudentTeachers } from '../utils/studentTeachers';
+import { fetchStudentChatMetrics } from '../utils/studentMetrics';
+import {
+  normalizeScoreTo10,
+  buildUniqueChartPoints,
+  formatScorePtBR,
+} from '../utils/scoreUtils';
 
 interface StudentDashboardProps {
   email: string;
@@ -681,10 +687,10 @@ export default function StudentDashboard({
       else if (diffDays <= 28) progressWeekToWeek[0].tempo += 25;
     });
 
-    // Exam / Simulados stats
-    let totalExamScore = 0;
+    // Exam / Simulados stats (normalized 0–10 with unique chronological chart labels)
+    const gradedSubs: any[] = [];
+    let totalExamScore10 = 0;
     let validExamsCount = 0;
-    const examHistory: { name: string; score: number }[] = [];
 
     submissions.forEach(s => {
       if (s.telemetry?.is_unfinished === true) return;
@@ -729,19 +735,19 @@ export default function StudentDashboard({
 
       // Only include fully evaluated exam scores so pending discursive questions do not falsely lower student average
       if (!hasPendingWritten && s.score !== undefined && s.score !== null) {
-        totalExamScore += parseFloat(s.score);
-        validExamsCount++;
-        const dt = new Date(s.submitted_at || s.created_at);
-        examHistory.push({
-          name: dt.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }),
-          score: parseFloat(s.score)
-        });
+        const score10 = normalizeScoreTo10(s, exam);
+        if (score10 !== null) {
+          totalExamScore10 += score10;
+          validExamsCount++;
+          gradedSubs.push(s);
+        }
       }
     });
 
+    const examHistory = buildUniqueChartPoints(gradedSubs, allMockExams || []);
     const avgScore = validExamsCount > 0 
-      ? (totalExamScore / validExamsCount).toFixed(1) 
-      : (submissions.length > 0 ? "—" : "0.0");
+      ? formatScorePtBR(totalExamScore10 / validExamsCount) 
+      : (submissions.length > 0 ? "—" : "0,0");
     
     return {
       hasActivity: true,
@@ -1017,23 +1023,15 @@ export default function StudentDashboard({
             .select("*")
             .ilike("student_email", cleanEmail);
 
-          const { data: sessions } = await supabase
-            .from("wsm_chat_sessions")
-            .select("*")
-            .ilike("user_email", cleanEmail);
-
-          let userMessages: any[] = [];
-          if (sessions && sessions.length > 0) {
-            const sessionIds = sessions.map((s) => s.id);
-            const { data: msgData } = await supabase
-              .from("wsm_chat_messages")
-              .select("*")
-              .eq("role", "user")
-              .in("session_id", sessionIds);
-            if (msgData) {
-              userMessages = msgData;
-            }
-          }
+          const chatMetrics = await fetchStudentChatMetrics(cleanEmail).catch(() => ({
+            sessions: [],
+            sessionCount: 0,
+            userMessages: [],
+            userMessageCount: 0,
+            userMessageTimestamps: [],
+          }));
+          const sessions = chatMetrics.sessions;
+          const userMessages = chatMetrics.userMessages;
 
           let dbAnalytics = null;
           try {
@@ -1240,9 +1238,32 @@ export default function StudentDashboard({
             welcome_modal_dismissed: hasRealClass || isExplicitlyDismissed
           });
 
-          // Sync active turma
+          // Sync active turma from DB source of truth (never let stale localStorage override DB turma)
+          const enrolledClassNames = (vClasses || [])
+            .filter((vc: any) => {
+              if (!vc || !vc.student_emails) return false;
+              let emails: string[] = [];
+              if (Array.isArray(vc.student_emails)) emails = vc.student_emails;
+              else if (typeof vc.student_emails === 'string') {
+                try { emails = JSON.parse(vc.student_emails); } catch { emails = vc.student_emails.split(',').map((s: string) => s.trim()).filter(Boolean); }
+              }
+              return emails.some((e: string) => e && String(e).toLowerCase().trim() === emailClean);
+            })
+            .map((vc: any) => String(vc.name || '').trim())
+            .filter(Boolean);
+
           const savedActive = localStorage.getItem(`wsm_active_student_class_${emailClean}`);
-          if (savedActive) {
+          const isSavedActiveValid = Boolean(
+            savedActive && (
+              (resolvedTurma && areTurmasMatching(savedActive, resolvedTurma)) ||
+              enrolledClassNames.some((n: string) => areTurmasMatching(n, savedActive))
+            )
+          );
+
+          if (resolvedTurma && (!savedActive || !isSavedActiveValid)) {
+            setActiveTurma(resolvedTurma);
+            localStorage.setItem(`wsm_active_student_class_${emailClean}`, resolvedTurma);
+          } else if (savedActive && isSavedActiveValid) {
             setActiveTurma(savedActive);
           } else if (resolvedTurma) {
             setActiveTurma(resolvedTurma);
@@ -1979,14 +2000,18 @@ export default function StudentDashboard({
         }
       }
 
-      // 4. Update student profile in wsm_user_profiles (by email and id)
+      // 4. Preserve official turma if already assigned; only bind turma when student has none yet
+      const existingOfficialTurma = (profile?.turma || '').trim();
+      const canonicalTurmaToKeep = existingOfficialTurma || vClass.name;
+
       try {
+        const updatePayload: any = { welcome_modal_dismissed: true };
+        if (!existingOfficialTurma) {
+          updatePayload.turma = vClass.name;
+        }
         const { error: directUpdateErr } = await supabase
           .from('wsm_user_profiles')
-          .update({ 
-            turma: vClass.name,
-            welcome_modal_dismissed: true
-          })
+          .update(updatePayload)
           .ilike('email', cleanEmail);
 
         if (directUpdateErr) {
@@ -1996,12 +2021,12 @@ export default function StudentDashboard({
         console.warn('[handleJoinClassFromWelcomeCard] Direct profile update exception:', profErr);
       }
 
-      // 5. Ensure profile is safely upserted
+      // 5. Ensure profile is safely upserted without overwriting an existing official turma
       await safeUpsertUserProfile({
         id: profile?.id,
         email: cleanEmail,
         role: 'student',
-        turma: vClass.name,
+        turma: canonicalTurmaToKeep,
         welcome_modal_dismissed: true,
         nome_completo: profile?.nome_completo || cleanEmail.split('@')[0],
         numero_chamada: activeChamada || profile?.numero_chamada || 1
@@ -2009,30 +2034,30 @@ export default function StudentDashboard({
 
       // 6. Local storage updates
       try {
-        localStorage.setItem(`wsm_active_student_class_${cleanEmail}`, vClass.name);
-        localStorage.setItem(`wsm_profile_turma_${cleanEmail}`, vClass.name);
+        localStorage.setItem(`wsm_active_student_class_${cleanEmail}`, canonicalTurmaToKeep);
+        localStorage.setItem(`wsm_profile_turma_${cleanEmail}`, canonicalTurmaToKeep);
         localStorage.setItem(`wsm_dismissed_welcome_modal_${cleanEmail}`, 'true');
       } catch {}
 
       // 7. Synchronize React state immediately and close welcome modal
       setProfile(prev => prev ? { 
         ...prev, 
-        turma: vClass.name, 
+        turma: canonicalTurmaToKeep, 
         welcome_modal_dismissed: true 
       } : {
         id: profile?.id || crypto.randomUUID(),
         email: cleanEmail,
         nome_completo: cleanEmail.split('@')[0],
-        turma: vClass.name,
+        turma: canonicalTurmaToKeep,
         numero_chamada: activeChamada || 1,
         welcome_modal_dismissed: true
       });
 
-      setActiveTurma(vClass.name);
+      setActiveTurma(canonicalTurmaToKeep);
       setShowNoRoomModal(false);
       setWelcomeModalDismissedInDb(cleanEmail, profile?.id);
 
-      setWelcomeJoinSuccess(`Sucesso! Você ingressou na turma "${vClass.name}".`);
+      setWelcomeJoinSuccess(`Sucesso! Você ingressou na sala "${vClass.name}".`);
       setWelcomeJoinCode('');
 
       // Reload dashboard data for this class
@@ -2151,11 +2176,15 @@ export default function StudentDashboard({
     // Prepare Custom Tooltips for Recharts
     const ScoreTooltip = ({ active, payload }: any) => {
       if (active && payload && payload.length) {
-        const val = payload[0].value;
+        const pt = payload[0].payload;
+        const val = Number(payload[0].value);
         return (
-          <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl font-mono text-[11px] shadow-2xl">
-            <p className="text-neutral-400 font-bold mb-1 uppercase tracking-wider">{payload[0].payload.name || 'Simulado'}</p>
-            <p className="text-emerald-400 font-black">Nota: <span className="text-neutral-100">{val}</span></p>
+          <div className="p-3 bg-neutral-950 border border-neutral-800 rounded-xl font-mono text-[11px] shadow-2xl space-y-1">
+            <p className="text-neutral-200 font-bold leading-snug">{pt.fullTitle || pt.name || 'Simulado'}</p>
+            <p className="text-neutral-500 text-[10px]">{pt.date || pt.name}</p>
+            <p className="text-emerald-400 font-black pt-1 border-t border-neutral-850">
+              Nota: <span className="text-neutral-100">{formatScorePtBR(val)} / 10</span>
+            </p>
           </div>
         );
       }
@@ -2251,7 +2280,12 @@ export default function StudentDashboard({
             <div className="p-4 rounded-2xl bg-neutral-950/45 border border-neutral-900 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono text-neutral-500 uppercase block font-bold mb-1">Média das Notas</span>
-                <span className="text-2xl font-black text-emerald-400 font-display">{analyticsData.avgScore}</span>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-black text-emerald-400 font-display tabular-nums">{analyticsData.avgScore}</span>
+                  {analyticsData.avgScore !== "—" && (
+                    <span className="text-xs font-mono text-neutral-500 font-semibold">/ 10</span>
+                  )}
+                </div>
               </div>
               <TrendingUp className="w-8 h-8 text-neutral-800" />
             </div>
@@ -4108,10 +4142,15 @@ export default function StudentDashboard({
                           </div>
 
                           <div>
-                            <label className="block text-[11px] text-[#77827C] uppercase font-semibold tracking-wider mb-2">Sala / Turma</label>
-                            <div className="w-full bg-[#171E1B]/50 border border-[#27322D] text-[#77827C] rounded-xl px-4 py-2.5 text-xs font-semibold">
-                              {profile?.turma || (allEnrolledClasses.length > 0 ? allEnrolledClasses.join(', ') : 'Nenhuma sala vinculada')}
+                            <label className="block text-[11px] text-[#77827C] uppercase font-semibold tracking-wider mb-2">Turma Oficial (Cadastro Único)</label>
+                            <div className="w-full bg-[#171E1B]/50 border border-[#27322D] text-[#F1F5F3] rounded-xl px-4 py-2.5 text-xs font-semibold">
+                              {profile?.turma || 'Nenhuma turma vinculada'}
                             </div>
+                            {allEnrolledClasses.filter(cls => !profile?.turma || !areTurmasMatching(cls, profile.turma)).length > 0 && (
+                              <p className="text-[10.5px] text-[#77827C] mt-1.5">
+                                Outras salas vinculadas: {allEnrolledClasses.filter(cls => !profile?.turma || !areTurmasMatching(cls, profile.turma)).join(', ')}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -4333,7 +4372,7 @@ export default function StudentDashboard({
                               Gerar Código de Acesso para os Pais
                             </h4>
                             <p className="text-xs text-[#A5B0AA] mt-0.5">
-                              Passe este código de 4 dígitos para que seus pais insiram no portal deles.
+                              Passe este código de 4 caracteres (letras e números) para que seus pais insiram no portal deles.
                             </p>
                           </div>
 

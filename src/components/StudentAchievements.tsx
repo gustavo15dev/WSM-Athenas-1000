@@ -53,6 +53,10 @@ import {
   WeeklyWinnerRecord 
 } from '../utils/weeklyRanking';
 import CertificateModal from './CertificateModal';
+import {
+  fetchStudentChatMetrics,
+  fetchStudentNotebookMetrics,
+} from '../utils/studentMetrics';
 
 interface StudentAchievementsProps {
   userEmail: string;
@@ -580,66 +584,20 @@ export default function StudentAchievements({
     async function loadRealData() {
       if (!cleanEmail) return;
 
-      // A) Fetch Real Saved Notebooks
+      // A) Fetch Real Saved Notebooks from `student_notebooks`
       try {
-        const { data: dbNotebooks } = await supabase
-          .from('wsm_saved_notebooks')
-          .select('id, pages, status, last_stamp')
-          .eq('student_email', cleanEmail);
-
-        let nList = dbNotebooks || [];
-        let totalPages = 0;
-        let stamped = 0;
-
-        nList.forEach((nb: any) => {
-          if (Array.isArray(nb.pages)) totalPages += nb.pages.length;
-          if (nb.last_stamp || nb.status === 'reviewed') stamped += 1;
-        });
-
-        try {
-          const { data: dbReviews } = await supabase
-            .from('notebook_reviews')
-            .select('id')
-            .eq('student_email', cleanEmail);
-          if (dbReviews && dbReviews.length > 0) {
-            stamped = Math.max(stamped, dbReviews.length);
-          }
-        } catch {}
-
+        const nbMetrics = await fetchStudentNotebookMetrics(cleanEmail);
         setNotebookStats({
-          count: nList.length,
-          pagesCount: totalPages,
-          stampedCount: stamped
+          count: nbMetrics.count,
+          pagesCount: nbMetrics.pagesCount,
+          stampedCount: nbMetrics.stampedCount
         });
       } catch {}
 
-      // B) Count Chat Queries to Athenas AI (Supabase first, localStorage fallback)
+      // B) Count Chat Queries to Athenas AI (canonical chunked & paginated DB query)
       try {
-        let count = 0;
-        const { data: sessions } = await supabase
-          .from('wsm_chat_sessions')
-          .select('id')
-          .ilike('user_email', cleanEmail);
-
-        if (sessions && sessions.length > 0) {
-          const sessionIds = sessions.map((s: any) => s.id);
-          const { data: msgData } = await supabase
-            .from('wsm_chat_messages')
-            .select('id')
-            .eq('role', 'user')
-            .in('session_id', sessionIds);
-          if (msgData) count = msgData.length;
-        }
-
-        if (count === 0) {
-          const chatKey = `athenas_chat_history_${cleanEmail}`;
-          const rawChat = localStorage.getItem(chatKey);
-          if (rawChat) {
-            const parsed = JSON.parse(rawChat);
-            if (Array.isArray(parsed)) count = parsed.filter((m: any) => m.sender === 'user' || m.role === 'user').length;
-          }
-        }
-        setChatQueriesCount(count);
+        const chatMetrics = await fetchStudentChatMetrics(cleanEmail);
+        setChatQueriesCount(chatMetrics.userMessageCount);
       } catch {}
 
       // C) Fetch Gamification Row from Supabase table `wsm_student_gamification`
